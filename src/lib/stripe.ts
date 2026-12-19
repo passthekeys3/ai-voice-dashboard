@@ -5,7 +5,7 @@ import Stripe from 'stripe';
  * major version (v23 = endive). Webhook payload shapes are set separately by
  * each endpoint's API version in the Stripe Dashboard.
  */
-const STRIPE_API_VERSION = '2026-09-30.endive' as const;
+const STRIPE_API_VERSION = '2026-12-16.endive' as const;
 
 let stripeInstance: Stripe | null = null;
 

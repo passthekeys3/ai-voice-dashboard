@@ -113,6 +113,15 @@ export function parseVapiWebhook(rawBody: string, headers: Headers): WebhookAdap
     const signatureHeader = headers.get('x-vapi-signature');
     const verifySignature = (apiKey: string) => verifyHmac(rawBody, signatureHeader, apiKey);
 
+    // Anything that isn't a Vapi envelope ({ message: { type } }) is ignored, not a 500
+    if (!payload || typeof payload !== 'object' || !payload.message || typeof payload.message !== 'object') {
+        return {
+            event: {} as NormalizedWebhookEvent,
+            earlyReturn: NextResponse.json({ received: true }),
+            verifySignature,
+        };
+    }
+
     const messageType = payload.message.type;
 
     // Only process events we care about

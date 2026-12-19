@@ -65,6 +65,15 @@ export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const hostname = request.headers.get('host') || 'localhost';
 
+    // Links pasted with a trailing backslash (/terms\) make Next.js throw a 500 trying to
+    // load a page module with that literal name. Redirect to the cleaned path instead.
+    if (/%5c|\\/i.test(pathname)) {
+        const cleaned = pathname.replace(/(%5c|\\)+/gi, '').replace(/\/{2,}/g, '/') || '/';
+        const url = request.nextUrl.clone();
+        url.pathname = cleaned;
+        return NextResponse.redirect(url, 308);
+    }
+
     // Get client IP for rate limiting
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
         request.headers.get('x-real-ip') ||
