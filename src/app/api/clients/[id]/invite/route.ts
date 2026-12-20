@@ -12,6 +12,8 @@ import {
     withErrorHandling,
 } from '@/lib/api/response';
 import { isValidUuid } from '@/lib/validation';
+import { sendEmail } from '@/lib/email/send';
+import { emailIdentity, clientInviteEmail, clientAccessAddedEmail } from '@/lib/email/white-label';
 
 // Use admin client to create users
 // Created lazily so importing this module (e.g. during `next build` page-data
@@ -106,6 +108,7 @@ export const POST = withErrorHandling(async (
 
     let authUserId: string;
     let inviteEmailFailed = false;
+    let inviteToken: string | null = null;
 
     if (existingUser) {
         // User exists in auth, just create profile
@@ -130,18 +133,19 @@ export const POST = withErrorHandling(async (
 
         authUserId = authData.user!.id;
 
-        // Send password reset email so they can set their own password
-        const { error: resetError } = await getSupabaseAdmin().auth.admin.generateLink({
+        // Generate a one-time invite token. Supabase's admin generateLink does not send
+        // any email itself, so we send our own, white-labeled in the agency's name.
+        const { data: linkData, error: linkError } = await getSupabaseAdmin().auth.admin.generateLink({
             type: 'invite',
             email,
-            options: {
-                redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/login`,
-            },
         });
 
-        if (resetError) {
-            console.error('Failed to send invite email:', resetError.status || 'Unknown error');
+        const hashedToken = linkData?.properties?.hashed_token;
+        if (linkError || !hashedToken) {
+            console.error('Failed to generate invite link:', linkError?.status || 'no token');
             inviteEmailFailed = true;
+        } else {
+            inviteToken = hashedToken;
         }
     }
 
@@ -166,6 +170,22 @@ export const POST = withErrorHandling(async (
             await getSupabaseAdmin().auth.admin.deleteUser(authUserId);
         }
         return badRequest('Failed to create user profile');
+    }
+
+    // Send the invite (or an access notice for an existing user) in the agency's name
+    const identity = emailIdentity(user.agency);
+    if (existingUser) {
+        const message = clientAccessAddedEmail({ identity, inviteeName: full_name, clientName: client.name });
+        await sendEmail({ to: email, ...message, fromName: identity.fromName, replyTo: identity.replyTo });
+    } else if (inviteToken) {
+        const acceptUrl = `${identity.portalUrl}/confirm?${new URLSearchParams({
+            token_hash: inviteToken,
+            type: 'invite',
+            next: '/reset-password',
+        }).toString()}`;
+        const message = clientInviteEmail({ identity, inviteeName: full_name, clientName: client.name, acceptUrl });
+        const sent = await sendEmail({ to: email, ...message, fromName: identity.fromName, replyTo: identity.replyTo });
+        if (!sent) inviteEmailFailed = true;
     }
 
     // Return success with warning if email failed

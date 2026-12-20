@@ -20,6 +20,17 @@ export interface SendEmailOptions {
     html: string;
     text?: string;
     replyTo?: string;
+    /** Sender display name (white-label), keeping the platform's sending address */
+    fromName?: string;
+}
+
+/** Build a From header with a different display name but the same address. */
+export function fromWithName(defaultFrom: string, fromName?: string): string {
+    if (!fromName) return defaultFrom;
+    const match = defaultFrom.match(/<([^>]+)>/);
+    const address = match ? match[1] : defaultFrom.trim();
+    const name = fromName.replace(/[<>"\\\r\n]/g, '').trim();
+    return name ? `"${name}" <${address}>` : defaultFrom;
 }
 
 /**
@@ -38,7 +49,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
 
     try {
         const { error } = await resend.emails.send({
-            from: FROM_EMAIL,
+            from: fromWithName(FROM_EMAIL, options.fromName),
             to: options.to,
             subject: options.subject,
             html: options.html,
