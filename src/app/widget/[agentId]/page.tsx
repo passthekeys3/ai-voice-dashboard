@@ -28,7 +28,7 @@ export default async function WidgetPage({
     // Get agency branding for fallback colors
     const { data: agency } = await supabase
         .from('agencies')
-        .select('branding')
+        .select('name, branding')
         .eq('id', agent.agency_id)
         .single();
 
@@ -45,6 +45,7 @@ export default async function WidgetPage({
             agentName={agent.name}
             provider={agent.provider}
             widgetConfig={widgetConfig}
+            brandName={agency?.branding?.company_name || agency?.name || null}
         />
     );
 }

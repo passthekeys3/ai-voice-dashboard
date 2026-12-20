@@ -21,6 +21,8 @@ interface WidgetCallUIProps {
     agentName: string;
     provider: string;
     widgetConfig: WidgetConfig;
+    /** Agency name for the footer; the widget never shows the platform's name */
+    brandName?: string | null;
 }
 
 type CallState = 'idle' | 'connecting' | 'active' | 'ended';
@@ -32,7 +34,7 @@ type CallState = 'idle' | 'connecting' | 'active' | 'ended';
  * Communicates with parent window via postMessage for close/minimize/state changes.
  * Based on the TestCall.tsx pattern but standalone (no dashboard UI libraries).
  */
-export function WidgetCallUI({ agentId, agentName, provider, widgetConfig }: WidgetCallUIProps) {
+export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brandName }: WidgetCallUIProps) {
     const retellClientRef = useRef<RetellWebClient | null>(null);
     const [sdkLoaded, setSdkLoaded] = useState(false);
     const [callState, setCallState] = useState<CallState>('idle');
@@ -716,8 +718,8 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig }: Wid
                 </div>
             )}
 
-            {/* Powered by */}
-            <div style={{
+            {/* Powered by (agency's own name only; white-label) */}
+            {brandName && (<div style={{
                 padding: '6px',
                 textAlign: 'center',
                 fontSize: '10px',
@@ -725,8 +727,8 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig }: Wid
                 borderTop: '1px solid #f1f5f9',
                 flexShrink: 0,
             }}>
-                Powered by BuildVoiceAI
-            </div>
+                Powered by {brandName}
+            </div>)}
         </div>
     );
 }

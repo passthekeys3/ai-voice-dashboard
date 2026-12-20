@@ -233,6 +233,7 @@ function SidebarContent({
                         )}
                     </div>
                 )}
+                {basePath !== '/portal' && (
                 <a
                     href="https://docs.buildvoiceai.com"
                     target="_blank"
@@ -242,6 +243,7 @@ function SidebarContent({
                     <BookOpen className="h-5 w-5 text-white/60 group-hover:text-white transition-colors duration-200" />
                     Documentation
                 </a>
+                )}
                 <Button
                     variant="ghost"
                     className="group w-full justify-start text-white/70 hover:text-white hover:bg-white/10 transition-all duration-200"
