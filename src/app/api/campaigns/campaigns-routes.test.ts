@@ -146,6 +146,51 @@ describe('POST /api/campaigns', () => {
         });
     });
 
+    describe('do-not-call list', () => {
+        function readyQueues() {
+            queues.agents = [{ data: { id: AGENT_ID, provider: 'retell' } }];
+            queues.phone_numbers = [{ data: [{ id: NUMBER_ID, outbound_agent_id: AGENT_ID, agent_id: null, status: 'active' }] }];
+            queues.call_campaigns = [{ data: { id: CAMPAIGN_ID, name: 'Reactivation' } }];
+            queues.scheduled_calls = [{ data: null }];
+        }
+
+        it('drops listed contacts before creating the campaign and reports how many', async () => {
+            readyQueues();
+            queues.do_not_call_numbers = [{ data: [{ phone: '+14155550100' }] }];
+            const { POST } = await import('./route');
+            const res = await POST(req('POST', validBody()));
+            expect(res.status).toBe(201);
+            expect((await res.json()).summary).toMatchObject({ scheduled: 1, skipped_do_not_call: 1 });
+
+            const campaignInsert = opsFor('call_campaigns', 'insert')[0].args[0] as Record<string, unknown>;
+            expect(campaignInsert.total_contacts).toBe(1);
+            const rows = opsFor('scheduled_calls', 'insert')[0].args[0] as Record<string, unknown>[];
+            expect(rows.map((r) => r.to_number)).toEqual(['+14155550101']);
+            expect(opsFor('do_not_call_numbers', 'eq').map((o) => o.args)).toContainEqual(['agency_id', AGENCY_ID]);
+        });
+
+        it('returns 400 and creates nothing when every contact is listed', async () => {
+            readyQueues();
+            queues.do_not_call_numbers = [{ data: [{ phone: '+14155550100' }, { phone: '+14155550101' }] }];
+            const { POST } = await import('./route');
+            const res = await POST(req('POST', validBody()));
+            expect(res.status).toBe(400);
+            expect((await res.json()).code).toBe('do_not_call');
+            expect(opsFor('call_campaigns', 'insert')).toHaveLength(0);
+            expect(opsFor('scheduled_calls', 'insert')).toHaveLength(0);
+        });
+
+        it('returns 503 and creates nothing when the lookup fails', async () => {
+            readyQueues();
+            queues.do_not_call_numbers = [{ error: { code: '57014' } }];
+            const { POST } = await import('./route');
+            const res = await POST(req('POST', validBody()));
+            expect(res.status).toBe(503);
+            expect(opsFor('call_campaigns', 'insert')).toHaveLength(0);
+            expect(opsFor('scheduled_calls', 'insert')).toHaveLength(0);
+        });
+    });
+
     it('rolls back the campaign when scheduling the calls fails', async () => {
         queues.agents = [{ data: { id: AGENT_ID, provider: 'retell' } }];
         queues.phone_numbers = [{ data: [{ id: NUMBER_ID, outbound_agent_id: AGENT_ID, status: 'active' }] }];

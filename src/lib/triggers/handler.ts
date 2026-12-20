@@ -18,6 +18,7 @@ import { initiateCall, type CallInitiationParams } from '@/lib/calls/initiate';
 import { detectTimezone, isWithinCallingWindow, getNextValidCallTime } from '@/lib/timezone/detector';
 import { applyExperiment } from '@/lib/experiments/apply';
 import { resolveProviderApiKeys, getProviderKey, decryptAgencyKeys } from '@/lib/providers/resolve-keys';
+import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
 export interface TriggerContext {
     supabase: SupabaseClient;
@@ -148,6 +149,39 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
             { error: 'No agent configured. Provide agent_id or set a default agent in Settings.' },
             { status: 400 },
         );
+    }
+
+    // ---- 2b. Do-not-call list (covers both the scheduled and the immediate branch below) ----
+    // Fail closed: if the list cannot be read, the call is neither scheduled nor placed.
+    let onDncList: boolean;
+    try {
+        onDncList = await isOnDoNotCallList(supabase, agencyId, phoneNumber);
+    } catch (err) {
+        console.error(`${triggerSource} do-not-call lookup failed:`, err instanceof Error ? err.message : 'Unknown error');
+        await logTrigger(supabase, logTable, {
+            agency_id: agencyId,
+            phone_number: phoneNumber,
+            agent_id: agentRecord.id,
+            ...crmFields,
+            contact_name: contactName,
+            status: 'failed',
+            error_message: DNC_LOOKUP_FAILED_MESSAGE,
+            request_payload: requestPayload,
+        });
+        return NextResponse.json({ error: DNC_LOOKUP_FAILED_MESSAGE, code: 'do_not_call_check_failed' }, { status: 503 });
+    }
+    if (onDncList) {
+        await logTrigger(supabase, logTable, {
+            agency_id: agencyId,
+            phone_number: phoneNumber,
+            agent_id: agentRecord.id,
+            ...crmFields,
+            contact_name: contactName,
+            status: 'failed',
+            error_message: DNC_BLOCKED_MESSAGE,
+            request_payload: requestPayload,
+        });
+        return NextResponse.json({ error: DNC_BLOCKED_MESSAGE, code: 'do_not_call' }, { status: 403 });
     }
 
     // ---- 3. Lead timezone detection ----

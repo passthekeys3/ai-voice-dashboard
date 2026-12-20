@@ -17,6 +17,9 @@ import { accumulateUsage } from '@/lib/billing/usage';
 import { analyzeCallTranscript, shouldAnalyzeCall } from '@/lib/analysis/call-analyzer';
 import { resolveIntegrations, createTokenRefreshCallback } from '@/lib/integrations/resolve';
 import { executeWorkflows } from '@/lib/workflows/executor';
+import { detectOptOut } from '@/lib/dnc/detect';
+import { addToDoNotCallList } from '@/lib/dnc/list';
+import { normalizePhoneToE164 } from '@/lib/validation/phone';
 import { waitUntil } from '@vercel/functions';
 import type { Workflow, VoiceProvider } from '@/types';
 
@@ -98,6 +101,44 @@ export function runPostProcessingPipeline(
     // 8. Call ended: workflows + client/agency API webhook
     if (call.isCallEnded) {
         waitUntil(processCallEnded(supabase, call));
+    }
+
+    // 9. Do-not-call capture: runs for every agency and every call length (opt-out calls
+    // are often short), independent of the AI-analysis opt-in
+    if (call.isCallEnded && call.transcript && !call.isVoicemail) {
+        waitUntil(captureDoNotCallRequest(supabase, call));
+    }
+}
+
+// ── Do-not-call capture ──────────────────────────────────
+
+/**
+ * If the other person clearly asked not to be called, add their number to the agency's
+ * do-not-call list. Never throws, and logs no phone numbers or transcript text.
+ */
+export async function captureDoNotCallRequest(supabase: SupabaseClient, call: ProcessedCall): Promise<void> {
+    try {
+        // The other party: who we dialed (outbound) or who dialed us (inbound).
+        // Web calls have no phone number, so there is nothing to add.
+        const rawNumber = call.direction === 'inbound' ? call.fromNumber : call.toNumber;
+        if (!rawNumber) return;
+        const normalized = normalizePhoneToE164(rawNumber);
+        if ('error' in normalized) return;
+
+        const detection = detectOptOut(call.transcript);
+        if (!detection.matched) return;
+
+        const added = await addToDoNotCallList(supabase, call.agencyId, [{
+            phone: normalized.phone,
+            source: 'call_request',
+            reason: detection.phrase,
+            call_external_id: call.callId,
+        }]);
+        if (added > 0) {
+            console.info(`Do-not-call: number added after a request on ${call.provider} call ${call.callId}`);
+        }
+    } catch (err) {
+        console.error(`Do-not-call capture error (${call.provider}):`, err instanceof Error ? err.message : 'Unknown error');
     }
 }
 

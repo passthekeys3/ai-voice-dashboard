@@ -6,6 +6,7 @@ import { isValidUuid, safeParseJson } from '@/lib/validation';
 import { normalizePhoneToE164 } from '@/lib/validation/phone';
 import type { CallingWindowConfig } from '@/types';
 import { withErrorHandling } from '@/lib/api/response';
+import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
 // GET /api/scheduled-calls - List scheduled calls
 export const GET = withErrorHandling(async (request: NextRequest) => {
@@ -138,6 +139,16 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
         if (!agent) {
             return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
+        }
+
+        // Do-not-call list (the cron checks again right before dialing)
+        try {
+            if (await isOnDoNotCallList(supabase, user.agency.id, cleanedNumber)) {
+                return NextResponse.json({ error: DNC_BLOCKED_MESSAGE, code: 'do_not_call' }, { status: 409 });
+            }
+        } catch (err) {
+            console.error('Do-not-call lookup failed:', err instanceof Error ? err.message : 'Unknown error');
+            return NextResponse.json({ error: DNC_LOOKUP_FAILED_MESSAGE, code: 'do_not_call_check_failed' }, { status: 503 });
         }
 
         // Detect lead timezone from phone number

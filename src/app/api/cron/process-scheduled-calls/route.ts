@@ -9,6 +9,7 @@ import { applyExperiment } from '@/lib/experiments/apply';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
 import { resolveFromNumber } from '@/lib/calls/from-number';
+import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE } from '@/lib/dnc/list';
 
 /** Campaign contact variables are stored as metadata.variables: string values only. */
 function toDynamicVariables(value: unknown): Record<string, string> | undefined {
@@ -194,6 +195,22 @@ export async function POST(request: NextRequest) {
                 });
                 if (!fromNumber && (provider === 'retell' || provider === 'vapi')) {
                     throw new Error('No outbound phone number: assign a number to this agent for outbound calls');
+                }
+
+                // Do-not-call list: checked right before dialing, against the agency that owns
+                // this call. If the lookup throws we do NOT dial: the catch below retries it.
+                if (await isOnDoNotCallList(supabase, call.agency_id, call.to_number)) {
+                    await supabase
+                        .from('scheduled_calls')
+                        .update({
+                            status: 'cancelled',
+                            error_message: DNC_BLOCKED_MESSAGE,
+                            updated_at: new Date().toISOString(),
+                        })
+                        .eq('id', call.id);
+                    results.push({ id: call.id, status: 'cancelled', error: DNC_BLOCKED_MESSAGE });
+                    console.warn(`Scheduled call ${call.id} cancelled: number is on the do-not-call list`);
+                    continue;
                 }
 
                 // Initiate call via provider-agnostic module

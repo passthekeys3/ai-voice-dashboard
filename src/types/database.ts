@@ -565,6 +565,20 @@ export interface ScheduledCall {
     agent?: { name: string; external_id?: string };
 }
 
+// Do-not-call list
+export type DoNotCallSource = 'manual' | 'import' | 'call_request';
+
+export interface DoNotCallNumber {
+    id: string;
+    agency_id: string;
+    phone: string;
+    source: DoNotCallSource;
+    reason: string | null;
+    call_external_id: string | null;
+    created_by: string | null;
+    created_at: string;
+}
+
 // Phone Number Types
 export type PhoneNumberStatus = 'active' | 'released';
 

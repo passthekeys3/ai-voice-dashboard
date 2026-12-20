@@ -8,6 +8,7 @@ import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-
 import { isValidUuid } from '@/lib/validation';
 import { decrypt } from '@/lib/crypto';
 import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
 const PROVIDER_API_TIMEOUT = 15_000;
 const WEBCALL_RATE_LIMIT = { windowMs: 60_000, maxRequests: 5 };
@@ -142,6 +143,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
             // Block international premium (UK 09, AU 19, etc.)
             if (/^\+44(9|70)/.test(cleaned) || /^\+6119/.test(cleaned)) {
                 return NextResponse.json({ error: 'Premium-rate numbers are not allowed for test calls' }, { status: 400 });
+            }
+
+            // Do-not-call list: this test call dials a real phone, so it is covered too.
+            try {
+                if (await isOnDoNotCallList(supabase, user.agency.id, cleaned)) {
+                    return NextResponse.json({ error: DNC_BLOCKED_MESSAGE, code: 'do_not_call' }, { status: 409 });
+                }
+            } catch (err) {
+                console.error('Do-not-call lookup failed:', err instanceof Error ? err.message : 'Unknown error');
+                return NextResponse.json({ error: DNC_LOOKUP_FAILED_MESSAGE, code: 'do_not_call_check_failed' }, { status: 503 });
             }
 
             // Initiate outbound call via Bland API

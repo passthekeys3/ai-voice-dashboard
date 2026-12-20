@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -111,7 +112,13 @@ export function NewCampaignDialog({ agents, phoneNumbers }: NewCampaignDialogPro
                 setError(typeof json.error === 'string' ? json.error : 'Failed to create campaign');
                 return;
             }
-            toast.success(`Campaign created: ${json.summary?.scheduled ?? parsed.contacts.length} calls scheduled`);
+            const skippedDnc = Number(json.summary?.skipped_do_not_call ?? 0);
+            toast.success(
+                `Campaign created: ${json.summary?.scheduled ?? parsed.contacts.length} calls scheduled`,
+                skippedDnc > 0
+                    ? { description: `${skippedDnc} ${skippedDnc === 1 ? 'number was' : 'numbers were'} skipped because ${skippedDnc === 1 ? 'it is' : 'they are'} on your do-not-call list.` }
+                    : undefined,
+            );
             setOpen(false);
             reset();
             router.push(`/campaigns/${json.data.id}`);
@@ -243,6 +250,12 @@ export function NewCampaignDialog({ agents, phoneNumbers }: NewCampaignDialogPro
                             Every contact on this list agreed to be called by this business, and none is on a do-not-call list.
                         </Label>
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                        Numbers on your own{' '}
+                        <Link href="/do-not-call" className="underline underline-offset-4 hover:text-foreground">do-not-call list</Link>{' '}
+                        are skipped automatically. That list does not include national or state registries, so checking
+                        those is still up to you.
+                    </p>
 
                     {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
                 </div>

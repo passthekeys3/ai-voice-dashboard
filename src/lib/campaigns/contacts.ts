@@ -33,7 +33,7 @@ export interface ParsedContacts {
     truncated: number;
 }
 
-const PHONE_HEADERS = ['phone', 'phone_number', 'phonenumber', 'number', 'mobile', 'cell', 'to_number', 'telephone'];
+export const PHONE_HEADERS = ['phone', 'phone_number', 'phonenumber', 'number', 'mobile', 'cell', 'to_number', 'telephone'];
 const NAME_HEADERS = ['name', 'contact_name', 'full_name', 'fullname'];
 const FIRST_NAME_HEADERS = ['first_name', 'firstname', 'first'];
 const LAST_NAME_HEADERS = ['last_name', 'lastname', 'last', 'surname'];

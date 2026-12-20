@@ -13,6 +13,7 @@ import {
     MAX_CAMPAIGN_CONTACTS,
 } from '@/lib/campaigns/contacts';
 import { loadCampaignCounts } from '@/lib/campaigns/server';
+import { findBlockedNumbers, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
 const INSERT_CHUNK = 500;
 /** Furthest ahead a campaign may start; the scheduler skips calls 36h late, not early. */
@@ -160,6 +161,25 @@ export async function POST(request: NextRequest) {
             resolvedFromId = fallback?.id ?? null;
         }
 
+        // Do-not-call list: drop listed contacts before anything is created. If the list
+        // cannot be read, create nothing (fail closed).
+        let blocked: Set<string>;
+        try {
+            blocked = await findBlockedNumbers(supabase, user.agency.id, cleaned.contacts.map((c) => c.phone));
+        } catch (err) {
+            console.error('Do-not-call lookup failed:', err instanceof Error ? err.message : 'Unknown error');
+            return NextResponse.json({ error: DNC_LOOKUP_FAILED_MESSAGE, code: 'do_not_call_check_failed' }, { status: 503 });
+        }
+        const contacts = cleaned.contacts.filter((c) => !blocked.has(c.phone));
+        const skippedDoNotCall = cleaned.contacts.length - contacts.length;
+        if (contacts.length === 0) {
+            return NextResponse.json({
+                error: 'Every contact is on your do-not-call list, so there is nobody to call.',
+                code: 'do_not_call',
+                skipped_do_not_call: skippedDoNotCall,
+            }, { status: 400 });
+        }
+
         const { data: campaign, error: campaignError } = await supabase
             .from('call_campaigns')
             .insert({
@@ -169,7 +189,7 @@ export async function POST(request: NextRequest) {
                 name,
                 status: 'active',
                 calls_per_batch: callsPerBatch,
-                total_contacts: cleaned.contacts.length,
+                total_contacts: contacts.length,
                 starts_at: startsAt.toISOString(),
                 created_by: user.id,
             })
@@ -181,8 +201,8 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Failed to create campaign' }, { status: 500 });
         }
 
-        const times = planCallTimes(cleaned.contacts.length, startsAt, callsPerBatch);
-        const rows = cleaned.contacts.map((contact, i) => ({
+        const times = planCallTimes(contacts.length, startsAt, callsPerBatch);
+        const rows = contacts.map((contact, i) => ({
             agency_id: user.agency.id,
             agent_id: agentId,
             campaign_id: campaign.id,
@@ -218,6 +238,7 @@ export async function POST(request: NextRequest) {
                 scheduled: rows.length,
                 skipped_invalid: cleaned.issues.length,
                 skipped_duplicates: cleaned.duplicates,
+                skipped_do_not_call: skippedDoNotCall,
                 last_call_at: times[times.length - 1]?.toISOString(),
             },
         }, { status: 201 });

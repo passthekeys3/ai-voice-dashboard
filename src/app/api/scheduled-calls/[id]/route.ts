@@ -4,6 +4,7 @@ import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { safeParseJson } from '@/lib/validation';
 import { normalizePhoneToE164 } from '@/lib/validation/phone';
 import { withErrorHandling } from '@/lib/api/response';
+import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -80,6 +81,14 @@ export const PATCH = withErrorHandling(async (request: NextRequest, { params }: 
             const normalized = normalizePhoneToE164(body.to_number);
             if ('error' in normalized) {
                 return NextResponse.json({ error: normalized.error }, { status: 400 });
+            }
+            try {
+                if (await isOnDoNotCallList(supabase, user.agency.id, normalized.phone)) {
+                    return NextResponse.json({ error: DNC_BLOCKED_MESSAGE, code: 'do_not_call' }, { status: 409 });
+                }
+            } catch (err) {
+                console.error('Do-not-call lookup failed:', err instanceof Error ? err.message : 'Unknown error');
+                return NextResponse.json({ error: DNC_LOOKUP_FAILED_MESSAGE, code: 'do_not_call_check_failed' }, { status: 503 });
             }
             updateData.to_number = normalized.phone;
         }
