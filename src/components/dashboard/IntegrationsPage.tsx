@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Key, Clock, CheckCircle2, Settings2 } from 'lucide-react';
 import { ApiWebhooksConfig } from './ApiWebhooksConfig';
+import { OAuthResultToast } from './OAuthResultToast';
 import { TierBadge } from '@/components/ui/tier-gate';
 import { hasFeature } from '@/lib/billing/tiers';
 import type { PlanTier, TierFeature } from '@/lib/billing/tiers';
@@ -193,6 +194,7 @@ export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentT
 
     return (
         <>
+            <OAuthResultToast />
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3" role="list" aria-label="Available integrations">
                 {integrations.map((integration) => {
                     // Check if this integration is locked behind a higher tier

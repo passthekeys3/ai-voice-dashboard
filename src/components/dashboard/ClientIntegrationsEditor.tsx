@@ -21,6 +21,7 @@ import {
     Database, MessageSquare, Key, Calendar, Link2, Unlink, AlertTriangle,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { OAuthResultToast } from './OAuthResultToast';
 import type { IntegrationSource } from '@/lib/integrations/resolve';
 
 /* ── Types ─────────────────────────────────────────────────────── */
@@ -323,6 +324,7 @@ export function ClientIntegrationsEditor({ clientId, isPortal = false }: ClientI
 
     return (
         <>
+            <OAuthResultToast />
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
