@@ -7,6 +7,17 @@ import { isWithinCallingWindow, getNextValidCallTime } from '@/lib/timezone/dete
 import { applyExperiment } from '@/lib/experiments/apply';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
+import { resolveFromNumber } from '@/lib/calls/from-number';
+
+/** Campaign contact variables are stored as metadata.variables: string values only. */
+function toDynamicVariables(value: unknown): Record<string, string> | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (typeof v === 'string') out[k] = v;
+    }
+    return Object.keys(out).length > 0 ? out : undefined;
+}
 
 // Called every 5 minutes by Supabase pg_cron (migration 050), plus a daily
 // Vercel Cron safety net (Hobby plan allows at most daily crons).
@@ -173,6 +184,17 @@ export async function POST(request: NextRequest) {
                     console.warn(`Scheduled call ${call.id} is ${delayMinutes.toFixed(1)} minutes late`);
                 }
 
+                // Caller ID: Retell and Vapi reject outbound calls without one
+                const fromNumber = await resolveFromNumber(supabase, {
+                    agencyId,
+                    agentId: call.agent_id,
+                    provider: provider as VoiceProvider,
+                    fromNumberId: call.from_number_id,
+                });
+                if (!fromNumber && (provider === 'retell' || provider === 'vapi')) {
+                    throw new Error('No outbound phone number: assign a number to this agent for outbound calls');
+                }
+
                 // Initiate call via provider-agnostic module
                 // Resolve A/B experiment before initiating
                 let callInitParams: CallInitiationParams = {
@@ -180,6 +202,8 @@ export async function POST(request: NextRequest) {
                     providerApiKey,
                     externalAgentId,
                     toNumber: call.to_number,
+                    fromNumber,
+                    dynamicVariables: toDynamicVariables(call.metadata?.variables),
                     metadata: {
                         scheduled_call_id: call.id,
                         contact_name: call.contact_name,

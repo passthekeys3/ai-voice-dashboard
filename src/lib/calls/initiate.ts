@@ -21,6 +21,13 @@ export interface CallInitiationParams {
      * - Bland: Overrides the `task` parameter directly (full prompt replacement)
      */
     promptOverride?: string;
+    /**
+     * Per-call values the agent's prompt can reference (e.g. {{first_name}}).
+     * - Retell: retell_llm_dynamic_variables
+     * - Vapi: assistantOverrides.variableValues
+     * - Bland: request_data
+     */
+    dynamicVariables?: Record<string, string>;
 }
 
 export interface CallInitiationResult {
@@ -63,6 +70,10 @@ async function initiateRetellCall(params: CallInitiationParams): Promise<CallIni
 
         if (params.fromNumber) {
             body.from_number = params.fromNumber;
+        }
+
+        if (params.dynamicVariables && Object.keys(params.dynamicVariables).length > 0) {
+            body.retell_llm_dynamic_variables = params.dynamicVariables;
         }
 
         // Override the agent's prompt for A/B experiment variants.
@@ -124,14 +135,19 @@ async function initiateVapiCall(params: CallInitiationParams): Promise<CallIniti
 
         // Override the assistant's prompt for A/B experiment variants.
         // Uses Vapi's assistantOverrides to replace the system prompt at call time.
+        const assistantOverrides: Record<string, unknown> = {};
         if (params.promptOverride) {
-            body.assistantOverrides = {
-                model: {
-                    messages: [
-                        { role: 'system', content: params.promptOverride },
-                    ],
-                },
+            assistantOverrides.model = {
+                messages: [
+                    { role: 'system', content: params.promptOverride },
+                ],
             };
+        }
+        if (params.dynamicVariables && Object.keys(params.dynamicVariables).length > 0) {
+            assistantOverrides.variableValues = params.dynamicVariables;
+        }
+        if (Object.keys(assistantOverrides).length > 0) {
+            body.assistantOverrides = assistantOverrides;
         }
 
         const response = await fetch('https://api.vapi.ai/call/phone', {
@@ -191,6 +207,10 @@ async function initiateBlandCall(params: CallInitiationParams): Promise<CallInit
         // Bland supports direct task/prompt override per-call
         if (params.promptOverride) {
             body.task = params.promptOverride;
+        }
+
+        if (params.dynamicVariables && Object.keys(params.dynamicVariables).length > 0) {
+            body.request_data = params.dynamicVariables;
         }
 
         const response = await fetch('https://api.bland.ai/v1/calls', {

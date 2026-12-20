@@ -23,14 +23,15 @@ export type TierFeature =
     | 'stripe_connect'      // Client billing via Stripe Connect
     | 'experiments'          // A/B testing
     | 'custom_kpis'          // Agency-defined KPIs on the Analytics page
+    | 'outbound_campaigns'   // Bulk outbound calls from an uploaded contact list
     | 'agent_testing'        // AI-powered agent test suites
     | 'api_access';         // External trigger API
 
 /** Which features are available on each tier (Agency inherits all Growth features) */
 const TIER_FEATURES: Record<PlanTier, TierFeature[]> = {
     starter: ['white_label'],
-    growth: ['crm_integrations', 'white_label', 'stripe_connect', 'experiments', 'custom_kpis'],
-    agency: ['crm_integrations', 'white_label', 'stripe_connect', 'experiments', 'custom_kpis', 'agent_testing', 'api_access'],
+    growth: ['crm_integrations', 'white_label', 'stripe_connect', 'experiments', 'custom_kpis', 'outbound_campaigns'],
+    agency: ['crm_integrations', 'white_label', 'stripe_connect', 'experiments', 'custom_kpis', 'outbound_campaigns', 'agent_testing', 'api_access'],
 };
 
 /** Check if a tier has access to a specific feature */
@@ -53,6 +54,7 @@ export function featureLabel(feature: TierFeature): string {
         stripe_connect: 'Stripe Connect Billing',
         experiments: 'A/B Experiments',
         custom_kpis: 'Custom KPIs',
+        outbound_campaigns: 'Outbound Campaigns',
         agent_testing: 'Agent Testing',
         api_access: 'API Access',
     };
@@ -225,6 +227,7 @@ const TIER_CONFIGS: TierConfig[] = [
             'Stripe Connect client billing',
             'A/B Experiments',
             'Custom KPIs per client',
+            'Outbound call campaigns',
         ],
     },
     {
@@ -301,6 +304,7 @@ const TIER_CONFIGS: TierConfig[] = [
             'Stripe Connect client billing',
             'A/B Experiments',
             'Custom KPIs per client',
+            'Outbound call campaigns',
         ],
     },
     {

@@ -17,6 +17,7 @@ export default async function ScheduledCallsPage() {
         .from('scheduled_calls')
         .select('*, agent:agents(name, external_id)')
         .eq('agency_id', user.agency.id)
+        .is('campaign_id', null) // campaign calls are shown on their campaign's page
         .order('scheduled_at', { ascending: true });
 
     // Fetch agents for the schedule form

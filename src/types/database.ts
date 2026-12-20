@@ -529,9 +529,9 @@ export interface ExperimentVariant {
 }
 
 // Scheduled Calls Types
-export type ScheduledCallStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled';
+export type ScheduledCallStatus = 'pending' | 'paused' | 'in_progress' | 'completed' | 'failed' | 'cancelled';
 
-export type TriggerSource = 'manual' | 'ghl_trigger' | 'hubspot_trigger' | 'api_trigger' | 'workflow';
+export type TriggerSource = 'manual' | 'ghl_trigger' | 'hubspot_trigger' | 'api_trigger' | 'workflow' | 'campaign';
 
 export interface ScheduledCall {
     id: string;
@@ -556,6 +556,8 @@ export interface ScheduledCall {
     trigger_source?: TriggerSource;
     ghl_contact_id?: string;
     hubspot_contact_id?: string;
+    campaign_id?: string | null;
+    from_number_id?: string | null;
     created_at: string;
     updated_at: string;
     // Joined data
@@ -661,4 +663,21 @@ export interface WebhookDeliveryLog {
     error_message?: string;
     attempt: number;
     created_at: string;
+}
+
+export type CampaignStatus = 'active' | 'paused' | 'cancelled';
+
+export interface CallCampaign {
+    id: string;
+    agency_id: string;
+    agent_id: string;
+    from_number_id: string | null;
+    name: string;
+    status: CampaignStatus;
+    calls_per_batch: number;
+    total_contacts: number;
+    starts_at: string;
+    created_by: string | null;
+    created_at: string;
+    updated_at: string;
 }

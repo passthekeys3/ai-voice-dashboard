@@ -48,7 +48,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         }
 
         if (status) {
-            const VALID_SCHEDULED_STATUSES = ['pending', 'in_progress', 'completed', 'failed', 'cancelled'];
+            const VALID_SCHEDULED_STATUSES = ['pending', 'paused', 'in_progress', 'completed', 'failed', 'cancelled'];
             if (!VALID_SCHEDULED_STATUSES.includes(status)) {
                 return NextResponse.json({ error: `Invalid status. Must be one of: ${VALID_SCHEDULED_STATUSES.join(', ')}` }, { status: 400 });
             }
