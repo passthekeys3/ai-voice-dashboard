@@ -25,6 +25,11 @@ export function SyncButton() {
             }
 
             const data = await response.json();
+            if (data.results.agents.synced === 0 && data.results.agents.errors > 0) {
+                const failed = (data.results.agents.failedProviders || []).join(', ');
+                setResult(`Error: Could not reach ${failed || 'your provider'}. Check the API key.`);
+                return;
+            }
             const message = `Synced ${data.results.agents.synced} agents, ${data.results.calls.synced} calls`;
             setResult(message);
             toast.success(message);

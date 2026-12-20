@@ -93,7 +93,11 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
             }
 
             const data = await response.json();
-            const synced = data.synced || 0;
+            const agentResults = data.results?.agents;
+            const synced: number = agentResults?.synced ?? 0;
+            if (synced === 0 && (agentResults?.errors ?? 0) > 0) {
+                throw new Error('Could not connect with that API key. Go back and check it, then try again.');
+            }
             setAgentCount(synced);
             setVerified(true);
             toast.success(`Connected! Found ${synced} agent${synced !== 1 ? 's' : ''}.`);
@@ -144,7 +148,7 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
                         </CardHeader>
                         <CardContent className="space-y-5">
                             <p className="text-sm text-muted-foreground">
-                                You&apos;ll connect your Retell, VAPI, or Bland account, and we&apos;ll import your agents automatically.
+                                You&apos;ll connect your Retell, Vapi, Bland, or ElevenLabs account, and we&apos;ll import your agents automatically.
                             </p>
 
                             <a

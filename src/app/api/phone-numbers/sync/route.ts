@@ -9,7 +9,7 @@ import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config
 
 const PROVIDER_API_TIMEOUT = 15_000;
 
-// POST /api/phone-numbers/sync - Sync phone numbers from Retell, VAPI, and Bland
+// POST /api/phone-numbers/sync - Sync phone numbers from Retell, Vapi, Bland, and ElevenLabs
 export const POST = withErrorHandling(async (_request: NextRequest) => {
     try {
         const user = await getCurrentUser();

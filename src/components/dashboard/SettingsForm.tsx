@@ -128,6 +128,14 @@ export function SettingsForm({ agency }: SettingsFormProps) {
 
             const data = await response.json();
             const agentCount = data.results?.agents?.synced || data.synced || 0;
+            const agentErrors = data.results?.agents?.errors || 0;
+            if (agentCount === 0 && agentErrors > 0) {
+                const failed = (data.results?.agents?.failedProviders || []).join(', ');
+                const failMsg = `Error: Could not reach ${failed || 'your provider'}. Check the API key.`;
+                setSyncResult(failMsg);
+                toast.error(failMsg);
+                return;
+            }
             const callCount = data.results?.calls?.synced || 0;
             const callErrors = data.results?.calls?.errors || 0;
             const errorDetails = data.results?.calls?.errorDetails || '';

@@ -84,7 +84,7 @@ export async function POST() {
         }
 
         const results = {
-            agents: { synced: 0, errors: 0 },
+            agents: { synced: 0, errors: 0, failedProviders: [] as string[] },
             calls: { synced: 0, errors: 0, errorDetails: '' },
         };
 
@@ -206,6 +206,9 @@ export async function POST() {
                 }
             } catch (err) {
                 console.error(`[SYNC] ${label}: error syncing ${provider} agents:`, err instanceof Error ? err.message : 'Unknown error');
+                // Surface provider failures (bad or revoked API key) instead of reporting a clean sync
+                results.agents.errors += 1;
+                if (!results.agents.failedProviders.includes(provider)) results.agents.failedProviders.push(provider);
             }
 
             // ─── Sync Calls ───
