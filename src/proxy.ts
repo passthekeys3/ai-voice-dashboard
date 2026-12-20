@@ -7,7 +7,9 @@ const publicRoutes = [
     '/login', '/signup', '/callback', '/forgot-password', '/reset-password', '/complete-signup',
     '/api/webhooks', '/api/auth', '/api/cron', '/api/health',
     '/api/ghl/trigger-call',
+    '/api/ghl/platform-webhook',   // HighLevel events (own Ed25519 signature check)
     '/api/hubspot/trigger-call',
+    '/api/hubspot/webhook',        // HubSpot events (own signature check)
     '/api/trigger-call',
     '/widget',        // Widget page (iframe content)
     '/api/widget',    // Widget session API

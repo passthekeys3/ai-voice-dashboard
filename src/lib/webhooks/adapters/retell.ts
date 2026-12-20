@@ -77,6 +77,7 @@ export function parseRetellWebhook(rawBody: string, headers: Headers): WebhookAd
     let payload: RetellWebhookPayload;
     try {
         payload = JSON.parse(rawBody);
+        if (!payload || typeof payload !== 'object') throw new Error('not an object');
     } catch {
         console.error('[RETELL ADAPTER] Invalid JSON payload:', rawBody.slice(0, 500));
         return {
@@ -91,6 +92,16 @@ export function parseRetellWebhook(rawBody: string, headers: Headers): WebhookAd
 
     if (!ALLOWED_EVENTS.includes(payload.event as typeof ALLOWED_EVENTS[number])) {
         console.warn(`[RETELL ADAPTER] Unknown event type: ${String(payload.event)}`);
+        return {
+            event: {} as NormalizedWebhookEvent,
+            earlyReturn: NextResponse.json({ received: true }),
+            verifySignature,
+        };
+    }
+
+    // A real Retell event always carries a call; anything else is malformed
+    if (!payload.call || typeof payload.call.call_id !== 'string') {
+        console.warn(`[RETELL ADAPTER] ${payload.event} without a call object`);
         return {
             event: {} as NormalizedWebhookEvent,
             earlyReturn: NextResponse.json({ received: true }),
