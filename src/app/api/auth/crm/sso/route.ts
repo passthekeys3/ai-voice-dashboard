@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
         if (!GHL_APP_SSO_KEY) {
             return NextResponse.json(
                 { error: 'SSO not configured' },
-                { status: 500 },
+                { status: 503 },
             );
         }
 
