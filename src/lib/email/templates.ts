@@ -100,7 +100,7 @@ export function welcomeEmail(params: {
                 Your agency <strong>${safeAgencyName}</strong> is set up with ${trialDescription}. Here&rsquo;s how to get started:
             </p>
             <ol style="margin:0 0 24px;padding-left:20px;font-size:15px;color:#334155;line-height:1.8;">
-                <li>Connect your voice provider (Retell, Vapi, or Bland)</li>
+                <li>Connect your voice provider (Retell, Vapi, Bland, or ElevenLabs)</li>
                 <li>Import or create your first agent</li>
                 <li>Make a test call from the dashboard</li>
             </ol>
@@ -117,7 +117,7 @@ export function welcomeEmail(params: {
                 Need help? Reply to this email and we&rsquo;ll get back to you.
             </p>
         `),
-        text: `Welcome to ${APP_NAME}, ${userName}!\n\nYour agency "${agencyName}" is set up with ${trialDescriptionText}.\n\nGet started:\n1. Connect your voice provider (Retell, Vapi, or Bland)\n2. Import or create your first agent\n3. Make a test call\n\nSet up your account: ${APP_URL}/onboarding\n\nNeed help? Reply to this email.`,
+        text: `Welcome to ${APP_NAME}, ${userName}!\n\nYour agency "${agencyName}" is set up with ${trialDescriptionText}.\n\nGet started:\n1. Connect your voice provider (Retell, Vapi, Bland, or ElevenLabs)\n2. Import or create your first agent\n3. Make a test call\n\nSet up your account: ${APP_URL}/onboarding\n\nNeed help? Reply to this email.`,
     };
 }
 

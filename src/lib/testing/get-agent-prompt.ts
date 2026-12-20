@@ -1,5 +1,5 @@
 /**
- * Retrieve an agent's system prompt from the voice provider (Retell, Vapi, or Bland).
+ * Retrieve an agent's system prompt from the voice provider (Retell, Vapi, Bland, or ElevenLabs).
  * Falls back to locally stored config if provider API fails.
  */
 

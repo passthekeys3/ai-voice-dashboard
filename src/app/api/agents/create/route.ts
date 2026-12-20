@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
 
         if (!provider || !apiKey) {
             return NextResponse.json({
-                error: 'No voice provider API key configured. Add a Retell, Vapi, or Bland key in Settings.'
+                error: 'No voice provider API key configured. Add a Retell, Vapi, Bland, or ElevenLabs key in Settings.'
             }, { status: 400 });
         }
 
