@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { updateRetellAgent, getRetellAgent, getRetellLLM, updateRetellLLM, retellModelFields, retellLLMModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
+import { updateRetellAgent, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
 import { getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiSystemPrompt } from '@/lib/providers/vapi';
 import { DEFAULT_MODELS, vapiModelProvider } from '@/lib/constants/config';
 import { getBlandPathway, updateBlandPathway } from '@/lib/providers/bland';
@@ -217,8 +217,10 @@ export async function PATCH(
                 if (body.enable_safety_guardrails !== undefined) updateData.enable_safety_guardrails = body.enable_safety_guardrails;
                 if (body.safety_guardrails_categories !== undefined) updateData.safety_guardrails_categories = body.safety_guardrails_categories;
 
+                let changedOnRetell = false;
                 if (Object.keys(updateData).length > 0) {
                     await updateRetellAgent(apiKey, agent.external_id, updateData);
+                    changedOnRetell = true;
                 }
 
                 // Update LLM prompt and/or model if provided
@@ -228,6 +230,17 @@ export async function PATCH(
                     if (body.llm_model !== undefined) Object.assign(llmUpdate, retellModelFields(body.llm_model));
                     if (Object.keys(llmUpdate).length > 0) {
                         await updateRetellLLM(apiKey, retellAgent.response_engine.llm_id, llmUpdate);
+                        changedOnRetell = true;
+                    }
+                }
+
+                // Retell's update calls only change the draft; live calls use the
+                // published version. Publish once so the saved changes reach calls.
+                if (changedOnRetell) {
+                    try {
+                        await publishRetellAgent(apiKey, agent.external_id);
+                    } catch (pubErr) {
+                        console.error('Retell publish after save failed:', pubErr instanceof Error ? pubErr.message : 'Unknown error');
                     }
                 }
 

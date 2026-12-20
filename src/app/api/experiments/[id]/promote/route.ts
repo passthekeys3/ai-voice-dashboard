@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
-import { getRetellAgent, updateRetellLLM } from '@/lib/providers/retell';
+import { getRetellAgent, updateRetellLLM, publishRetellAgent } from '@/lib/providers/retell';
 import { updateVapiAssistant, getVapiAssistant, withVapiSystemPrompt } from '@/lib/providers/vapi';
 import { DEFAULT_MODELS, vapiModelProvider } from '@/lib/constants/config';
 import { updateBlandPathway } from '@/lib/providers/bland';
@@ -143,6 +143,12 @@ export async function POST(
             await updateRetellLLM(apiKey, llmId, {
                 general_prompt: winnerVariant.prompt,
             });
+            // The update only changes the draft; publish so live calls use the winning prompt
+            try {
+                await publishRetellAgent(apiKey, agent.external_id);
+            } catch (pubErr) {
+                console.error('Retell publish after promote failed:', pubErr instanceof Error ? pubErr.message : 'Unknown error');
+            }
         } else if (agent.provider === 'vapi') {
             const vapiAssistant = await getVapiAssistant(apiKey, agent.external_id);
             const modelName = vapiAssistant.model?.model || DEFAULT_MODELS.vapi.llm;
