@@ -82,7 +82,9 @@ export default function CompareChatDashPage() {
         { label: 'Automated agent test suites', ours: 'Agency plan', theirs: 'Not listed' },
         { label: 'A/B testing agent versions', ours: 'Growth and up', theirs: 'Not listed' },
         { label: 'Workflow automation after calls', ours: 'Yes (CRM, Calendly, Google Calendar, Slack, webhooks)', theirs: 'Not listed' },
-        { label: 'Outbound campaigns', ours: 'Scheduled calls', theirs: 'Growth and up' },
+        { label: 'Outbound campaigns', ours: 'Growth and up (upload a contact list)', theirs: 'Growth and up' },
+        { label: 'Client emails in your brand', ours: 'Every plan', theirs: 'White-label email from Growth' },
+        { label: 'Custom client portal CSS', ours: 'Every plan', theirs: 'Growth and up' },
         { label: 'Custom KPIs', ours: 'Growth and up', theirs: 'Growth and up' },
         { label: 'Per-outcome client billing', ours: 'Not yet', theirs: 'Described on their site' },
     ];

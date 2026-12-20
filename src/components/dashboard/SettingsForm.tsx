@@ -55,6 +55,7 @@ export function SettingsForm({ agency }: SettingsFormProps) {
         tagline: agency.branding?.tagline || '',
         loginMessage: agency.branding?.login_message || '',
         footerText: agency.branding?.footer_text || '',
+        customCss: agency.branding?.custom_css || '',
         websiteUrl: agency.branding?.website_url || '',
         supportEmail: agency.branding?.support_email || '',
         supportPhone: agency.branding?.support_phone || '',
@@ -181,6 +182,7 @@ export function SettingsForm({ agency }: SettingsFormProps) {
                         tagline: formData.tagline,
                         login_message: formData.loginMessage,
                         footer_text: formData.footerText,
+                        custom_css: formData.customCss,
                         website_url: formData.websiteUrl,
                         support_email: formData.supportEmail,
                         support_phone: formData.supportPhone,
@@ -552,6 +554,22 @@ export function SettingsForm({ agency }: SettingsFormProps) {
                                 onChange={(e) => setFormData({ ...formData, footerText: e.target.value })}
                                 placeholder={`© ${new Date().getFullYear()} Your Company Name`}
                             />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="customCss">Client Portal CSS (advanced)</Label>
+                            <Textarea
+                                id="customCss"
+                                value={formData.customCss}
+                                onChange={(e) => setFormData({ ...formData, customCss: e.target.value })}
+                                placeholder={'/* Applies to your clients\' portal only */\n.rounded-xl { border-radius: 4px; }'}
+                                rows={5}
+                                className="font-mono text-xs"
+                                maxLength={10000}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Fine-tune how the client portal looks beyond logo and colours. Up to 10,000 characters; @import,
+                                HTML and non-https urls are not allowed.
+                            </p>
                         </div>
                     </div>
 

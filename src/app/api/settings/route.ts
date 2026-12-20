@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { validateCustomCss } from '@/lib/branding/custom-css';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { HEX_COLOR_PATTERN } from '@/lib/validation';
@@ -123,6 +124,15 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
                     return NextResponse.json({ error: 'Invalid support email format' }, { status: 400 });
                 }
             }
+        }
+
+        // Custom portal CSS: validated, stored trimmed
+        if (branding !== undefined && branding !== null && typeof branding === 'object' && 'custom_css' in branding) {
+            const cssResult = validateCustomCss((branding as Record<string, unknown>).custom_css);
+            if ('error' in cssResult) {
+                return NextResponse.json({ error: cssResult.error }, { status: 400 });
+            }
+            (branding as Record<string, unknown>).custom_css = cssResult.css;
         }
 
         // Validate and process calling_window if provided

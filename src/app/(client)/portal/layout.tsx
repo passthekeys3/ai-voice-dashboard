@@ -4,6 +4,7 @@ import { Sidebar } from '@/components/dashboard/Sidebar';
 import { BackgroundSync } from '@/components/dashboard/BackgroundSync';
 import { getUserPermissions } from '@/lib/permissions';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { renderableCustomCss } from '@/lib/branding/custom-css';
 
 export default async function ClientLayout({
     children,
@@ -24,12 +25,18 @@ export default async function ClientLayout({
         ? { ...user.agency.branding, ...user.client.branding }
         : user.agency.branding;
 
+    // Agency-supplied portal CSS, re-checked at render time
+    const customCss = renderableCustomCss(branding?.custom_css);
+
     const displayName = user.client?.branding?.company_name
         || user.client?.name
         || user.agency.name;
 
     return (
-        <div className="flex h-screen bg-slate-50 dark:bg-slate-950">
+        <div className="flex h-screen bg-slate-50 dark:bg-slate-950" data-portal="client">
+            {customCss && (
+                <style data-agency-css dangerouslySetInnerHTML={{ __html: customCss }} />
+            )}
             <Sidebar
                 isAgencyAdmin={false}
                 agencyName={displayName}

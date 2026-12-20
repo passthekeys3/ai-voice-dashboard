@@ -97,6 +97,7 @@ export interface AgencyBranding {
     // Customization
     footer_text?: string;        // Custom footer text
     login_message?: string;      // Custom message on login page
+    custom_css?: string;         // Extra CSS for the client portal (validated, see lib/branding/custom-css)
 }
 
 // Default branding values
