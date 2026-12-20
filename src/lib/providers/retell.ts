@@ -307,50 +307,47 @@ export async function publishRetellAgent(
     }
 }
 
+/** True when the agent already asks Retell for every event the app needs. */
+export function hasRequiredWebhookEvents(agent: Pick<RetellAgent, 'webhook_events'>): boolean {
+    const events = agent.webhook_events ?? [];
+    return REQUIRED_WEBHOOK_EVENTS.every(e => events.includes(e));
+}
+
 /**
  * Ensure an agent has the required webhook_events configured.
  *
- * Key insight: Phone calls use the account-level webhook (set in Retell
- * dashboard) since the published agent version has no webhook_url.
- * The account-level webhook only sends default events (call_started,
- * call_ended, call_analyzed) — NOT transcript_updated.
+ * Phone calls use the account-level webhook (set in the Retell dashboard),
+ * so we only set webhook_events on the agent, never webhook_url.
  *
- * Strategy: Set webhook_events on the agent (including transcript_updated)
- * WITHOUT setting webhook_url. This tells Retell which events to fire
- * while keeping the account-level webhook as the delivery target.
- * Also attempt to publish so the published version has the events config.
+ * Every update-agent + publish-agent pair creates a new agent version in
+ * Retell, and this runs on every sync (dashboard visits and the nightly
+ * cron). So it changes nothing when the agent already has the events, and
+ * it only publishes when the latest version was already published, so an
+ * agency's unpublished draft edits are never pushed live by a sync.
+ *
+ * Returns true only when the agent was changed.
  */
 export async function ensureAgentWebhookConfig(
     apiKey: string,
     agent: RetellAgent
 ): Promise<boolean> {
-    // Only set webhook_events — do NOT set webhook_url on the agent.
-    // The account-level webhook URL handles delivery.
-    // Setting webhook_url on the agent would override the account-level
-    // webhook, but since publish doesn't work via API, the published
-    // version's webhook_url stays null and the account-level webhook
-    // would be used anyway.
-    await updateRetellAgent(apiKey, agent.agent_id, {
-        webhook_events: REQUIRED_WEBHOOK_EVENTS,
-    });
+    if (hasRequiredWebhookEvents(agent)) return false;
 
-    // Attempt to publish, then verify the config persisted.
+    // Keep any events the agency added itself; add the ones we need.
+    const events = Array.from(new Set([...(agent.webhook_events ?? []), ...REQUIRED_WEBHOOK_EVENTS]));
+    await updateRetellAgent(apiKey, agent.agent_id, { webhook_events: events });
+
+    if (agent.is_published !== true) {
+        console.info(
+            `Retell agent ${agent.agent_id} has unpublished draft changes; added webhook events to the draft without publishing`
+        );
+        return true;
+    }
+
     try {
         await publishRetellAgent(apiKey, agent.agent_id);
-
-        // Verify: re-fetch agent and confirm webhook_events are set
-        const updated = await getRetellAgent(apiKey, agent.agent_id);
-        const hasAllEvents = REQUIRED_WEBHOOK_EVENTS.every(
-            e => updated.webhook_events?.includes(e)
-        );
-        if (!hasAllEvents) {
-            console.warn(
-                `Retell publish may not have persisted webhook_events for agent ${agent.agent_id}. ` +
-                `Expected: ${REQUIRED_WEBHOOK_EVENTS.join(', ')}; Got: ${updated.webhook_events?.join(', ') ?? 'none'}`
-            );
-        }
     } catch (err) {
-        // Publish is best-effort — draft config is still correct
+        // Publish is best-effort; the draft config is still correct
         console.warn('Retell publish-agent failed (non-fatal):', err instanceof Error ? err.message : 'Unknown error');
     }
 
