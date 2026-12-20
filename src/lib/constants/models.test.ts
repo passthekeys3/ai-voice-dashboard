@@ -128,3 +128,20 @@ describe('formatCostPerMin', () => {
         expect(formatCostPerMin(0.0032)).toBe('$0.0032/min');
     });
 });
+
+describe('OpenAI model retirements (Jan 14, 2027)', () => {
+    const retiring = ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini'];
+    it('no provider defaults to a model OpenAI is shutting down', () => {
+        expect(retiring).not.toContain(DEFAULT_MODELS.retell.llm);
+        expect(retiring).not.toContain(DEFAULT_MODELS.vapi.llm);
+        expect(retiring).not.toContain(DEFAULT_MODELS.elevenlabs.llm);
+    });
+    it('marks retiring models and drops gpt-4.1-nano, which is already shut down', () => {
+        for (const list of [RETELL_LLM_MODELS, VAPI_LLM_MODELS, ELEVENLABS_LLM_MODELS] as const) {
+            for (const m of list as readonly { value: string; description: string }[]) {
+                if (retiring.includes(m.value)) expect(m.description).toMatch(/Retiring/);
+                expect(m.value).not.toBe('gpt-4.1-nano');
+            }
+        }
+    });
+});

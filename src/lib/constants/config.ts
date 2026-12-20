@@ -82,7 +82,8 @@ export const DEFAULT_TOKEN_EXPIRY_SECONDS = 7_200;
 
 // ── Voice & LLM Model Options ───────────────────────────
 // Model IDs are checked against each provider's API schema; prices last
-// verified 2026-10-12. Providers retire models — re-check these lists
+// verified 2026-10-12; OpenAI retirements rechecked 2026-12-20 (gpt-4o and gpt-4.1
+// families shut down Jan 14, 2027; gpt-4.1-nano shut down Oct 23, 2026). Providers retire models — re-check these lists
 // periodically, since an ID missing from a provider's enum fails agent creation.
 
 /**
@@ -90,8 +91,8 @@ export const DEFAULT_TOKEN_EXPIRY_SECONDS = 7_200;
  * with; these only apply to new agents and to missing config values.
  */
 export const DEFAULT_MODELS = {
-    retell: { llm: 'gpt-4.1', voice: 'eleven_v3' },
-    vapi: { llm: 'gpt-4o' },
+    retell: { llm: 'gpt-6-luna', voice: 'eleven_v3' },
+    vapi: { llm: 'gpt-6-luna' },
     elevenlabs: { llm: 'gemini-2.5-flash', voice: 'eleven_flash_v2' },
 } as const;
 
@@ -139,7 +140,7 @@ export const RETELL_LLM_MODELS = [
     { value: 'gpt-6-astra', label: 'GPT-6 Astra', description: 'Most capable', costPerMin: 0.32 },
     { value: 'gpt-6.1-sol', label: 'GPT-6.1 Sol', description: 'Fast GPT-6', costPerMin: 0.064 },
     { value: 'gpt-6-sol', label: 'GPT-6 Sol', description: 'Fast GPT-6', costPerMin: 0.064 },
-    { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Cheapest GPT-6', costPerMin: 0.0032 },
+    { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Default, low cost', costPerMin: 0.0032 },
     { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', description: 'Low cost', costPerMin: 0.0064 },
     { value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast GPT-5.4', costPerMin: 0.024 },
     { value: 'gpt-5.4-nano', label: 'GPT-5.4 Nano', description: 'Cheapest GPT-5.4', costPerMin: 0.0064 },
@@ -148,9 +149,8 @@ export const RETELL_LLM_MODELS = [
     { value: 'gpt-5', label: 'GPT-5', description: 'Capable', costPerMin: 0.04 },
     { value: 'gpt-5-mini', label: 'GPT-5 Mini', description: 'Fast GPT-5', costPerMin: 0.008 },
     { value: 'gpt-5-nano', label: 'GPT-5 Nano', description: 'Cheapest GPT-5', costPerMin: 0.0016 },
-    { value: 'gpt-4.1', label: 'GPT-4.1', description: 'Default, balanced', costPerMin: 0.045 },
-    { value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Faster, cheaper', costPerMin: 0.0128 },
-    { value: 'gpt-4.1-nano', label: 'GPT-4.1 Nano', description: 'Fastest, cheapest', costPerMin: 0.0032 },
+    { value: 'gpt-4.1', label: 'GPT-4.1', description: 'Retiring Jan 14, 2027', costPerMin: 0.045 },
+    { value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.0128 },
     { value: 'claude-5.5-opus', label: 'Claude 5.5 Opus', description: 'Most capable Claude', costPerMin: 0.128 },
     { value: 'claude-5.5-sonnet', label: 'Claude 5.5 Sonnet', description: 'Latest Sonnet', costPerMin: 0.064 },
     { value: 'claude-5.5-haiku', label: 'Claude 5.5 Haiku', description: 'Fast, low cost', costPerMin: 0.0032 },
@@ -189,11 +189,11 @@ export const VAPI_LLM_MODELS = [
     { provider: 'openai', value: 'gpt-5.5', label: 'GPT-5.5', description: 'Most capable GPT-5', costPerMin: 0.045 },
     { provider: 'openai', value: 'gpt-5.4', label: 'GPT-5.4', description: 'Strong, balanced', costPerMin: 0.024 },
     { provider: 'openai', value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast, cheaper', costPerMin: 0.007 },
-    { provider: 'openai', value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Lowest cost', costPerMin: 0.001 },
-    { provider: 'openai', value: 'gpt-4.1', label: 'GPT-4.1', description: 'Balanced', costPerMin: 0.014 },
-    { provider: 'openai', value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Faster, cheaper', costPerMin: 0.004 },
-    { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o', description: 'Default', costPerMin: 0.015 },
-    { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Faster, cheaper', costPerMin: 0.002 },
+    { provider: 'openai', value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Default, lowest cost', costPerMin: 0.001 },
+    { provider: 'openai', value: 'gpt-4.1', label: 'GPT-4.1', description: 'Retiring Jan 14, 2027', costPerMin: 0.014 },
+    { provider: 'openai', value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.004 },
+    { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o', description: 'Retiring Jan 14, 2027', costPerMin: 0.015 },
+    { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.002 },
     { provider: 'anthropic', value: 'claude-sonnet-5', label: 'Claude Sonnet 5', description: 'Strong reasoning', costPerMin: 0.019 },
     { provider: 'anthropic', value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', description: 'Fast, low cost', costPerMin: 0.001 },
     { provider: 'anthropic', value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', description: 'Previous Sonnet', costPerMin: 0.024 },
@@ -220,8 +220,9 @@ export const ELEVENLABS_LLM_MODELS = [
     { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', description: 'Balanced, current', costPerMin: 0.019 },
     { value: 'gpt-5.5', label: 'GPT-5.5', description: 'Most capable GPT-5', costPerMin: 0.045 },
     { value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast, cheaper', costPerMin: 0.007 },
-    { value: 'gpt-4o', label: 'GPT-4o', description: 'Previous GPT', costPerMin: 0.015 },
-    { value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Previous, cheaper', costPerMin: 0.002 },
+    { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Lowest cost GPT', costPerMin: 0.001 },
+    { value: 'gpt-4o', label: 'GPT-4o', description: 'Retiring Jan 14, 2027', costPerMin: 0.015 },
+    { value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.002 },
     { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', description: 'Strong reasoning', costPerMin: 0.019 },
     { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', description: 'Fast, low cost', costPerMin: 0.001 },
     { value: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', description: 'Previous Sonnet', costPerMin: 0.024 },
