@@ -36,6 +36,9 @@ export function useBackgroundSync() {
                     if (process.env.NODE_ENV !== 'production') {
                         console.log('[BackgroundSync] Sync completed successfully');
                     }
+                } else if (res.status === 400 || res.status === 403) {
+                    // Expected: no provider key connected yet (e.g. onboarding skipped), or a non-admin member
+                    return;
                 } else {
                     console.warn('[BackgroundSync] Sync returned non-OK status');
                 }

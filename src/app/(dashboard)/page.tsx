@@ -2,14 +2,21 @@ import type { Metadata } from 'next';
 
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { requireAuth, isAgencyAdmin } from '@/lib/auth';
+import { cookies } from 'next/headers';
+import { requireAuth, isAgencyAdmin, isBillingAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { AnalyticsCards } from '@/components/dashboard/AnalyticsCards';
 import { UsageChart } from '@/components/dashboard/UsageChartLazy';
 import { CallsTable } from '@/components/dashboard/CallsTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SetupChecklist } from '@/components/dashboard/SetupChecklist';
+import { SampleDashboard } from '@/components/dashboard/SampleDashboard';
 import { getUserPermissions } from '@/lib/permissions';
+import { shouldRedirectToOnboarding, shouldShowSampleData } from '@/lib/onboarding/redirect';
+import { loadSetupChecklist } from '@/lib/onboarding/checklist-data';
+import { getSampleDashboardData } from '@/lib/onboarding/sample-data';
+import { ONBOARDING_SKIPPED_COOKIE, SETUP_CHECKLIST_DISMISSED_COOKIE } from '@/lib/onboarding/cookies';
 import type { Call } from '@/types';
 
 export const metadata: Metadata = { title: 'Dashboard' };
@@ -21,23 +28,61 @@ export default async function DashboardPage() {
     const isAdmin = isAgencyAdmin(user);
     const permissions = getUserPermissions(user);
 
-    // Redirect new agency admins to onboarding if no API keys configured
-    if (isAdmin) {
-        const hasApiKey = user.agency.retell_api_key || user.agency.vapi_api_key || user.agency.bland_api_key || user.agency.elevenlabs_api_key;
-        if (!hasApiKey) {
-            redirect('/onboarding');
-        }
-    }
+    const hasApiKey = !!(user.agency.retell_api_key || user.agency.vapi_api_key || user.agency.bland_api_key || user.agency.elevenlabs_api_key);
 
-    const clientId = !isAdmin && user.client ? user.client.id : undefined;
-
-    // Get agent IDs for this agency
-    const { data: agents } = await supabase
+    // Load agents first: agencies on client-level or platform keys have agents but no agency key
+    const { data: agents, error: agentsError } = await supabase
         .from('agents')
         .select('id, name, provider')
         .eq('agency_id', user.agency.id);
 
     const agentIds = agents?.map(a => a.id) || [];
+    // null = unknown (query failed)
+    const agentCount = agentsError || !agents ? null : agents.length;
+
+    // These cookies only change what is displayed; nothing security-related depends on them.
+    const cookieStore = await cookies();
+    const skipped = cookieStore.get(ONBOARDING_SKIPPED_COOKIE)?.value === '1';
+    const checklistDismissed = cookieStore.get(SETUP_CHECKLIST_DISMISSED_COOKIE)?.value === '1';
+
+    // Send new agency admins to onboarding unless they chose to skip it
+    if (shouldRedirectToOnboarding({ isAdmin, hasProviderKey: hasApiKey, agentCount, skipped })) {
+        redirect('/onboarding');
+    }
+
+    // Setup checklist and sample preview are for the agency owner only
+    const isOwner = isBillingAdmin(user);
+    const showChecklist = isOwner && !checklistDismissed;
+
+    if (shouldShowSampleData({ isAdmin: isOwner, hasProviderKey: hasApiKey, agentCount, skipped })) {
+        const checklist = showChecklist
+            ? await loadSetupChecklist(supabase, {
+                agencyId: user.agency.id,
+                hasProviderKey: false,
+                agentCount: 0,
+                knownHasCalls: false,
+            })
+            : null;
+        const sample = getSampleDashboardData(new Date(), user.agency.calling_window?.timezone_override || 'America/New_York');
+
+        return (
+            <div className="flex flex-col h-full">
+                <Header
+                    userName={user.profile.full_name}
+                    userEmail={user.email}
+                    userAvatar={user.profile.avatar_url}
+                />
+                <div className="flex-1 p-4 sm:p-6 space-y-5 sm:space-y-6">
+                    {checklist && !checklist.allDone && (
+                        <SetupChecklist steps={checklist.steps} completedCount={checklist.completedCount} />
+                    )}
+                    <SampleDashboard data={sample} />
+                </div>
+            </div>
+        );
+    }
+
+    const clientId = !isAdmin && user.client ? user.client.id : undefined;
 
     // Get recent calls
     let callsQuery = supabase
@@ -76,6 +121,16 @@ export default async function DashboardPage() {
     const completedCalls = Number(stats?.completed_calls || 0);
     const successRate = totalCalls > 0 ? Math.round((completedCalls / totalCalls) * 100) : 0;
 
+    // Setup checklist counts (agency owner only); runs alongside the volume query below
+    const checklistPromise = showChecklist
+        ? loadSetupChecklist(supabase, {
+            agencyId: user.agency.id,
+            hasProviderKey: hasApiKey,
+            agentCount,
+            knownHasCalls: totalCalls > 0 || (recentCalls?.length ?? 0) > 0,
+        })
+        : Promise.resolve(null);
+
     // Call volume by day via Postgres RPC (returns only date+count rows, not full call records)
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -83,13 +138,16 @@ export default async function DashboardPage() {
     // Use agency's calling window timezone, or default to America/New_York
     const userTimezone = user.agency.calling_window?.timezone_override || 'America/New_York';
 
-    const { data: volumeRows } = await supabase.rpc('get_call_volume_by_day', {
-        p_agent_ids: agentIds,
-        p_since: thirtyDaysAgo.toISOString(),
-        p_until: now.toISOString(),
-        ...(clientId ? { p_client_id: clientId } : {}),
-        p_timezone: userTimezone,
-    });
+    const [{ data: volumeRows }, checklist] = await Promise.all([
+        supabase.rpc('get_call_volume_by_day', {
+            p_agent_ids: agentIds,
+            p_since: thirtyDaysAgo.toISOString(),
+            p_until: now.toISOString(),
+            ...(clientId ? { p_client_id: clientId } : {}),
+            p_timezone: userTimezone,
+        }),
+        checklistPromise,
+    ]);
 
     // Fill in missing days with 0, using the user's timezone for date strings
     const toLocaleDateStr = (d: Date) => {
@@ -126,6 +184,10 @@ export default async function DashboardPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-5 sm:space-y-6">
+                {checklist && !checklist.allDone && (
+                    <SetupChecklist steps={checklist.steps} completedCount={checklist.completedCount} />
+                )}
+
                 {/* KPI Cards */}
                 <p className="text-xs text-muted-foreground">Last 90 days</p>
                 <AnalyticsCards

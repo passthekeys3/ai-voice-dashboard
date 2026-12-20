@@ -19,6 +19,11 @@ import { toast } from '@/lib/toast';
 import { VOICE_PROVIDERS, PROVIDER_KEY_MAP } from '@/lib/constants/config';
 import type { VoiceProvider } from '@/types';
 import Link from 'next/link';
+import {
+    ONBOARDING_SKIPPED_COOKIE,
+    ONBOARDING_SKIPPED_MAX_AGE,
+    buildPreferenceCookie,
+} from '@/lib/onboarding/cookies';
 
 interface OnboardingWizardProps {
     agency: { name: string };
@@ -38,7 +43,8 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
     const [saving, setSaving] = useState(false);
     const [verifying, setVerifying] = useState(false);
     const [verified, setVerified] = useState(false);
-    const [agentCount, setAgentCount] = useState(0);
+    // null = unknown (e.g. returning user who skipped the sync); a number = result of this session's sync
+    const [agentCount, setAgentCount] = useState<number | null>(null);
     const stepTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -48,6 +54,16 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
     }, []);
 
     const currentIndex = STEPS.indexOf(step);
+
+    const handleSkip = () => {
+        // Display preference only: lets the dashboard open without a provider key
+        document.cookie = buildPreferenceCookie(
+            ONBOARDING_SKIPPED_COOKIE,
+            ONBOARDING_SKIPPED_MAX_AGE,
+            window.location.protocol === 'https:',
+        );
+        window.location.href = '/';
+    };
 
     const handleSaveApiKey = async () => {
         if (!apiKey.trim()) {
@@ -110,6 +126,22 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
         }
     };
 
+    // Only true right after a sync that found nothing; unknown (null) keeps the default order.
+    const noAgentsFound = agentCount === 0;
+
+    const buildAgentLink = (
+        <Link
+            href="/agent-builder"
+            className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+        >
+            <div>
+                <p className="text-sm font-medium">Build a new agent</p>
+                <p className="text-xs text-muted-foreground">Describe what you need — AI generates the config</p>
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
+    );
+
     const providerName = provider === 'retell' ? 'Retell' : provider === 'vapi' ? 'VAPI' : provider === 'bland' ? 'Bland' : 'ElevenLabs';
 
     return (
@@ -166,7 +198,7 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
                                 <Button
                                     variant="outline"
                                     className="flex-1"
-                                    onClick={() => { window.location.href = '/'; }}
+                                    onClick={handleSkip}
                                 >
                                     Skip for now
                                 </Button>
@@ -285,7 +317,7 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
                                         </p>
                                         <p className="text-sm text-muted-foreground">
                                             {verified
-                                                ? `${agentCount} agent${agentCount !== 1 ? 's' : ''} synced from ${providerName}`
+                                                ? `${agentCount ?? 0} agent${agentCount !== 1 ? 's' : ''} synced from ${providerName}`
                                                 : `Click verify to import your ${providerName} agents`}
                                         </p>
                                     </div>
@@ -320,11 +352,14 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
                         <CardHeader className="pb-2">
                             <CardTitle className="text-2xl">You&apos;re set up</CardTitle>
                             <CardDescription>
-                                {agency.name} is connected. Here&apos;s what to do next.
+                                {noAgentsFound
+                                    ? `${agency.name} is connected, but we didn't find any agents in your ${providerName} account. Build one to get started.`
+                                    : `${agency.name} is connected. Here's what to do next.`}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
+                                {noAgentsFound && buildAgentLink}
                                 <Link
                                     href="/agents"
                                     className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
@@ -335,16 +370,7 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
                                     </div>
                                     <ArrowRight className="h-4 w-4 text-muted-foreground" />
                                 </Link>
-                                <Link
-                                    href="/agent-builder"
-                                    className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
-                                >
-                                    <div>
-                                        <p className="text-sm font-medium">Build a new agent</p>
-                                        <p className="text-xs text-muted-foreground">Describe what you need — AI generates the config</p>
-                                    </div>
-                                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                                </Link>
+                                {!noAgentsFound && buildAgentLink}
                                 <Link
                                     href="/clients"
                                     className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors"
