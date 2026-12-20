@@ -6,8 +6,14 @@ import { Header } from '@/components/dashboard/Header';
 import { AnalyticsCards } from '@/components/dashboard/AnalyticsCards';
 import { AnalyticsFilters } from '@/components/dashboard/AnalyticsFilters';
 import { UsageChart } from '@/components/dashboard/UsageChartLazy';
+import { KpiCards } from '@/components/dashboard/KpiCards';
+import { KpiManager } from '@/components/dashboard/KpiManager';
+import { TierGate } from '@/components/ui/tier-gate';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getUserPermissions } from '@/lib/permissions';
+import { checkFeatureAccess, getTierFromPriceId } from '@/lib/billing/tiers';
+import { isValidUuid } from '@/lib/validation';
+import { loadKpisForView } from '@/lib/kpis/load';
 import { redirect } from 'next/navigation';
 import type { AnalyticsOverview } from '@/types';
 
@@ -28,13 +34,28 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         redirect('/');
     }
 
-    const clientId = !isAdmin && user.client ? user.client.id : undefined;
-
     const params = await searchParams;
     const daysParam = params.days || '30';
     const days = daysParam === 'all' ? null : parseInt(daysParam);
 
     const supabase = createServiceClient();
+
+    // Agency admins can look at one client at a time; the id is only trusted once it is
+    // confirmed to be one of this agency's clients. Client users are always pinned to their own.
+    let adminClients: { id: string; name: string }[] = [];
+    let selectedClientId: string | undefined;
+    if (isAdmin) {
+        const { data: clientRows } = await supabase
+            .from('clients')
+            .select('id, name')
+            .eq('agency_id', user.agency.id)
+            .order('name', { ascending: true });
+        adminClients = clientRows ?? [];
+        if (params.client_id && isValidUuid(params.client_id) && adminClients.some(c => c.id === params.client_id)) {
+            selectedClientId = params.client_id;
+        }
+    }
+    const clientId = !isAdmin && user.client ? user.client.id : selectedClientId;
 
     // Calculate date range — endDate is end of today UTC to ensure today's calls are included
     const endDate = new Date();
@@ -153,6 +174,25 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         }
     }
 
+    // ── Custom KPIs (Growth plan and up) ─────────────────────────────────────
+    const kpiEnabled = checkFeatureAccess(
+        user.agency.subscription_price_id,
+        user.agency.subscription_status,
+        'custom_kpis',
+        user.agency.beta_ends_at,
+    ) === null;
+    const kpiTier = getTierFromPriceId(user.agency.subscription_price_id || '')?.tier ?? null;
+    const { allKpis, results: kpiResults, truncated: kpisTruncated } = await loadKpisForView({
+        supabase,
+        agencyId: user.agency.id,
+        featureEnabled: kpiEnabled,
+        clientId,
+        agentIds,
+        days: days && days > 0 ? days : null,
+        canSeeCosts: isAdmin || permissions.show_costs,
+    });
+    const hiddenClientKpis = isAdmin && !clientId && allKpis.some((k) => k.client_id !== null);
+
     return (
         <div className="flex flex-col h-full">
             <Header
@@ -165,7 +205,15 @@ export default async function AnalyticsPage({ searchParams }: Props) {
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-semibold">Analytics</h2>
-                    <AnalyticsFilters />
+                    <div className="flex flex-wrap items-center gap-2">
+                        {isAdmin && kpiEnabled && (
+                            <KpiManager kpis={allKpis} clients={adminClients} agents={agents ?? []} />
+                        )}
+                        <AnalyticsFilters
+                            clients={isAdmin ? adminClients : undefined}
+                            selectedClientId={selectedClientId}
+                        />
+                    </div>
                 </div>
 
                 {/* KPI Cards */}
@@ -176,6 +224,39 @@ export default async function AnalyticsPage({ searchParams }: Props) {
                     successRate={analytics.success_rate}
                     showCosts={isAdmin || permissions.show_costs}
                 />
+
+                {/* Custom KPIs */}
+                {kpiEnabled ? (
+                    <>
+                        {kpiResults.length > 0 && (
+                            <div className="space-y-2">
+                                <h3 className="text-sm font-semibold">Custom KPIs</h3>
+                                <KpiCards
+                                    results={kpiResults}
+                                    truncated={kpisTruncated}
+                                    comparisonLabel={days && days > 0 ? `vs previous ${days} days` : undefined}
+                                />
+                            </div>
+                        )}
+                        {isAdmin && allKpis.length === 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                Track the numbers each client cares about, like appointments booked or qualified-lead rate.
+                                Use <span className="font-medium text-foreground">Manage KPIs</span> to add your first one.
+                            </p>
+                        )}
+                        {hiddenClientKpis && (
+                            <p className="text-xs text-muted-foreground">
+                                Some KPIs are set for a single client. Choose that client above to see them.
+                            </p>
+                        )}
+                    </>
+                ) : (
+                    isAdmin && (
+                        <TierGate currentTier={kpiTier} requiredFeature="custom_kpis">
+                            {null}
+                        </TierGate>
+                    )
+                )}
 
                 {/* Charts */}
                 <div className="grid gap-4 md:grid-cols-7">

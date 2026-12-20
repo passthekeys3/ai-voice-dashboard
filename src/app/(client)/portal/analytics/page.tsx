@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 
 import { requireAuth } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { AnalyticsCards } from '@/components/dashboard/AnalyticsCards';
 import { AnalyticsFilters } from '@/components/dashboard/AnalyticsFilters';
 import { UsageChart } from '@/components/dashboard/UsageChartLazy';
+import { KpiCards } from '@/components/dashboard/KpiCards';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getUserPermissions } from '@/lib/permissions';
+import { checkFeatureAccess } from '@/lib/billing/tiers';
+import { loadKpisForView } from '@/lib/kpis/load';
 import { redirect } from 'next/navigation';
 import type { AnalyticsOverview } from '@/types';
 
@@ -140,6 +143,25 @@ export default async function ClientAnalyticsPage({ searchParams }: Props) {
         }
     }
 
+    // Custom KPIs the agency set up for this client (or for all clients). Definitions are
+    // read server-side with the service role, since clients have no direct access to them;
+    // calls are limited to this client's agents and this client_id.
+    const kpiEnabled = checkFeatureAccess(
+        user.agency.subscription_price_id,
+        user.agency.subscription_status,
+        'custom_kpis',
+        user.agency.beta_ends_at,
+    ) === null;
+    const { results: kpiResults, truncated: kpisTruncated } = await loadKpisForView({
+        supabase: createServiceClient(),
+        agencyId: user.agency.id,
+        featureEnabled: kpiEnabled && Boolean(clientId),
+        clientId,
+        agentIds,
+        days,
+        canSeeCosts: permissions.show_costs,
+    });
+
     return (
         <div className="flex flex-col h-full">
             <Header
@@ -162,6 +184,17 @@ export default async function ClientAnalyticsPage({ searchParams }: Props) {
                     successRate={analytics.success_rate}
                     showCosts={permissions.show_costs}
                 />
+
+                {kpiResults.length > 0 && (
+                    <div className="space-y-2">
+                        <h3 className="text-sm font-semibold">Key metrics</h3>
+                        <KpiCards
+                            results={kpiResults}
+                            truncated={kpisTruncated}
+                            comparisonLabel={days ? `vs previous ${days} days` : undefined}
+                        />
+                    </div>
+                )}
 
                 <div className="grid gap-4 md:grid-cols-7">
                     <UsageChart data={analytics.calls_by_day} />

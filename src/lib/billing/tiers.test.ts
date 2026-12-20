@@ -39,6 +39,7 @@ describe('billing/tiers', () => {
             expect(hasFeature('starter', 'white_label')).toBe(true);
             expect(hasFeature('starter', 'api_access')).toBe(false);
             expect(hasFeature('starter', 'agent_testing')).toBe(false);
+            expect(hasFeature('starter', 'custom_kpis')).toBe(false);
         });
 
         it('growth has CRM, white-label, stripe connect, experiments', async () => {
@@ -47,6 +48,7 @@ describe('billing/tiers', () => {
             expect(hasFeature('growth', 'white_label')).toBe(true);
             expect(hasFeature('growth', 'stripe_connect')).toBe(true);
             expect(hasFeature('growth', 'experiments')).toBe(true);
+            expect(hasFeature('growth', 'custom_kpis')).toBe(true);
         });
 
         it('growth does NOT have agency-only features', async () => {
@@ -61,6 +63,7 @@ describe('billing/tiers', () => {
             expect(hasFeature('agency', 'white_label')).toBe(true);
             expect(hasFeature('agency', 'stripe_connect')).toBe(true);
             expect(hasFeature('agency', 'experiments')).toBe(true);
+            expect(hasFeature('agency', 'custom_kpis')).toBe(true);
             expect(hasFeature('agency', 'agent_testing')).toBe(true);
             expect(hasFeature('agency', 'api_access')).toBe(true);
         });
@@ -72,6 +75,11 @@ describe('billing/tiers', () => {
         it('returns growth for CRM integrations', async () => {
             const { minimumTierForFeature } = await import('./tiers');
             expect(minimumTierForFeature('crm_integrations')).toBe('growth');
+        });
+
+        it('returns growth for custom_kpis', async () => {
+            const { minimumTierForFeature } = await import('./tiers');
+            expect(minimumTierForFeature('custom_kpis')).toBe('growth');
         });
 
         it('returns agency for api_access', async () => {

@@ -83,7 +83,7 @@ export default function CompareChatDashPage() {
         { label: 'A/B testing agent versions', ours: 'Growth and up', theirs: 'Not listed' },
         { label: 'Workflow automation after calls', ours: 'Yes (CRM, Calendly, Google Calendar, Slack, webhooks)', theirs: 'Not listed' },
         { label: 'Outbound campaigns', ours: 'Scheduled calls', theirs: 'Growth and up' },
-        { label: 'Custom KPIs', ours: 'Not yet', theirs: 'Growth and up' },
+        { label: 'Custom KPIs', ours: 'Growth and up', theirs: 'Growth and up' },
         { label: 'Per-outcome client billing', ours: 'Not yet', theirs: 'Described on their site' },
     ];
 
@@ -205,7 +205,7 @@ export default function CompareChatDashPage() {
                             <h2 className="text-xl font-bold tracking-tight mb-3">Pick {CHATDASH.name} if&hellip;</h2>
                             <ul className="space-y-2 text-sm text-muted-foreground list-disc pl-5">
                                 <li>You already build agents in your provider and only want a client-facing portal.</li>
-                                <li>You need custom KPIs or per-outcome client billing today.</li>
+                                <li>You need per-outcome client billing today.</li>
                                 <li>
                                     You want a vendor with a longer track record: they report {CHATDASH.claimedAgencies}.
                                 </li>

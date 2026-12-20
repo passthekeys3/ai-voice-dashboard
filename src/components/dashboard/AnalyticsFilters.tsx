@@ -2,11 +2,24 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { TimeRangeFilter } from './TimeRangeFilter';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export function AnalyticsFilters() {
+interface AnalyticsFiltersProps {
+    /** Clients an agency admin can switch between. Omit for client users. */
+    clients?: { id: string; name: string }[];
+    /** Currently selected client id (validated server-side). */
+    selectedClientId?: string;
+}
+
+export function AnalyticsFilters({ clients, selectedClientId }: AnalyticsFiltersProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const currentDays = searchParams.get('days') || '30';
+
+    const push = (params: URLSearchParams) => {
+        const query = params.toString();
+        router.push(query ? `/analytics?${query}` : '/analytics');
+    };
 
     const handleDaysChange = (days: string) => {
         const params = new URLSearchParams(searchParams.toString());
@@ -15,8 +28,37 @@ export function AnalyticsFilters() {
         } else {
             params.set('days', days);
         }
-        router.push(`/analytics?${params.toString()}`);
+        push(params);
     };
 
-    return <TimeRangeFilter value={currentDays} onChange={handleDaysChange} />;
+    const handleClientChange = (clientId: string) => {
+        const params = new URLSearchParams(searchParams.toString());
+        if (clientId === 'all') {
+            params.delete('client_id');
+        } else {
+            params.set('client_id', clientId);
+        }
+        push(params);
+    };
+
+    return (
+        <div className="flex flex-wrap items-center gap-2">
+            {clients && clients.length > 0 && (
+                <Select value={selectedClientId ?? 'all'} onValueChange={handleClientChange}>
+                    <SelectTrigger className="w-[180px]" aria-label="Filter by client">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All clients</SelectItem>
+                        {clients.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                                {c.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            )}
+            <TimeRangeFilter value={currentDays} onChange={handleDaysChange} />
+        </div>
+    );
 }
