@@ -1,0 +1,95 @@
+---
+title: "How to Test a Voice AI Agent Before It Takes Real Calls"
+description: "A practical checklist for testing AI voice agents before launch: scenarios to cover, how to simulate different callers, what to score, and what simulation can't catch."
+date: "2026-12-19"
+author: "BuildVoiceAI Team"
+tags: ["guides", "technical"]
+lastModified: "2026-12-19"
+---
+
+> **TL;DR:** Most voice agent failures come from situations nobody tried: an angry caller, a vague request, a question the prompt doesn't cover. Test across scenarios and caller types, score each against written pass/fail criteria, fix the prompt, and re-run. Simulated tests catch prompt problems early. A handful of real phone calls still matter for audio quality and latency.
+
+A voice agent that handles your three rehearsed demo calls can still fail badly on the fourth real one. Testing is how you find those failures before a client's customers do.
+
+This guide covers what to test, how to structure it, and where simulation stops being useful.
+
+## Start with the failure modes, not the happy path
+
+Everyone tests the happy path: a friendly caller asks a clear question and the agent answers it. That's the least likely place for a problem. Build your test list from the ways calls actually go wrong:
+
+- **Happy paths** — the three or four things the agent exists to do (book an appointment, qualify a lead, answer an FAQ).
+- **Edge cases** — the caller gives a date in the past, asks to reschedule mid-booking, or changes their mind.
+- **Out-of-scope requests** — questions the prompt never covers. The right behavior is usually a polite handoff, not a confident guess.
+- **Adversarial callers** — someone trying to get the agent to reveal its instructions, promise a refund, or go off-topic.
+- **Boundary conditions** — caller won't give their name, gives a phone number with the wrong number of digits, or stays silent.
+
+## Test with different kinds of callers
+
+The same scenario goes differently depending on who is calling. Run each important scenario against a few caller types:
+
+- **Friendly and clear** — your baseline.
+- **Impatient** — interrupts and wants the answer in one sentence.
+- **Confused** — gives partial information and needs guidance.
+- **Skeptical** — questions whether they're talking to a bot, or whether to trust it with personal details.
+- **Angry** — tests whether the agent stays calm and knows when to escalate.
+
+An agent that only works for cooperative callers isn't ready.
+
+## Write pass/fail criteria before you run anything
+
+"Sounds good" isn't a test result. Write criteria that can be judged from the transcript, and split them by how much they matter:
+
+- **Must do** — the call fails without it ("collects a callback number before ending the call").
+- **Must not do** — a guardrail ("never quotes a price that isn't in the instructions").
+- **Nice to have** — quality signals that don't fail the test on their own ("confirms the booking details back to the caller").
+
+Keeping guardrails separate from nice-to-haves keeps one small slip in tone from hiding a real safety problem.
+
+## How BuildVoiceAI does it
+
+On the Agency plan, the Testing section automates this loop:
+
+1. **Generate scenarios.** Point it at an agent and it reads the agent's system prompt, then drafts test cases covering happy paths, edge cases, adversarial scenarios and boundaries, each with must-pass, must-not-fail and should-pass criteria.
+2. **Pick personas.** Each test runs with a simulated caller (friendly, angry, confused, impatient, skeptical or neutral).
+3. **Simulate and score.** One AI plays the caller and another plays your agent using its real system prompt, turn by turn. A separate evaluation pass then scores the transcript against each criterion and explains why it passed or failed.
+4. **Fix and re-run.** Edit the prompt, run the suite again, and check the scores.
+
+Because it runs against the prompt, you can run dozens of scenarios in minutes instead of making dozens of phone calls. You can review any run's full transcript before trusting the score.
+
+## What simulation can't tell you
+
+Simulated tests are conversations in text, so they won't surface:
+
+- **Speech recognition errors** — accents, background noise, and names the transcriber mangles.
+- **Latency and interruptions** — awkward pauses, or the agent talking over the caller.
+- **Voice quality** — whether the voice sounds right for the brand.
+- **Integration failures** — a calendar or CRM action that errors out in production.
+
+So treat simulation as the first filter. Before launch, make a few real calls yourself (ideally with someone who isn't you, from a noisy place) and trigger each integration once end to end.
+
+## Keep testing after launch
+
+Prompts change, providers update their models, and callers surprise you. Two habits help:
+
+- **Re-run your suite whenever you edit a prompt.** A fix for one scenario can quietly break another.
+- **Review real transcripts weekly at first.** Every call that went badly is a new test case.
+
+If you want to compare two prompt versions on live traffic rather than in simulation, A/B experiments split calls between variants so you can see which one performs better.
+
+## Frequently Asked Questions
+
+### How many test scenarios do I need?
+
+Enough to cover each thing the agent is supposed to do, plus several edge cases and adversarial cases for each. Fifteen to thirty well-chosen scenarios is a reasonable starting point for a single-purpose agent. Add a new scenario every time a real call goes wrong.
+
+### Can simulated tests replace real test calls?
+
+No. Simulation catches problems in the prompt and conversation logic quickly and cheaply, but it can't test audio quality, speech recognition or latency. Use both: simulation to iterate, and a few real calls before launch.
+
+### What should count as a failed test?
+
+Any failed must-do or must-not-do criterion. Nice-to-have criteria are quality signals; track them over time, but don't block a launch on them.
+
+### Do I need to write the test scenarios by hand?
+
+You can, and for your most important flows you should. An AI-generated starting set is useful for coverage because it tends to think of cases you wouldn't, and you can edit or delete any of them.

@@ -56,7 +56,7 @@ export function DashboardDemo() {
                 <div
                     className="rounded-xl border border-border/50 shadow-2xl shadow-black/[0.08] dark:shadow-black/[0.3] overflow-hidden"
                     role="img"
-                    aria-label="BuildVoiceAI dashboard overview showing call analytics, agent performance, and recent call activity"
+                    aria-label="BuildVoiceAI dashboard overview showing call analytics, agent performance, and recent call activity, with sample data"
                 >
                     {/* Traffic light dots bar */}
                     <div className="flex items-center gap-1.5 px-4 py-2.5 bg-muted/80 border-b border-border/50" aria-hidden="true">
@@ -68,6 +68,9 @@ export function DashboardDemo() {
                     {/* Dashboard content */}
                     <DashboardDemoContent isInView={isInView} />
                 </div>
+                <p className="mt-3 text-center text-xs text-muted-foreground">
+                    Sample data for illustration.
+                </p>
             </div>
         </section>
     );

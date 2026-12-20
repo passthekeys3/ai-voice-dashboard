@@ -74,23 +74,21 @@ const MOCK_KPI = [
     },
 ];
 
-const MOCK_CHART_DATA = [
-    { date: 'Jan 16', count: 45 },
-    { date: 'Jan 18', count: 62 },
-    { date: 'Jan 20', count: 58 },
-    { date: 'Jan 22', count: 91 },
-    { date: 'Jan 24', count: 78 },
-    { date: 'Jan 26', count: 105 },
-    { date: 'Jan 28', count: 98 },
-    { date: 'Jan 30', count: 120 },
-    { date: 'Feb 1', count: 115 },
-    { date: 'Feb 3', count: 132 },
-    { date: 'Feb 5', count: 128 },
-    { date: 'Feb 7', count: 145 },
-    { date: 'Feb 9', count: 138 },
-    { date: 'Feb 11', count: 155 },
-    { date: 'Feb 13', count: 162 },
-];
+// Illustrative counts. Dates are generated relative to today (every 2 days, ending today)
+// so the sample never looks stale.
+const MOCK_CHART_COUNTS = [45, 62, 58, 91, 78, 105, 98, 120, 115, 132, 128, 145, 138, 155, 162];
+
+function buildMockChartData() {
+    const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+    const last = MOCK_CHART_COUNTS.length - 1;
+    return MOCK_CHART_COUNTS.map((count, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (last - i) * 2);
+        return { date: fmt.format(d), count };
+    });
+}
+
+const MOCK_CHART_DATA = buildMockChartData();
 
 const MOCK_CALLS = [
     { agent: 'Sarah - Dental', status: 'completed', direction: 'inbound' as const, duration: '3:42', time: '2 min ago' },

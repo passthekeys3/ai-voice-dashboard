@@ -1,0 +1,69 @@
+---
+title: "Using ElevenLabs Agents with BuildVoiceAI: Setup, Webhooks, and Call Sync"
+description: "How to connect an ElevenLabs account to BuildVoiceAI, import your agents, get post-call data automatically, and what to check if calls don't show up."
+date: "2026-12-19"
+author: "BuildVoiceAI Team"
+tags: ["technical", "integrations"]
+lastModified: "2026-12-19"
+---
+
+> **TL;DR:** Paste your ElevenLabs API key into BuildVoiceAI and your agents and calls sync into the dashboard. For real-time call data, BuildVoiceAI registers an ElevenLabs post-call webhook for you. That step needs an API key allowed to manage workspace webhooks. If it can't, calls still arrive the next time the dashboard syncs.
+
+ElevenLabs is one of four voice providers BuildVoiceAI works with, alongside Retell, Vapi and Bland. You can mix them across clients in one dashboard. This guide walks through connecting ElevenLabs and explains how call data gets back to you.
+
+## Connect your account
+
+1. In BuildVoiceAI, open **Settings** (or the onboarding step on a new account) and choose **ElevenLabs**.
+2. Paste an API key from your ElevenLabs workspace settings and save it. Keys are encrypted at rest.
+3. Click **Sync Agents**. Your ElevenLabs agents appear in the dashboard, and recent calls are imported.
+
+You can set the key at the agency level, or per client if a client brings their own ElevenLabs account.
+
+## How call data arrives
+
+There are two paths, and BuildVoiceAI uses both:
+
+- **Sync.** The dashboard pulls agents and calls from ElevenLabs when you open it, when you click sync, and on a nightly background run. This is the reliable baseline.
+- **Post-call webhook.** ElevenLabs can push each finished call to BuildVoiceAI the moment it ends. This is what makes transcripts, summaries, cost and your post-call workflows (CRM updates, bookings, notifications) fire immediately.
+
+## The webhook is set up for you
+
+ElevenLabs registers webhooks at the workspace level and gives you a signing secret only once, when the webhook is created. BuildVoiceAI handles that:
+
+- When you **create an agent** through BuildVoiceAI, it registers a workspace webhook for your key (if one isn't already registered) and attaches it to the new agent.
+- For agents you **already have**, the nightly sync attaches the webhook automatically.
+- Each incoming call event is verified against the stored signing secret before it is processed, so only ElevenLabs can post to your account.
+
+You don't need to copy a URL or secret by hand.
+
+## Permissions: the most common snag
+
+Registering a webhook requires an API key that is allowed to manage workspace webhooks. If your key is restricted, agent syncing and call import still work, but the webhook can't be created, so calls show up on the next sync instead of instantly and real-time workflows won't fire.
+
+If calls are slow to appear:
+
+1. Check that the key has permission to manage webhooks in ElevenLabs' key settings.
+2. Wait for the nightly sync, which retries attaching the webhook to your agents.
+3. Make a test call and confirm it appears in **Calls**.
+
+## What you'll see in the dashboard
+
+Calls from ElevenLabs appear alongside calls from your other providers: direction, phone numbers, duration, a summary and transcript, and cost as reported by ElevenLabs. Each call is also scored and, if you've enabled it, analyzed by AI like any other call.
+
+## Frequently Asked Questions
+
+### Can I use ElevenLabs and another provider at the same time?
+
+Yes. Add keys for each provider you use. Agents from all of them appear in one dashboard, and you can assign them to different clients.
+
+### Do I have to configure the webhook myself?
+
+No. BuildVoiceAI registers it and stores the signing secret. You only need an API key with permission to manage workspace webhooks.
+
+### Why does a call show up late?
+
+Without the webhook, calls arrive on the next sync (when you open the dashboard, click sync, or after the nightly run). Check your key's webhook permission if you want calls in real time.
+
+### Does BuildVoiceAI handle ElevenLabs billing?
+
+No. You pay ElevenLabs directly under your own plan. BuildVoiceAI shows the cost ElevenLabs reports for each call so you can track usage and bill clients.
