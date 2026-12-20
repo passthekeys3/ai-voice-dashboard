@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { signOAuthState, validateClientOwnership } from '@/lib/auth/oauth-helpers';
+import { getGhlScopes } from '@/lib/integrations/ghl/scopes';
+import { uninstallConnectionFromGhl, type StoredGhlConfig } from '@/lib/integrations/ghl/uninstall';
 
 const GHL_CLIENT_ID = process.env.GHL_CLIENT_ID;
 const GHL_CLIENT_SECRET = process.env.GHL_CLIENT_SECRET;
@@ -52,7 +54,10 @@ export async function GET(request: NextRequest) {
                     .single();
 
                 const clientIntegrations = (client?.integrations as Record<string, unknown>) || {};
-                const { ghl: _removed, ...rest } = clientIntegrations;
+                const { ghl: removedGhl, ...rest } = clientIntegrations;
+
+                // Tell HighLevel the app is uninstalled (marketplace requirement); best effort
+                await uninstallConnectionFromGhl(supabase, removedGhl as StoredGhlConfig | undefined, { clientId });
 
                 const { error: updateError } = await supabase
                     .from('clients')
@@ -74,6 +79,13 @@ export async function GET(request: NextRequest) {
                     .select('integrations')
                     .eq('id', user.agency.id)
                     .single();
+
+                // Tell HighLevel the app is uninstalled (marketplace requirement); best effort
+                await uninstallConnectionFromGhl(
+                    supabase,
+                    agency?.integrations?.ghl as StoredGhlConfig | undefined,
+                    { agencyId: user.agency.id },
+                );
 
                 // Clear OAuth tokens but preserve API key, trigger_config, calling_window
                 const updatedIntegrations = {
@@ -123,40 +135,8 @@ export async function GET(request: NextRequest) {
         // Generate HMAC-signed state for CSRF protection (includes clientId for per-client OAuth)
         const state = signOAuthState({ agencyId: user.agency.id, clientId }, GHL_CLIENT_SECRET);
 
-        // Build GHL OAuth URL (Location-level access with explicit scopes)
-        // Full scope set for Marketplace readiness — covers all current
-        // and planned integration features (contacts, calls, calendars,
-        // pipelines, workflows, conversations, custom fields/tags).
-        const GHL_SCOPES = [
-            // Contacts — search, create, update, tag, custom fields
-            'contacts.readonly',
-            'contacts.write',
-            // Conversations — log call notes, send messages
-            'conversations.readonly',
-            'conversations.write',
-            'conversations/message.readonly',
-            'conversations/message.write',
-            // Calendars — list calendars, check availability, book appointments
-            'calendars.readonly',
-            'calendars.write',
-            'calendars/events.readonly',
-            'calendars/events.write',
-            // Opportunities — update pipeline stages post-call
-            'opportunities.readonly',
-            'opportunities.write',
-            // Workflows — trigger post-call automation
-            'workflows.readonly',
-            // Location — read location context for multi-location support
-            'locations.readonly',
-            'locations/customValues.readonly',
-            'locations/customValues.write',
-            'locations/customFields.readonly',
-            'locations/customFields.write',
-            'locations/tags.readonly',
-            'locations/tags.write',
-            // Users — read user context for SSO and assignment
-            'users.readonly',
-        ].join(' ');
+        // Build GHL OAuth URL (Location-level access, least-privilege scopes: see scopes.ts)
+        const GHL_SCOPES = getGhlScopes();
 
         const authUrl = new URL('https://marketplace.gohighlevel.com/oauth/chooselocation');
         authUrl.searchParams.set('response_type', 'code');

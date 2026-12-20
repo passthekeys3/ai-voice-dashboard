@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+import { createClient as createSupabaseAdmin, type SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import {
@@ -21,10 +21,18 @@ import { API_KEY_PATTERN, API_KEY_MAX_LENGTH } from '@/lib/integrations/validate
 import { PROVIDER_KEY_FIELDS } from '@/lib/constants/config';
 
 // Admin client for auth user deletion (same pattern as invite route)
-const supabaseAdmin = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+// Created lazily so importing this module (e.g. during `next build` page-data
+// collection on a deploy without the service key) never throws.
+let _supabaseAdmin: SupabaseClient | null = null;
+function getSupabaseAdmin() {
+    if (!_supabaseAdmin) {
+        _supabaseAdmin = createSupabaseAdmin(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.SUPABASE_SERVICE_ROLE_KEY!
+        );
+    }
+    return _supabaseAdmin;
+}
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -182,7 +190,7 @@ export const DELETE = withErrorHandling(async (
     }
 
     // Verify client exists and belongs to this agency
-    const { data: client } = await supabaseAdmin
+    const { data: client } = await getSupabaseAdmin()
         .from('clients')
         .select('id, stripe_subscription_id')
         .eq('id', id)
@@ -209,7 +217,7 @@ export const DELETE = withErrorHandling(async (
     }
 
     // Fetch all user profiles linked to this client
-    const { data: profiles } = await supabaseAdmin
+    const { data: profiles } = await getSupabaseAdmin()
         .from('profiles')
         .select('id')
         .eq('client_id', id)
@@ -221,7 +229,7 @@ export const DELETE = withErrorHandling(async (
             // Skip the current user to prevent self-deletion
             if (profile.id === user.profile.id) continue;
 
-            const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(profile.id);
+            const { error: authError } = await getSupabaseAdmin().auth.admin.deleteUser(profile.id);
             if (authError) {
                 console.error(`Failed to delete auth user ${profile.id}:`, authError.message);
                 // Continue deleting other users — don't block client deletion
@@ -230,7 +238,7 @@ export const DELETE = withErrorHandling(async (
     }
 
     // Delete the client record (cascades: calls, usage; sets NULL: agents)
-    const { error } = await supabaseAdmin
+    const { error } = await getSupabaseAdmin()
         .from('clients')
         .delete()
         .eq('id', id)

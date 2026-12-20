@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
+import { createClient as createSupabaseAdmin, type SupabaseClient } from '@supabase/supabase-js';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import {
     unauthorized,
@@ -12,10 +12,18 @@ import {
 import { getStripe } from '@/lib/stripe';
 
 // Admin client for auth user deletion (same pattern as clients/[id]/route.ts)
-const supabaseAdmin = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+// Created lazily so importing this module (e.g. during `next build` page-data
+// collection on a deploy without the service key) never throws.
+let _supabaseAdmin: SupabaseClient | null = null;
+function getSupabaseAdmin() {
+    if (!_supabaseAdmin) {
+        _supabaseAdmin = createSupabaseAdmin(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.SUPABASE_SERVICE_ROLE_KEY!
+        );
+    }
+    return _supabaseAdmin;
+}
 
 /**
  * DELETE /api/account
@@ -65,7 +73,7 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
     // ─── 2. Cancel all client Stripe subscriptions (Connect) ───
     if (user.agency.stripe_connect_account_id && process.env.STRIPE_SECRET_KEY) {
         try {
-            const { data: clientsWithSubs } = await supabaseAdmin
+            const { data: clientsWithSubs } = await getSupabaseAdmin()
                 .from('clients')
                 .select('id, stripe_subscription_id')
                 .eq('agency_id', agencyId)
@@ -94,7 +102,7 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
     }
 
     // ─── 3. Delete all auth users for this agency (except current user) ───
-    const { data: profiles } = await supabaseAdmin
+    const { data: profiles } = await getSupabaseAdmin()
         .from('profiles')
         .select('id')
         .eq('agency_id', agencyId);
@@ -103,7 +111,7 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
         for (const profile of profiles) {
             if (profile.id === user.id) continue; // Delete current user last
 
-            const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(profile.id);
+            const { error: authError } = await getSupabaseAdmin().auth.admin.deleteUser(profile.id);
             if (authError) {
                 console.error(`[ACCOUNT DELETE] Failed to delete auth user ${profile.id}:`, authError.message);
             }
@@ -112,7 +120,7 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
     }
 
     // ─── 4. Delete agency record (cascades all related data) ───
-    const { error } = await supabaseAdmin
+    const { error } = await getSupabaseAdmin()
         .from('agencies')
         .delete()
         .eq('id', agencyId);
@@ -124,7 +132,7 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
     console.info(`[ACCOUNT DELETE] Deleted agency ${agencyId}`);
 
     // ─── 5. Delete current user's auth account ───
-    const { error: selfDeleteError } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+    const { error: selfDeleteError } = await getSupabaseAdmin().auth.admin.deleteUser(user.id);
     if (selfDeleteError) {
         console.error(`[ACCOUNT DELETE] Failed to delete own auth user:`, selfDeleteError.message);
         // Agency is already gone — this is best-effort

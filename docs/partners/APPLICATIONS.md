@@ -166,19 +166,52 @@ getting-started, preflight-checks and app-pricing articles on help.gohighlevel.c
    authorization, errors and disconnect. Data-sync apps must also show what is synced, source and
    destination, duplicate prevention and latency.
 
-### Gaps in our integration to close before submitting
+### Integration gaps (status)
 
-- **Scopes.** The OAuth request asks for about 20 scopes (contacts, conversations and messages,
-  calendars and events, opportunities, workflows, custom values, custom fields, tags, users,
-  locations). Review the list against what the product actually uses and drop the rest, because
-  broad or unnecessary scopes are a rejection reason. Likely candidates to question:
-  conversations and message write, custom values write, tags write, workflows.
-- **Uninstall.** The app has a disconnect button, but the platform webhook handler doesn't act on
-  an uninstall event from HighLevel, so tokens can go stale after someone removes the app there.
-  Add uninstall handling (confirm the event name in HighLevel's webhook docs) and have
-  disconnect call HighLevel's Uninstall API.
-- **Support.** Publish a support address that is monitored with a 24-hour first-response target.
-- **Redirect URL.** Confirm `GHL_REDIRECT_URI` points at the production domain over HTTPS.
+**Closed in code (branch `custom-kpis`, needs merging and deploying):**
+
+- **Scopes trimmed from about 20 to 8**, each tied to an API call the code makes
+  (`src/lib/integrations/ghl/scopes.ts`):
+
+  | Scope | Used for |
+  | --- | --- |
+  | `contacts.readonly`, `contacts.write` | find/create/update contacts, tags, custom fields, notes, add to workflow |
+  | `calendars.readonly` | list calendars, free slots |
+  | `calendars/events.readonly`, `calendars/events.write` | read, book, update and cancel appointments |
+  | `opportunities.readonly`, `opportunities.write` | list pipelines, find/create/update opportunities |
+  | `oauth.write` | call "Uninstall Application" when an agency disconnects |
+
+  Dropped as unused: all `conversations*`, `workflows.readonly`, `locations*` (including custom
+  values, custom fields and tags), `users.readonly`, `calendars.write`. **The same eight must be
+  enabled on the Marketplace app under Advanced Settings > Auth** (scopes can only be edited while
+  the app is a draft). If the app is configured differently, set the `GHL_SCOPES` env var
+  (space or comma separated) to match instead of changing code.
+- **Uninstall from HighLevel.** The platform webhook now handles the `UNINSTALL` event and clears
+  the stored tokens for that location. Subscribe to the Uninstall event under Advanced Settings >
+  Webhooks and point the webhook URL at `/api/ghl/platform-webhook`.
+- **Disconnect calls HighLevel.** Disconnecting in BuildVoiceAI (agency or client level) calls
+  `DELETE /marketplace/app/{appId}/installations` first, then removes the stored connection, and
+  skips the call if another client still uses the same location. The app id comes from
+  `GHL_CLIENT_ID` (the part before the first `-`); set `GHL_APP_ID` to override.
+- **Signing key rotation.** HighLevel switches to a new webhook signing key on 2026-12-21 at
+  07:30 UTC. The handler now looks keys up by `X-GHL-Signature-Kid` and also carries both
+  published keys, so webhooks keep verifying before and after the switch.
+- **Bug fixed along the way:** the platform webhook's lookups for "which agency/client owns this
+  location" used a jsonb comparison that Postgres rejects, so they never matched. They now compare
+  as text.
+
+**Still open (yours):**
+
+- **Support address.** Publish one that is monitored, with a 24-hour first-response target. The
+  app currently shows `hello@buildvoiceai.com` on the legal pages and defaults feedback email to
+  `support@buildvoiceai.com`; pick one and make sure someone reads it.
+- **Redirect URL.** Confirm the `GHL_REDIRECT_URI` value in Vercel is
+  `https://<production domain>/api/auth/crm/callback` (HTTPS, no preview or localhost URL) and
+  that the same URL is registered on the Marketplace app.
+- **Not verifiable without a real HighLevel app:** the uninstall call's `Version` header
+  (`2021-07-28` is used, HighLevel's docs page was ambiguous) and whether a Location token with
+  `oauth.write` is accepted. Test one real connect and disconnect on a HighLevel test account
+  before recording the Loom demo.
 
 ### Draft listing copy
 

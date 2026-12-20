@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { waitUntil } from '@vercel/functions';
 import { sendEmail } from '@/lib/email/send';
 import { welcomeEmail } from '@/lib/email/templates';
@@ -7,10 +7,18 @@ import { safeParseJson } from '@/lib/validation';
 import { BETA_PRICE_ID } from '@/lib/billing/tiers';
 
 // Use admin client to bypass RLS for signup
-const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+// Created lazily so importing this module (e.g. during `next build` page-data
+// collection on a deploy without the service key) never throws.
+let _supabaseAdmin: SupabaseClient | null = null;
+function getSupabaseAdmin() {
+    if (!_supabaseAdmin) {
+        _supabaseAdmin = createClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.SUPABASE_SERVICE_ROLE_KEY!
+        );
+    }
+    return _supabaseAdmin;
+}
 
 export async function POST(request: NextRequest) {
     try {
@@ -109,7 +117,7 @@ export async function POST(request: NextRequest) {
         // email_confirm: true = auto-confirmed (no verification email needed)
         // email_confirm: false = unconfirmed (must verify via email before login)
         const skipVerification = process.env.SKIP_EMAIL_VERIFICATION === 'true';
-        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        const { data: authData, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
             email,
             password,
             email_confirm: skipVerification,
@@ -170,7 +178,7 @@ export async function POST(request: NextRequest) {
         let agency: Record<string, unknown> | null = null;
         for (let attempt = 0; attempt < 3; attempt++) {
             if (attempt > 0) agencyInsert.slug = generateSlug();
-            const { data, error: agencyError } = await supabaseAdmin
+            const { data, error: agencyError } = await getSupabaseAdmin()
                 .from('agencies')
                 .insert(agencyInsert)
                 .select()
@@ -185,7 +193,7 @@ export async function POST(request: NextRequest) {
             if (agencyError.code === '23505' && attempt < 2) continue;
 
             // Cleanup: delete the user if agency creation fails
-            await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+            await getSupabaseAdmin().auth.admin.deleteUser(authData.user.id);
             return NextResponse.json(
                 { error: 'Failed to create agency' },
                 { status: 500 }
@@ -193,12 +201,12 @@ export async function POST(request: NextRequest) {
         }
 
         if (!agency) {
-            await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+            await getSupabaseAdmin().auth.admin.deleteUser(authData.user.id);
             return NextResponse.json({ error: 'Failed to create agency' }, { status: 500 });
         }
 
         // Create profile
-        const { error: profileError } = await supabaseAdmin.from('profiles').insert({
+        const { error: profileError } = await getSupabaseAdmin().from('profiles').insert({
             id: authData.user.id,
             email,
             full_name: sanitizedName,
@@ -208,8 +216,8 @@ export async function POST(request: NextRequest) {
 
         if (profileError) {
             // Cleanup
-            await supabaseAdmin.from('agencies').delete().eq('id', agency.id);
-            await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+            await getSupabaseAdmin().from('agencies').delete().eq('id', agency.id);
+            await getSupabaseAdmin().auth.admin.deleteUser(authData.user.id);
             return NextResponse.json(
                 { error: 'Failed to create profile' },
                 { status: 500 }

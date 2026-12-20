@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser, isAgencyAdmin, isClientUser } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { uninstallConnectionFromGhl, type StoredGhlConfig } from '@/lib/integrations/ghl/uninstall';
 import { getUserPermissions } from '@/lib/permissions';
 import { resolveIntegrations } from '@/lib/integrations/resolve';
 import {
@@ -239,6 +240,16 @@ export async function DELETE(
         }
 
         const integrations = { ...(current.integrations as Record<string, unknown> || {}) };
+
+        // Disconnecting HighLevel also uninstalls the app on their side (marketplace requirement); best effort
+        if (integrationKey === 'ghl') {
+            await uninstallConnectionFromGhl(
+                createServiceClient(),
+                integrations.ghl as StoredGhlConfig | undefined,
+                { clientId },
+            );
+        }
+
         delete integrations[integrationKey];
 
         // If no integrations left, set to null

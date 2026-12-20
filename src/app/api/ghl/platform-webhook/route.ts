@@ -3,7 +3,8 @@
  *
  * POST /api/ghl/platform-webhook
  *
- * Receives platform-level events from GoHighLevel:
+ * Receives platform-level events from HighLevel:
+ * - App uninstalled (clears the stored OAuth connection for that location)
  * - Location created / updated
  * - Contact created / updated
  * - Opportunity created / status updated
@@ -11,30 +12,14 @@
  * - Task created
  * - Appointment created
  *
- * Verifies ED25519 signature using GHL's public key.
+ * Verifies the Ed25519 signature (X-GHL-Signature / X-GHL-Signature-Kid), see
+ * src/lib/integrations/ghl/webhook-signature.ts.
  */
 
-import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
-
-// GHL's static ED25519 public key for webhook signature verification
-const GHL_ED25519_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAi2HR1srL4o18O8BRa7gVJY7G7bupbN3H9AwJrHCDiOg=
------END PUBLIC KEY-----`;
-
-/**
- * Verify ED25519 signature from X-GHL-Signature header
- */
-function verifyED25519Signature(rawBody: string, signature: string): boolean {
-    try {
-        const payloadBuffer = Buffer.from(rawBody, 'utf8');
-        const signatureBuffer = Buffer.from(signature, 'base64');
-        return crypto.verify(null, payloadBuffer, GHL_ED25519_PUBLIC_KEY, signatureBuffer);
-    } catch {
-        return false;
-    }
-}
+import { verifyGhlWebhookSignature } from '@/lib/integrations/ghl/webhook-signature';
+import { clearConnectionsForLocation } from '@/lib/integrations/ghl/uninstall';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SupabaseClient = any;
@@ -42,6 +27,7 @@ type SupabaseClient = any;
 interface GHLWebhookEvent {
     type: string;
     locationId: string;
+    appId?: string;
     companyId?: string;
     id?: string;
     // Location fields
@@ -83,15 +69,16 @@ export async function POST(request: NextRequest) {
     try {
         const rawBody = await request.text();
 
-        // Verify ED25519 signature
+        // Verify Ed25519 signature
         const ed25519Sig = request.headers.get('x-ghl-signature');
+        const keyId = request.headers.get('x-ghl-signature-kid');
 
         if (!ed25519Sig) {
             console.warn('GHL platform webhook: no signature header');
             return NextResponse.json({ error: 'Missing signature' }, { status: 401 });
         }
 
-        if (!verifyED25519Signature(rawBody, ed25519Sig)) {
+        if (!(await verifyGhlWebhookSignature(rawBody, ed25519Sig, keyId))) {
             console.warn('GHL platform webhook: invalid ED25519 signature');
             return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
         }
@@ -107,6 +94,14 @@ export async function POST(request: NextRequest) {
         const supabase = createServiceClient();
 
         switch (event.type) {
+            // App lifecycle (HighLevel sends these when the app is installed/removed)
+            case 'UNINSTALL':
+                await handleUninstall(supabase, event);
+                break;
+            case 'INSTALL':
+                console.log(`GHL app installed: location=${event.locationId ?? 'n/a'} company=${event.companyId ?? 'n/a'}`);
+                break;
+
             // Location events
             case 'LocationCreate':
                 await handleLocationCreate(supabase, event);
@@ -161,7 +156,7 @@ async function findConnectedAccount(supabase: SupabaseClient, locationId: string
     const { data: clients } = await supabase
         .from('clients')
         .select('id, agency_id, integrations')
-        .filter('integrations->ghl->location_id', 'eq', locationId)
+        .filter('integrations->ghl->>location_id', 'eq', locationId)
         .limit(1);
 
     if (clients && clients.length > 0) {
@@ -172,7 +167,7 @@ async function findConnectedAccount(supabase: SupabaseClient, locationId: string
     const { data: agencies } = await supabase
         .from('agencies')
         .select('id, integrations')
-        .filter('integrations->ghl->location_id', 'eq', locationId)
+        .filter('integrations->ghl->>location_id', 'eq', locationId)
         .limit(1);
 
     if (agencies && agencies.length > 0) {
@@ -204,6 +199,32 @@ async function logEvent(supabase: SupabaseClient, data: {
 
 // ─── Event Handlers ──────────────────────────────────────────────────────────
 
+/**
+ * The app was uninstalled in HighLevel. Location-level events carry a
+ * locationId; agency-level events carry only companyId (we don't store it, so
+ * the connections are cleared by the per-location events or by the user
+ * reconnecting).
+ */
+async function handleUninstall(supabase: SupabaseClient, event: GHLWebhookEvent) {
+    if (!event.locationId) {
+        console.log(`GHL app uninstalled at company level: company=${event.companyId ?? 'n/a'}`);
+        return;
+    }
+
+    const cleared = await clearConnectionsForLocation(supabase, event.locationId);
+    console.log(
+        `GHL app uninstalled: location=${event.locationId}, cleared ${cleared.agencyIds.length} agency and ${cleared.clientIds.length} client connection(s)`,
+    );
+
+    await logEvent(supabase, {
+        provider: 'ghl',
+        event_type: 'app_uninstall',
+        location_id: event.locationId,
+        company_id: event.companyId,
+        metadata: { agency_ids: cleared.agencyIds, client_ids: cleared.clientIds },
+    });
+}
+
 async function handleLocationCreate(supabase: SupabaseClient, event: GHLWebhookEvent) {
     console.log(`GHL location created: id=${event.locationId}, name=${event.name}`);
 
@@ -232,7 +253,7 @@ async function handleLocationUpdate(supabase: SupabaseClient, event: GHLWebhookE
     const { data: agencies } = await supabase
         .from('agencies')
         .select('id, integrations')
-        .filter('integrations->ghl->location_id', 'eq', event.locationId);
+        .filter('integrations->ghl->>location_id', 'eq', event.locationId);
 
     if (agencies && agencies.length > 0) {
         for (const agency of agencies) {
@@ -250,7 +271,7 @@ async function handleLocationUpdate(supabase: SupabaseClient, event: GHLWebhookE
     const { data: clients } = await supabase
         .from('clients')
         .select('id, integrations')
-        .filter('integrations->ghl->location_id', 'eq', event.locationId);
+        .filter('integrations->ghl->>location_id', 'eq', event.locationId);
 
     if (clients && clients.length > 0) {
         for (const client of clients) {
