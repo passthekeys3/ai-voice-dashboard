@@ -137,8 +137,100 @@ async function retellFetch<T>(
     }
 }
 
+// ─── Paginated list endpoints ─────────────────────────────────────────────
+// Retell removed GET /list-agents (07/31/2026), POST /v2/list-calls and
+// GET /list-phone-numbers (06/15/2026). Their replacements return
+// { items, pagination_key, has_more } instead of a bare array.
+// https://docs.retellai.com/deprecation-notice/overview
+
+export interface RetellPage<T> {
+    items: T[];
+    pagination_key?: string | null;
+    has_more?: boolean;
+}
+
+/** Most pages read from one list endpoint per sync (guards against a runaway cursor). */
+export const MAX_LIST_PAGES = 20;
+/** Parallel per-item detail requests (get-agent / get-call). */
+const DETAIL_CONCURRENCY = 5;
+
+/** Accept the paginated shape, or a bare array if Retell ever returns one. */
+export function pageItems<T>(page: RetellPage<T> | T[] | null | undefined): { items: T[]; next?: string } {
+    if (!page) return { items: [] };
+    if (Array.isArray(page)) return { items: page };
+    const items = Array.isArray(page.items) ? page.items : [];
+    const next = page.has_more && page.pagination_key ? page.pagination_key : undefined;
+    return { items, next };
+}
+
+async function collectPages<T>(
+    fetchPage: (paginationKey?: string) => Promise<RetellPage<T> | T[]>,
+    maxItems = Infinity,
+): Promise<T[]> {
+    const all: T[] = [];
+    let key: string | undefined;
+    for (let page = 0; page < MAX_LIST_PAGES; page++) {
+        const { items, next } = pageItems(await fetchPage(key));
+        all.push(...items);
+        if (!next || all.length >= maxItems) break;
+        key = next;
+    }
+    return all.slice(0, maxItems);
+}
+
+/** Map with a small concurrency limit; failed items are reported as undefined. */
+async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<(R | undefined)[]> {
+    const out: (R | undefined)[] = new Array(items.length);
+    let next = 0;
+    let firstError: unknown;
+    let failures = 0;
+    const worker = async () => {
+        while (next < items.length) {
+            const i = next++;
+            try {
+                out[i] = await fn(items[i]);
+            } catch (err) {
+                failures++;
+                if (firstError === undefined) firstError = err;
+                out[i] = undefined;
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    // Every request failed: surface the error (e.g. a bad key) instead of an empty list
+    if (items.length > 0 && failures === items.length) throw firstError;
+    return out;
+}
+
+export interface RetellAgentSummary {
+    agent_id: string;
+    agent_name?: string;
+    channel?: 'voice' | 'chat' | string;
+    is_suspended?: boolean;
+    user_modified_timestamp?: number;
+}
+
+/** POST /v2/list-agents: voice agents only (chat agents are not voice agents). */
+export async function listRetellAgentSummaries(apiKey: string): Promise<RetellAgentSummary[]> {
+    const all = await collectPages<RetellAgentSummary>((paginationKey) => {
+        const qs = new URLSearchParams({ limit: '1000' });
+        if (paginationKey) qs.set('pagination_key', paginationKey);
+        return retellFetch<RetellPage<RetellAgentSummary>>(apiKey, `/v2/list-agents?${qs.toString()}`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+        });
+    });
+    return all.filter((a) => a && a.agent_id && (a.channel === undefined || a.channel === 'voice'));
+}
+
+/**
+ * Full configs of all voice agents. The list endpoint returns summaries only,
+ * so each agent is read with GET /get-agent.
+ */
 export async function listRetellAgents(apiKey: string): Promise<RetellAgent[]> {
-    return retellFetch<RetellAgent[]>(apiKey, '/list-agents');
+    const summaries = await listRetellAgentSummaries(apiKey);
+    const agents = await mapLimited(summaries, DETAIL_CONCURRENCY, (s) => getRetellAgent(apiKey, s.agent_id));
+    return agents.filter((a): a is RetellAgent => !!a);
 }
 
 export async function getRetellAgent(
@@ -281,14 +373,70 @@ export async function deleteRetellAgent(
     });
 }
 
+/** Translate our filter shape into POST /v3/list-calls typed filters. */
+export function toV3CallFilter(f: RetellListCallsParams['filter_criteria']): Record<string, unknown> | undefined {
+    if (!f) return undefined;
+    const out: Record<string, unknown> = {};
+    if (f.agent_id?.length) out.agent = f.agent_id.map((agent_id) => ({ agent_id }));
+    if (f.call_status?.length) out.call_status = { type: 'enum', op: 'in', value: f.call_status };
+    if (f.call_type?.length) out.call_type = { type: 'enum', op: 'in', value: f.call_type };
+    for (const key of ['start_timestamp', 'end_timestamp'] as const) {
+        const t = f[key];
+        if (t && (t.lower_threshold !== undefined || t.upper_threshold !== undefined)) {
+            out[key] = { type: 'range', op: 'bt', value: [t.lower_threshold ?? 0, t.upper_threshold ?? Date.now()] };
+        }
+    }
+    return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * List calls with POST /v3/list-calls. v3 leaves out transcripts and recordings,
+ * so ended calls are read in full with GET /v2/get-call unless `summaryOnly`.
+ */
 export async function listRetellCalls(
     apiKey: string,
-    params?: RetellListCallsParams
+    params?: RetellListCallsParams,
+    options: { summaryOnly?: boolean } = {},
 ): Promise<RetellCall[]> {
-    return retellFetch<RetellCall[]>(apiKey, '/v2/list-calls', {
+    const limit = Math.min(Math.max(params?.limit ?? 50, 1), 1000);
+    const filter = toV3CallFilter(params?.filter_criteria);
+    const calls = await collectPages<RetellCall>((paginationKey) => retellFetch<RetellPage<RetellCall>>(apiKey, '/v3/list-calls', {
         method: 'POST',
-        body: JSON.stringify(params || {}),
-    });
+        body: JSON.stringify({
+            ...(filter ? { filter_criteria: filter } : {}),
+            sort_order: params?.sort_order ?? 'descending',
+            limit,
+            ...(paginationKey ? { pagination_key: paginationKey } : {}),
+        }),
+    }), limit);
+
+    if (options.summaryOnly) return calls;
+
+    const detailed = await mapLimited(calls, DETAIL_CONCURRENCY, async (call) => (
+        call.call_status === 'ended' ? getRetellCall(apiKey, call.call_id) : call
+    )).catch(() => calls);
+    return calls.map((call, i) => (detailed[i] ? { ...call, ...detailed[i] } : call));
+}
+
+export interface RetellPhoneNumber {
+    phone_number: string;
+    phone_number_id?: string;
+    phone_number_pretty?: string;
+    nickname?: string;
+    inbound_agents?: { agent_id: string; weight?: number }[];
+    outbound_agents?: { agent_id: string; weight?: number }[];
+    inbound_agent_id?: string;
+    outbound_agent_id?: string;
+}
+
+/** GET /v2/list-phone-numbers (paginated). */
+export async function listRetellPhoneNumbers(apiKey: string): Promise<RetellPhoneNumber[]> {
+    return collectPages<RetellPhoneNumber>((paginationKey) => retellFetch<RetellPage<RetellPhoneNumber>>(
+        apiKey,
+        paginationKey
+            ? `/v2/list-phone-numbers?${new URLSearchParams({ pagination_key: paginationKey }).toString()}`
+            : '/v2/list-phone-numbers',
+    ));
 }
 
 export async function getRetellCall(

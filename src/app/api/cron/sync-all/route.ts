@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getProviderClient, type NormalizedAgent } from '@/lib/providers';
-import { listRetellAgents, ensureAgentWebhookConfig, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
+import { listRetellAgents, listRetellPhoneNumbers, ensureAgentWebhookConfig, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import { listVapiAssistants, updateVapiAssistant } from '@/lib/providers/vapi';
 import { getElevenLabsAgent, setElevenLabsAgentPostCallWebhook } from '@/lib/providers/elevenlabs';
 import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import type { VoiceProvider } from '@/types';
 import { decrypt } from '@/lib/crypto';
+import { upsertAgencyPhoneNumbers } from '@/lib/phone-numbers/upsert';
 import { PROVIDER_KEY_MAP, PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
-const PROVIDER_API_TIMEOUT = 15_000;
 
 /** One workspace to sync: a provider + API key + optional client scope */
 interface SyncEntry {
@@ -259,22 +259,10 @@ export async function POST(request: NextRequest) {
 
                         if (provider === 'retell') {
                             try {
-                                const phoneResponse = await fetch('https://api.retellai.com/list-phone-numbers', {
-                                    method: 'GET',
-                                    headers: { 'Authorization': `Bearer ${apiKey}` },
-                                    signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-                                });
-
-                                if (phoneResponse.ok) {
-                                    const phoneNumbers = await phoneResponse.json();
+                                {
+                                    const phoneNumbers = await listRetellPhoneNumbers(apiKey);
                                     if (phoneNumbers.length > 0) {
-                                        const phonesToUpsert = phoneNumbers.map((phone: {
-                                            phone_number_id?: string;
-                                            phone_number: string;
-                                            nickname?: string;
-                                            inbound_agents?: { agent_id: string; weight: number }[];
-                                            inbound_agent_id?: string; // deprecated fallback
-                                        }) => {
+                                        const phonesToUpsert = phoneNumbers.map((phone) => {
                                             // Prefer new weighted agent list, fall back to deprecated field
                                             const inboundRetellId = phone.inbound_agents?.[0]?.agent_id
                                                 ?? phone.inbound_agent_id ?? null;
@@ -292,19 +280,12 @@ export async function POST(request: NextRequest) {
                                             };
                                         });
 
-                                        const { error: phoneUpsertError, data: upsertedPhones } = await supabase
-                                            .from('phone_numbers')
-                                            .upsert(phonesToUpsert, {
-                                                onConflict: 'agency_id,external_id',
-                                                ignoreDuplicates: false,
-                                            })
-                                            .select('id');
-
-                                        if (!phoneUpsertError) {
-                                            results.total_phone_numbers += upsertedPhones?.length || phonesToUpsert.length;
-                                            console.info(`[CRON SYNC] ${label}: upserted ${phonesToUpsert.length} Retell phone numbers`);
+                                        const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
+                                        results.total_phone_numbers += saved;
+                                        if (errors.length === 0) {
+                                            console.info(`[CRON SYNC] ${label}: saved ${saved} Retell phone numbers`);
                                         } else {
-                                            console.error(`[CRON SYNC] ${label}: phone upsert error:`, phoneUpsertError.code);
+                                            console.error(`[CRON SYNC] ${label}: phone save errors:`, errors.join(','));
                                         }
                                     }
                                 }
@@ -331,19 +312,12 @@ export async function POST(request: NextRequest) {
                                         updated_at: new Date().toISOString(),
                                     }));
 
-                                    const { error: phoneUpsertError, data: upsertedPhones } = await supabase
-                                        .from('phone_numbers')
-                                        .upsert(phonesToUpsert, {
-                                            onConflict: 'agency_id,external_id',
-                                            ignoreDuplicates: false,
-                                        })
-                                        .select('id');
-
-                                    if (!phoneUpsertError) {
-                                        results.total_phone_numbers += upsertedPhones?.length || phonesToUpsert.length;
-                                        console.info(`[CRON SYNC] ${label}: upserted ${phonesToUpsert.length} Vapi phone numbers`);
+                                    const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
+                                    results.total_phone_numbers += saved;
+                                    if (errors.length === 0) {
+                                        console.info(`[CRON SYNC] ${label}: saved ${saved} Vapi phone numbers`);
                                     } else {
-                                        console.error(`[CRON SYNC] ${label}: Vapi phone upsert error:`, phoneUpsertError.code);
+                                        console.error(`[CRON SYNC] ${label}: Vapi phone save errors:`, errors.join(','));
                                     }
                                 }
                             } catch (phoneErr) {
@@ -369,19 +343,12 @@ export async function POST(request: NextRequest) {
                                         updated_at: new Date().toISOString(),
                                     }));
 
-                                    const { error: phoneUpsertError, data: upsertedPhones } = await supabase
-                                        .from('phone_numbers')
-                                        .upsert(phonesToUpsert, {
-                                            onConflict: 'agency_id,external_id',
-                                            ignoreDuplicates: false,
-                                        })
-                                        .select('id');
-
-                                    if (!phoneUpsertError) {
-                                        results.total_phone_numbers += upsertedPhones?.length || phonesToUpsert.length;
-                                        console.info(`[CRON SYNC] ${label}: upserted ${phonesToUpsert.length} Bland phone numbers`);
+                                    const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
+                                    results.total_phone_numbers += saved;
+                                    if (errors.length === 0) {
+                                        console.info(`[CRON SYNC] ${label}: saved ${saved} Bland phone numbers`);
                                     } else {
-                                        console.error(`[CRON SYNC] ${label}: Bland phone upsert error:`, phoneUpsertError.code);
+                                        console.error(`[CRON SYNC] ${label}: Bland phone save errors:`, errors.join(','));
                                     }
                                 }
                             } catch (phoneErr) {

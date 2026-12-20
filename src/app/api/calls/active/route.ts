@@ -4,6 +4,7 @@ import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { listBlandActiveCalls } from '@/lib/providers/bland';
 import { listVapiCalls } from '@/lib/providers/vapi';
 import { decrypt } from '@/lib/crypto';
+import { listRetellCalls } from '@/lib/providers/retell';
 import { getRedisClient } from '@/lib/redis';
 import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
 
@@ -111,25 +112,12 @@ export async function GET(_request: NextRequest) {
         // Fetch active calls from Retell
         if (agency.retell_api_key && retellAgentIds.length > 0) {
             try {
-                const retellResponse = await fetch('https://api.retellai.com/v2/list-calls', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${agency.retell_api_key}`,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        filter_criteria: {
-                            agent_id: retellAgentIds,
-                            call_status: ['ongoing'],
-                        },
+                {
+                    const retellData = await listRetellCalls(agency.retell_api_key, {
+                        filter_criteria: { agent_id: retellAgentIds, call_status: ['ongoing'] },
                         limit: 50,
-                    }),
-                    signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-                });
-
-                if (retellResponse.ok) {
-                    const retellData = await retellResponse.json();
-                    for (const call of (retellData || [])) {
+                    }, { summaryOnly: true });
+                    for (const call of retellData) {
                         allActiveCalls.push({
                             id: call.call_id,
                             external_id: call.call_id,

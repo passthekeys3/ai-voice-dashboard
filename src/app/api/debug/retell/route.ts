@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-const PROVIDER_API_TIMEOUT = 15_000;
+import { decrypt } from '@/lib/crypto';
+import { listRetellCalls } from '@/lib/providers/retell';
 
 export async function GET() {
     // Only allow in development mode — check both NODE_ENV and app URL
@@ -31,22 +32,13 @@ export async function GET() {
             return NextResponse.json({ error: 'No Retell API key' }, { status: 400 });
         }
 
-        // Fetch calls directly from Retell API
-        const response = await fetch('https://api.retellai.com/v2/list-calls', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${agency.retell_api_key}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ limit: 10, sort_order: 'descending' }),
-            signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-        });
-
-        if (!response.ok) {
+        // Fetch recent calls (POST /v3/list-calls, then each call in full for its cost)
+        let calls: Awaited<ReturnType<typeof listRetellCalls>>;
+        try {
+            calls = await listRetellCalls(decrypt(agency.retell_api_key) ?? agency.retell_api_key, { limit: 10, sort_order: 'descending' });
+        } catch {
             return NextResponse.json({ error: 'Failed to fetch calls from Retell' }, { status: 502 });
         }
-
-        const calls = await response.json();
 
         // Extract cost info from each call
         const costInfo = calls.map((c: { call_id: string; call_cost?: { combined_cost?: number } }) => ({
