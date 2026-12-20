@@ -281,31 +281,27 @@ export async function updateRetellAgent(
 }
 
 /**
- * Publish an agent's draft to make changes live (affects phone calls).
- * update-agent only modifies the draft; this publishes the draft to production.
+ * Publish the agent's latest draft so live calls use it.
  *
- * Matches the official Retell SDK headers: Accept any content type,
- * no Content-Type header (no request body).
+ * Retell removed POST /publish-agent/{agent_id} (Jul 20, 2026). The current
+ * endpoint, POST /publish-agent-version/{agent_id}, publishes a given draft
+ * version, so we read the latest version first and do nothing when it is
+ * already published. Returns true when a version was published.
  */
 export async function publishRetellAgent(
     apiKey: string,
     agentId: string
-): Promise<void> {
-    const url = `${RETELL_BASE_URL}/publish-agent/${encodeURIComponent(agentId)}`;
-    // Uses raw fetch instead of retellFetch — publish needs Accept: */* without Content-Type
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Accept': '*/*',
-        },
-        signal: AbortSignal.timeout(RETELL_API_TIMEOUT),
-    });
-
-    if (!response.ok) {
-        console.error(`Retell publish-agent error [${response.status}]`);
-        throw new Error(`Retell publish-agent failed: ${response.status}`);
+): Promise<boolean> {
+    const latest = await getRetellAgent(apiKey, agentId);
+    if (latest.is_published === true) return false;
+    if (typeof latest.version !== 'number') {
+        throw new Error('Retell publish-agent-version failed: latest version unknown');
     }
+    await retellFetch<unknown>(apiKey, `/publish-agent-version/${encodeURIComponent(agentId)}`, {
+        method: 'POST',
+        body: JSON.stringify({ version: latest.version }),
+    });
+    return true;
 }
 
 /** True when the agent already asks Retell for every event the app needs. */
@@ -388,7 +384,9 @@ export async function getRetellAgentVersions(
     apiKey: string,
     agentId: string
 ): Promise<RetellAgent[]> {
-    return retellFetch<RetellAgent[]>(apiKey, `/get-agent-versions/${encodeURIComponent(agentId)}`);
+    // GET /get-agent-versions was deprecated Sep 15, 2026 in favour of /list-agent-versions
+    const raw = await retellFetch<unknown>(apiKey, `/list-agent-versions/${encodeURIComponent(agentId)}`);
+    return pageItems<RetellAgent>(raw as RetellPage<RetellAgent> | RetellAgent[]).items;
 }
 
 export async function deleteRetellAgent(
@@ -650,4 +648,34 @@ export async function deleteRetellKBSource(
     await retellFetch(apiKey, `/delete-knowledge-base-source/${encodeURIComponent(kbId)}/${encodeURIComponent(sourceId)}`, {
         method: 'DELETE',
     });
+}
+
+// ============================================
+// WEB CALLS
+// ============================================
+
+/** What the browser needs to join a Retell web call (v3) */
+export interface RetellWebCallSession {
+    call_id: string;
+    access_token: string;
+    transport?: string;
+    ice_servers?: unknown[];
+}
+
+/**
+ * Create a web call. POST /v2/create-web-call was shut down on Dec 3, 2026
+ * (it now answers 400); /v3/create-web-call takes the same body and returns
+ * the transport and ICE servers the browser SDK 3.x needs to join.
+ */
+export async function createRetellWebCall(apiKey: string, agentId: string): Promise<RetellWebCallSession> {
+    const call = await retellFetch<RetellWebCallSession>(apiKey, '/v3/create-web-call', {
+        method: 'POST',
+        body: JSON.stringify({ agent_id: agentId }),
+    });
+    return {
+        call_id: call.call_id,
+        access_token: call.access_token,
+        ...(call.transport ? { transport: call.transport } : {}),
+        ...(Array.isArray(call.ice_servers) ? { ice_servers: call.ice_servers } : {}),
+    };
 }

@@ -1,3 +1,4 @@
+import { createRetellWebCall, type RetellWebCallSession } from '@/lib/providers/retell';
 import { blandKnowledgeBaseTools } from '@/lib/providers/bland-kb';
 import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
@@ -62,31 +63,19 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
                 return NextResponse.json({ error: 'No Retell API key configured' }, { status: 400 });
             }
 
-            // Create web call with Retell API
-            const retellResponse = await fetch('https://api.retellai.com/v2/create-web-call', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${providerKey}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    agent_id: agent.external_id,
-                }),
-                signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-            });
-
-            if (!retellResponse.ok) {
-                console.error('Retell web call error:', retellResponse.status);
+            // Create web call with Retell API (v3; v2 was shut down Dec 3, 2026)
+            let webCall: RetellWebCallSession;
+            try {
+                webCall = await createRetellWebCall(providerKey, agent.external_id);
+            } catch (err) {
+                console.error('Retell web call error:', err instanceof Error ? err.message : 'Unknown error');
                 return NextResponse.json({ error: 'Failed to create web call' }, { status: 500 });
             }
-
-            const webCall = await retellResponse.json();
 
             return NextResponse.json({
                 data: {
                     provider: 'retell',
-                    access_token: webCall.access_token,
-                    call_id: webCall.call_id,
+                    ...webCall,
                 }
             });
         } else if (agent.provider === 'vapi') {

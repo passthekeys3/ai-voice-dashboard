@@ -148,7 +148,7 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
                 throw new Error(data.error || 'Failed to create call session');
             }
 
-            const { access_token } = await response.json();
+            const { access_token, call_id, transport, ice_servers } = await response.json();
 
             const client = retellClientRef.current;
             if (!client) {
@@ -186,6 +186,9 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
             // Start the call
             await client.startCall({
                 accessToken: access_token,
+                ...(call_id ? { callId: call_id } : {}),
+                ...(transport ? { transport } : {}),
+                ...(Array.isArray(ice_servers) ? { iceServers: ice_servers } : {}),
             });
 
         } catch (err) {

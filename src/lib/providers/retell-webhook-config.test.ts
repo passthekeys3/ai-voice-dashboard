@@ -9,7 +9,8 @@ beforeEach(() => {
         const url = new URL(String(input));
         const body = typeof init.body === 'string' && init.body ? JSON.parse(init.body) : undefined;
         seen.push({ method: init.method ?? 'GET', path: url.pathname, body });
-        return new Response(JSON.stringify({ agent_id: 'agent_1' }), { status: 200, headers: { 'content-type': 'application/json' } });
+        const resBody = url.pathname.startsWith('/get-agent/') ? { agent_id: 'agent_1', version: 4, is_published: false } : { agent_id: 'agent_1' };
+        return new Response(JSON.stringify(resBody), { status: 200, headers: { 'content-type': 'application/json' } });
     }));
     vi.spyOn(console, 'info').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -43,13 +44,13 @@ describe('ensureAgentWebhookConfig', () => {
         await ensureAgentWebhookConfig('key', a);
         const after = agent({ webhook_events: [...REQUIRED_WEBHOOK_EVENTS], is_published: true });
         await ensureAgentWebhookConfig('key', after);
-        expect(seen.filter(c => c.path.startsWith('/publish-agent/'))).toHaveLength(1);
+        expect(seen.filter(c => c.path.startsWith('/publish-agent-version/'))).toHaveLength(1);
     });
 
     it('adds missing events, keeps the agency\'s own, and publishes when the latest version was published', async () => {
         const changed = await ensureAgentWebhookConfig('key', agent({ webhook_events: ['call_started', 'custom_event'], is_published: true }));
         expect(changed).toBe(true);
-        expect(seen.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH /update-agent/agent_1', 'POST /publish-agent/agent_1']);
+        expect(seen.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH /update-agent/agent_1', 'GET /get-agent/agent_1', 'POST /publish-agent-version/agent_1']);
         const sent = (seen[0].body as { webhook_events: string[] }).webhook_events;
         expect(sent).toContain('custom_event');
         for (const e of REQUIRED_WEBHOOK_EVENTS) expect(sent).toContain(e);

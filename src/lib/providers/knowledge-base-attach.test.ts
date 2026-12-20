@@ -68,14 +68,14 @@ describe('Vapi knowledge base as a query tool', () => {
 describe('Retell knowledge base on the agent LLM', () => {
     it('adds the KB to the LLM and publishes once', async () => {
         respond = (c) => {
-            if (c.url.includes('/get-agent/')) return { agent_id: 'a1', response_engine: { type: 'retell-llm', llm_id: 'llm_1' } };
+            if (c.url.includes('/get-agent/')) return { agent_id: 'a1', version: 3, is_published: false, response_engine: { type: 'retell-llm', llm_id: 'llm_1' } };
             if (c.url.includes('/get-retell-llm/')) return { llm_id: 'llm_1', knowledge_base_ids: ['kb_old'] };
             return {};
         };
         expect(await setRetellAgentKnowledgeBase('k', 'a1', 'kb_new', true)).toBe(true);
         const upd = calls.find(c => c.url.includes('/update-retell-llm/llm_1'))!;
         expect(upd.body).toEqual({ knowledge_base_ids: ['kb_old', 'kb_new'] });
-        expect(calls.filter(c => c.url.includes('/publish-agent/a1'))).toHaveLength(1);
+        expect(calls.filter(c => c.url.includes('/publish-agent-version/a1'))).toHaveLength(1);
     });
 
     it('does nothing when the KB is already attached', async () => {

@@ -154,7 +154,13 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
             }
         });
 
-        await client.startCall({ accessToken });
+        // SDK 3.x joins v3 web calls with the call id, transport and ICE servers too
+        await client.startCall({
+            accessToken,
+            ...(_callId ? { callId: _callId } : {}),
+            ...(result.data?.transport ? { transport: result.data.transport } : {}),
+            ...(Array.isArray(result.data?.ice_servers) ? { iceServers: result.data.ice_servers } : {}),
+        });
     }, [agentId]);
 
     const startVapiCall = useCallback(async () => {

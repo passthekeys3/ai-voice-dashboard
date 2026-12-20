@@ -1,3 +1,4 @@
+import { createRetellWebCall } from '@/lib/providers/retell';
 import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createServiceClient } from '@/lib/supabase/server';
@@ -112,33 +113,25 @@ export async function POST(
 
         let accessToken: string;
         let callId: string;
+        let transport: string | undefined;
+        let iceServers: unknown[] | undefined;
 
         if (agent.provider === 'retell') {
             if (!providerKey) {
                 return NextResponse.json({ error: 'Voice provider not configured' }, { status: 500 });
             }
 
-            // Create web call via Retell API
-            const retellResponse = await fetch('https://api.retellai.com/v2/create-web-call', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${providerKey}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    agent_id: agent.external_id,
-                }),
-                signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-            });
-
-            if (!retellResponse.ok) {
-                console.error('Retell web call creation failed:', retellResponse.status);
+            // Create web call via Retell API (v3; v2 was shut down Dec 3, 2026)
+            try {
+                const webCall = await createRetellWebCall(providerKey, agent.external_id);
+                accessToken = webCall.access_token;
+                callId = webCall.call_id;
+                transport = webCall.transport;
+                iceServers = webCall.ice_servers;
+            } catch (err) {
+                console.error('Retell web call creation failed:', err instanceof Error ? err.message : 'Unknown error');
                 return NextResponse.json({ error: 'Failed to create call session' }, { status: 500 });
             }
-
-            const webCall = await retellResponse.json();
-            accessToken = webCall.access_token;
-            callId = webCall.call_id;
         } else if (agent.provider === 'vapi') {
             // Vapi web call support — future implementation
             return NextResponse.json(
@@ -179,6 +172,8 @@ export async function POST(
         return NextResponse.json({
             access_token: accessToken,
             call_id: callId,
+            ...(transport ? { transport } : {}),
+            ...(iceServers ? { ice_servers: iceServers } : {}),
             provider: agent.provider,
             agent_name: agent.name,
             widget_config: widgetConfig,
