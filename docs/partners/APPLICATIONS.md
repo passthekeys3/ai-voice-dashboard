@@ -1,10 +1,26 @@
-# Partner and marketplace applications (drafts)
+# Marketplace and partner listings: how to get listed
 
-Drafts for you to review and submit. Nothing here has been sent. Replace anything in
-`[brackets]`. Everything stated about BuildVoiceAI is true of the product today; keep it that
-way when you edit. Don't add customer counts, call volumes or testimonials until you have real
-ones, and never imply a partnership or endorsement that doesn't exist yet (HighLevel's guidelines
-explicitly prohibit this, and Retell and Vapi will care too).
+Researched 2026-12-19 from each program's own public pages (linked). Nothing here has been
+submitted. Where a program's pages don't say something, this guide says "not stated" rather than
+guessing. Replace anything in `[brackets]`.
+
+Rules for every submission:
+
+- Say only what the product does today. No customer counts, call volumes, ratings or testimonials
+  until they are real.
+- Never imply a partnership, certification or endorsement that doesn't exist. HighLevel's
+  guidelines explicitly reject this, and Retell and Vapi will care too.
+- Do not buy reviews or seed your own.
+
+## Recommended order
+
+| # | Listing | Effort | Why this order |
+|---|---------|--------|----------------|
+| 1 | G2 free profile (may also cover Capterra, GetApp, Software Advice) | ~30 min | Free, fast, starts review collection |
+| 2 | Vapi partner application | ~15 min | One short form |
+| 3 | Retell App Partner application | ~15 min | Short form; the integration already exists |
+| 4 | HighLevel Marketplace | Days | Biggest audience of agencies, but the most work and a few gaps to close first |
+| 5 | Optional directories | ~1 hr total | Low-cost discovery; skip any that charge unless you decide it's worth it |
 
 ## One-paragraph description (reuse everywhere)
 
@@ -14,102 +30,186 @@ Agencies build agents from a plain-English description, test them with simulated
 post-call workflows (CRM updates, Calendly and Google Calendar bookings, Slack and SMS
 notifications), and give each client a branded portal on the agency's own domain, with optional
 Stripe client billing. Plans start at $67/month, with a 7-day free trial and no credit card
-required. Site: https://buildvoiceai.com
+required. https://buildvoiceai.com
 
-## 1. Retell: Solution Partner Program
+---
 
-- Where: Retell's partner program docs (https://docs.retellai.com/ecosystem/partner-program) link
-  to a partnerships page. Retell also lists an App Partner Directory, but I found no published
-  steps for getting listed there, so ask which program fits.
-- Caution: the docs page's "How to Apply" section mentions videos, which looks like creator-program
-  text. Confirm the right path with Retell before applying.
-- Fit to say plainly: you are a platform agencies use *on top of* Retell, not an agency yourself.
-  Ask whether they want an App Partner / integration listing rather than Solution Partner status.
+## 1. G2 (and Capterra / GetApp / Software Advice)
 
-Draft message:
-
-> Hi Retell team,
->
-> I run BuildVoiceAI (https://buildvoiceai.com), a white-label dashboard and workflow platform
-> for agencies that deliver voice agents built on Retell, Vapi, Bland and ElevenLabs. Agencies
-> connect their Retell API key, sync their agents and calls, and give each client a branded
-> portal on their own domain, with post-call workflows into CRMs and calendars.
->
-> We'd like to be listed as an app/integration partner for Retell users. Which program is the
-> right fit for a platform like ours, and what do you need from us (demo, docs, integration
-> details)? Happy to walk through the integration live.
->
-> [Your name], [role], [email]
+- Apply: https://sell.g2.com/create-free-profile (claiming a profile is free; G2 says it reviews
+  claim requests in 1-3 business days).
+- Rules (G2 research FAQ, https://research.g2.com/methodology/research-faq): B2B products only;
+  duplicates rejected; the profile name must match the product name with no marketing words, so
+  use **BuildVoiceAI**; each category has required features and G2 checks them. Pick the category
+  the product fully fits (look for voice AI / AI agents) rather than the most popular one.
+- You'll be asked to verify you work for the company: use a buildvoiceai.com email.
+- Capterra, GetApp and Software Advice: third-party sources report that G2 now runs the vendor
+  side for all four and that one listing appears across them. That was not confirmed on an
+  official page, so when you create the G2 profile, check whether it offers the other three, and
+  check Capterra's vendor page for the current process.
+- One source reports free Capterra profiles don't link to your website. Don't count on these for
+  SEO; count on them for discovery and reviews.
+- Free plan: basic profile and basic review collection. Sources disagree on how many admin users
+  it includes (2 vs 3), so check the current plan terms.
+- Fields: product name BuildVoiceAI; website https://buildvoiceai.com; description from the
+  paragraph above (first two sentences for the short version); free trial link
+  https://buildvoiceai.com/signup.
 
 ## 2. Vapi: partner directory
 
-- Where: https://vapi.ai/partnerships ("Become a partner") and the "Apply here" link on
-  https://vapi.ai/partnerships/directory. Vapi describes Solution Partners (agencies) and
-  Technology Partners (integrations); BuildVoiceAI is a Technology Partner candidate.
-- Their form asks you to describe your business, team and partnership goals.
+Source: https://vapi.ai/partnerships and https://vapi.ai/partnerships/directory
 
-Draft answers:
+- Program: "Vapi Solutions Partner Program" with two tracks: **Solution Partners** (agencies and
+  consultancies that build for customers) and **Technology Partners** (platforms and tools that
+  extend Vapi). BuildVoiceAI fits Technology Partner by the page's wording, but the page doesn't
+  say which track a dashboard should pick. Say you're a platform and ask.
+- Apply: the directory page links to an Airtable form
+  (https://airtable.com/appIiKzv30xnGzxdi/pagxMcqfn8Zc6oD7N/form). The "Apply now" buttons on the
+  partnerships page may go to the same place; I couldn't confirm their destination.
+- Requirements, fees, review process and timeline: not stated. The form asks you to describe your
+  business, your team and how you'd like to partner.
+- Benefits listed: a partner manager and Slack channel, enablement, co-selling "on qualified
+  deals", and joint-launch marketing support. The pages don't say whether a Technology Partner
+  also gets a docs integration page.
+- For reference, ChatDash has a page at https://docs.vapi.ai/providers/chat-dash (intro, key
+  benefits, a four-step "how it works", a tutorial video, a support email). Vapi doesn't say how
+  those pages get added. Ask whether they'd host a similar page for you.
+
+Draft form answers:
 
 - Business: the one-paragraph description above.
-- Team: [number] people. [Founder background, one or two sentences.]
-- Goals: "Be discoverable to agencies already building on Vapi, and co-promote a white-label
-  client portal and workflow layer that works with their Vapi agents."
-- Integration summary: agents and calls sync from the Vapi API; call events arrive by Vapi's
-  webhook with signature verification; no Vapi branding is shown to the agency's clients.
+- Team: [number] people. [One or two sentences on background.]
+- Partnership goals: "Be discoverable to agencies already building on Vapi, and co-promote a
+  white-label client portal and post-call workflow layer that works with their Vapi agents."
+- Integration summary: agents and calls sync with the Vapi API using the customer's own API key;
+  call events arrive through Vapi's webhook with signature verification; the agency's clients
+  never see BuildVoiceAI branding.
 
-## 3. HighLevel (GoHighLevel) Marketplace
+## 3. Retell: App Partner Program
 
-BuildVoiceAI already has a HighLevel (OAuth) integration. A Marketplace listing is a separate
-submission made from the marketplace developer console in your HighLevel account.
+Source: https://www.retellai.com/app-partner
 
-Requirements from HighLevel's published review guidelines
-(https://marketplace.gohighlevel.com/docs/oauth/AppReviewGuidelines):
+- Program: **App Partner Program** ("Build the tools Retell developers reach for"), for software
+  companies using Retell. Listing is in the App Partner Directory. A close existing listing is
+  ChatDash, under the category "Whitelabel Service", so that's the category to ask for.
+- Not the same as: Solution Partner (agencies building for clients), Forge (a paid-per-post
+  creator program) or the Affiliate Program. Retell's older docs URL for partners now redirects
+  to the Solution Partner page, so don't use it.
+- Apply: https://partners.retellai.com/join (labelled "Apply to become an App Partner"). The same
+  link sits behind the other programs' buttons, so make sure the form says App Partner.
+- Submit: your app, its category, and how it works with Retell. Retell's steps are build the
+  integration, apply, "the Retell team reviews the integration and your listing details", then
+  publication in the directory.
+- Eligibility, fees, timeline and specific benefits: not stated.
 
-- Listing text must say what the app does, who it is for, any extra costs or external accounts
-  needed, and setup steps. No misleading or unsupported performance claims.
-- Mentions of HighLevel must be factual and must not imply official partnership or endorsement.
-- Decide first whether this is a standard or a white-label app; white-label rules apply to every
-  user-facing surface (listing, screenshots, videos, OAuth screens, setup pages, docs).
-- A Loom demo of installation, setup and the main flows is the last step of submission.
-- Their AI preflight check can scan the listing before you submit; it does not replace review.
+Draft submission:
 
-Draft listing copy:
+> **App:** BuildVoiceAI (https://buildvoiceai.com)
+> **Category:** Whitelabel Service
+> **How it works with Retell:** Agencies paste their own Retell API key. BuildVoiceAI syncs their
+> Retell agents and calls into a branded client dashboard on the agency's domain, shows
+> transcripts, summaries and cost per call, and runs post-call workflows (CRM updates, calendar
+> bookings, notifications). Agents can also be created from a plain-English description. Works
+> alongside Vapi, Bland and ElevenLabs.
+
+## 4. HighLevel (GoHighLevel) Marketplace
+
+Sources: App review guidelines
+(https://marketplace.gohighlevel.com/docs/oauth/AppReviewGuidelines), plus the marketplace
+getting-started, preflight-checks and app-pricing articles on help.gohighlevel.com.
+
+### How listing works
+
+- Sign up for a developer account at https://marketplace.gohighlevel.com. A HighLevel agency
+  admin without a developer account is provisioned automatically (password, accept terms,
+  emailed code). Which HighLevel plan is required: not stated.
+- My Apps > Create App. Fields named in their article: App Name, Search Keywords (up to 200
+  characters), App Type (Public or Private), Distribution Type (Agency or Sub-Account). You also
+  add scopes, generate a Client ID and Secret, and set the OAuth redirect URL.
+- Choose Standard or White-Label at creation. Standard apps appear in the Marketplace and may
+  name HighLevel factually; HighLevel logos and marks still need authorization. White-label apps
+  must not mention HighLevel anywhere (listing, screenshots, video, OAuth screens, docs, your
+  website). BuildVoiceAI is a standard listing.
+- Private apps are capped at 5 unique agency installs; beyond that you must publish as Public or
+  request a security review.
+- An AI preflight scan checks name, tagline, description, logo and preview images before you
+  submit. It doesn't replace review or guarantee approval.
+- Asset sizes and counts, and the review timeline: not stated.
+
+### Pricing and money
+
+- Paid apps are supported (free, subscription, one-time, freemium; free trials of 1-90 days).
+  HighLevel takes no commission and pays out monthly on the 15th through Tipalti.
+- Payment can be collected inside HighLevel (recommended) or on an external payment page. With
+  an external page, agencies **cannot resell** the app, and switching later means deleting and
+  recreating the app.
+- BuildVoiceAI bills through Stripe on its own site, which is the "external" case. The simplest
+  fit is to list the HighLevel connector as free and disclose that a BuildVoiceAI account is
+  required (the guidelines require disclosing extra costs and external accounts). Confirm that
+  with HighLevel support before you build the listing around it.
+
+### Review requirements that apply to us
+
+1. Description says what it does, who it's for, extra costs, external accounts and setup. No
+   unsupported performance claims, no false partnership claims.
+2. Avoid HighLevel-internal terms in public copy: say "business account" or "client account"
+   rather than "sub-account" or "location", and don't use "agency" for your customers.
+3. Installation completes without errors and works as described in the listing and demo.
+4. OAuth redirect URL is HTTPS, on a verified domain, stable and production-ready.
+5. Request the minimum scopes and be able to justify each one.
+6. No secrets in client-side code; HTTPS with valid TLS; no customer data in logs.
+7. A direct support channel (email or phone), with a first response within 24 hours, from you,
+   not a redirect to someone else's support.
+8. A clear disconnect option, and it should trigger HighLevel's Uninstall API where applicable;
+   explain what access is removed and whether synced data is kept.
+9. A Loom demo is the final submission step: installation, setup, main flows, third-party
+   authorization, errors and disconnect. Data-sync apps must also show what is synced, source and
+   destination, duplicate prevention and latency.
+
+### Gaps in our integration to close before submitting
+
+- **Scopes.** The OAuth request asks for about 20 scopes (contacts, conversations and messages,
+  calendars and events, opportunities, workflows, custom values, custom fields, tags, users,
+  locations). Review the list against what the product actually uses and drop the rest, because
+  broad or unnecessary scopes are a rejection reason. Likely candidates to question:
+  conversations and message write, custom values write, tags write, workflows.
+- **Uninstall.** The app has a disconnect button, but the platform webhook handler doesn't act on
+  an uninstall event from HighLevel, so tokens can go stale after someone removes the app there.
+  Add uninstall handling (confirm the event name in HighLevel's webhook docs) and have
+  disconnect call HighLevel's Uninstall API.
+- **Support.** Publish a support address that is monitored with a 24-hour first-response target.
+- **Redirect URL.** Confirm `GHL_REDIRECT_URI` points at the production domain over HTTPS.
+
+### Draft listing copy
 
 > **Name:** BuildVoiceAI
-> **Short description:** Send AI voice agent call results into HighLevel: contacts, notes and
-> follow-up workflows after every call.
-> **Description:** BuildVoiceAI lets agencies run AI voice agents (Retell, Vapi, Bland,
-> ElevenLabs) and push each call's transcript, summary and outcome into HighLevel. Create or
-> update contacts, log call notes, and trigger follow-ups automatically after each call. You can
-> also start outbound calls from a HighLevel workflow. **Requires** a BuildVoiceAI account (paid
-> plans from $67/month, 7-day free trial, no card) and an account with at least one supported
-> voice provider. **Setup:** connect HighLevel from Settings > Integrations, then choose which
-> agents and calls to sync.
+> **Tagline:** Send AI voice agent call results into your CRM
+> **Description:** BuildVoiceAI runs AI voice agents (Retell, Vapi, Bland, ElevenLabs) and sends
+> each call's transcript, summary and outcome into your business account. Create or update
+> contacts, log call notes and trigger follow-ups after every call, and start outbound calls
+> from a workflow. **Requires** a BuildVoiceAI account (paid plans from $67/month after a 7-day
+> free trial, no card needed) and an account with at least one supported voice provider.
+> **Setup:** connect from Settings > Integrations in BuildVoiceAI, then choose which agents and
+> calls to sync. **Disclaimer:** not affiliated with or endorsed by HighLevel.
 
-Check before submitting that every capability in that copy works in the current integration
-(especially "start outbound calls from a workflow" and the exact setup path); trim anything that
-doesn't.
+Before submitting, verify every capability in that copy against the working integration and
+cut anything that doesn't hold.
 
-## 4. G2 profile
+## 5. Optional directories
 
-- Where: https://sell.g2.com/create-free-profile (claiming a profile is free).
-- G2 lists B2B products only, rejects duplicates, and wants the profile name to match the
-  product name exactly with no marketing words: use **BuildVoiceAI**.
-- Category: look for "Voice AI" or "AI Agents"; each category has required features and G2
-  checks them. Don't pick a category the product doesn't fully fit.
-- You will need to verify you work for the company (use a buildvoiceai.com email).
-- G2's free plan includes basic review collection. Do not buy reviews or offer incentives that
-  G2's rules disallow, and do not seed reviews yourself.
+All claims below come from search results and newsletters, so check each site before relying on
+it.
 
-Fields:
+- AlternativeTo and SaaSHub: general software directories with free submissions.
+- Slashdot and SourceForge: have voice AI category pages; vendor listings appear to be claimable.
+- aiagentsdirectory.com: free agency/product listing with a paid featured upgrade.
+- AI Agents List (aiagentslist.com): reported one-time $29 fee for a permanent listing. Skip
+  unless you decide it's worth it.
+- Product Hunt: a launch, not a listing. Worth doing once you have a few real customers to
+  comment.
 
-- Product name: BuildVoiceAI
-- Website: https://buildvoiceai.com
-- Short description: use the first two sentences of the one-paragraph description above.
-- Free trial link: https://buildvoiceai.com/signup
+## After any listing goes live
 
-## After any application
-
-Add real proof the moment you have it: a named case study, a customer quote you have written
-permission to use, or a published integration page. Partner and directory reviewers (and
-prospects) check for it, and it is the biggest gap against ChatDash today.
+Add real proof the moment you have it: a named case study, a quote you have written permission to
+use, a published integration page. Reviewers and prospects look for it, and it's the biggest gap
+against ChatDash today.
