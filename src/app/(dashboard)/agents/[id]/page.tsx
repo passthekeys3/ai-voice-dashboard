@@ -9,6 +9,7 @@ import { AgentEditor } from '@/components/dashboard/AgentEditor';
 import { KnowledgeBaseEditor } from '@/components/dashboard/KnowledgeBaseEditor';
 import { TestCall } from '@/components/dashboard/TestCall';
 import { WidgetSettings } from '@/components/dashboard/WidgetSettings';
+import { LiveBookingSettings } from '@/components/dashboard/LiveBookingSettings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Bot, TestTube2, CheckCircle2, XCircle } from 'lucide-react';
@@ -171,6 +172,10 @@ export default async function AgentDetailPage({
                                 agentName={agent.name}
                                 provider={agent.provider as VoiceProvider}
                             />
+                        )}
+
+                        {isAdmin && (agent.provider === 'retell' || agent.provider === 'vapi') && (
+                            <LiveBookingSettings agentId={agent.id} />
                         )}
 
                         {isAdmin && (agent.provider === 'retell' || agent.provider === 'vapi' || agent.provider === 'bland' || agent.provider === 'elevenlabs') && (

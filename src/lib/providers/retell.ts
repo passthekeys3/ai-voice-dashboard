@@ -380,6 +380,33 @@ export async function setRetellAgentKnowledgeBase(
     return true;
 }
 
+/**
+ * Replace the agent's live booking tools on its Retell LLM (general_tools
+ * named check_availability / book_appointment), keeping every other tool,
+ * then publish once. Pass an empty list to remove them. Returns false when
+ * the agent has no Retell LLM (e.g. a conversation flow agent).
+ */
+export async function setRetellBookingTools(
+    apiKey: string,
+    agentId: string,
+    tools: Record<string, unknown>[],
+    bookingToolNames: readonly string[],
+): Promise<boolean> {
+    const agent = await getRetellAgent(apiKey, agentId);
+    const llmId = agent.response_engine?.llm_id || agent.llm_id;
+    if (!llmId) return false;
+    const llm = await getRetellLLM(apiKey, llmId);
+    const kept = ((llm.general_tools || []) as Array<Record<string, unknown>>)
+        .filter(t => typeof t.name !== 'string' || !bookingToolNames.includes(t.name));
+    await updateRetellLLM(apiKey, llmId, { general_tools: [...kept, ...tools] });
+    try {
+        await publishRetellAgent(apiKey, agentId);
+    } catch (err) {
+        console.warn('Retell publish after booking tools change failed (non-fatal):', err instanceof Error ? err.message : 'Unknown error');
+    }
+    return true;
+}
+
 export async function getRetellAgentVersions(
     apiKey: string,
     agentId: string
@@ -481,6 +508,7 @@ export async function getRetellLLM(
 export interface UpdateRetellLLMParams {
     general_prompt?: string;
     knowledge_base_ids?: string[];
+    general_tools?: unknown[];
     begin_message?: string | null;
     model?: string | null;
     s2s_model?: string | null;

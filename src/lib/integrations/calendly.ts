@@ -376,3 +376,75 @@ export async function getValidCalendlyToken(
     const refreshed = await refreshPromise;
     return refreshed?.accessToken || config.access_token;
 }
+
+// ============================================================================
+// Scheduling API (live booking during calls)
+// ============================================================================
+
+export interface CalendlyAvailableTime {
+    status: string;          // "available"
+    start_time: string;      // ISO, UTC
+    invitees_remaining?: number;
+    scheduling_url?: string;
+}
+
+/**
+ * Open start times for an event type (GET /event_type_available_times).
+ * Calendly accepts a window of up to 7 days per request, starting in the future.
+ */
+export async function getEventTypeAvailableTimes(
+    config: CalendlyConfig,
+    params: { eventTypeUri: string; startTime: string; endTime: string },
+): Promise<{ data: CalendlyAvailableTime[] | null; error?: string }> {
+    const qs = new URLSearchParams({
+        event_type: params.eventTypeUri,
+        start_time: params.startTime,
+        end_time: params.endTime,
+    });
+    const result = await calendlyFetch<{ collection: CalendlyAvailableTime[] }>(
+        config,
+        `/event_type_available_times?${qs.toString()}`,
+    );
+    if (!result.data) return { data: null, error: result.error };
+    return { data: (result.data.collection || []).filter(t => t.status === 'available') };
+}
+
+export interface CalendlyInviteeResult {
+    uri: string;
+    event: string;
+    cancel_url?: string;
+    reschedule_url?: string;
+}
+
+/**
+ * Book a meeting directly (Scheduling API, POST /invitees). The start time
+ * must be one of the event type's open slots.
+ */
+export async function createInvitee(
+    config: CalendlyConfig,
+    params: {
+        eventTypeUri: string;
+        startTime: string;
+        name: string;
+        email: string;
+        timezone: string;
+        textReminderNumber?: string;
+    },
+): Promise<{ data: CalendlyInviteeResult | null; error?: string }> {
+    const invitee: Record<string, string> = {
+        name: params.name,
+        email: params.email,
+        timezone: params.timezone,
+    };
+    if (params.textReminderNumber) invitee.text_reminder_number = params.textReminderNumber;
+    const result = await calendlyFetch<{ resource: CalendlyInviteeResult }>(config, '/invitees', {
+        method: 'POST',
+        body: JSON.stringify({
+            event_type: params.eventTypeUri,
+            start_time: params.startTime,
+            invitee,
+        }),
+    });
+    if (!result.data) return { data: null, error: result.error };
+    return { data: result.data.resource };
+}
