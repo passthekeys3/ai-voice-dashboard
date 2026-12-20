@@ -252,3 +252,15 @@ export async function getBlandKBsNormalized(
         })),
     };
 }
+
+/**
+ * Bland's per-call `tools` entries for an agent's knowledge bases.
+ * Each KB is referenced as "KB-<id>" (docs: POST /v1/calls, tools).
+ */
+export function blandKnowledgeBaseTools(config: unknown): string[] {
+    const ids = (config as { bland_kb_ids?: unknown } | null)?.bland_kb_ids;
+    if (!Array.isArray(ids)) return [];
+    return ids
+        .filter((id): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(id))
+        .map(id => `KB-${id}`);
+}

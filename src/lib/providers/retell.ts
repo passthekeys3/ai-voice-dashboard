@@ -51,6 +51,7 @@ export interface RetellLLM {
     inbound_dynamic_variables_webhook_url?: string;
     general_tools?: unknown[];
     states?: unknown[];
+    knowledge_base_ids?: string[];
 }
 
 export interface RetellCall {
@@ -354,6 +355,35 @@ export async function ensureAgentWebhookConfig(
     return true;
 }
 
+/**
+ * Add (attach=true) or remove a knowledge base on the agent's Retell LLM, then
+ * publish once so live calls use it. Returns false when the agent has no
+ * Retell LLM or nothing needed to change.
+ */
+export async function setRetellAgentKnowledgeBase(
+    apiKey: string,
+    agentId: string,
+    kbId: string,
+    attach: boolean,
+): Promise<boolean> {
+    const agent = await getRetellAgent(apiKey, agentId);
+    const llmId = agent.response_engine?.llm_id || agent.llm_id;
+    if (!llmId) return false;
+    const llm = await getRetellLLM(apiKey, llmId);
+    const current = llm.knowledge_base_ids || [];
+    const next = attach
+        ? (current.includes(kbId) ? current : [...current, kbId])
+        : current.filter(id => id !== kbId);
+    if (next.length === current.length) return false;
+    await updateRetellLLM(apiKey, llmId, { knowledge_base_ids: next });
+    try {
+        await publishRetellAgent(apiKey, agentId);
+    } catch (err) {
+        console.warn('Retell publish after knowledge base change failed (non-fatal):', err instanceof Error ? err.message : 'Unknown error');
+    }
+    return true;
+}
+
 export async function getRetellAgentVersions(
     apiKey: string,
     agentId: string
@@ -452,6 +482,7 @@ export async function getRetellLLM(
 
 export interface UpdateRetellLLMParams {
     general_prompt?: string;
+    knowledge_base_ids?: string[];
     begin_message?: string | null;
     model?: string | null;
     s2s_model?: string | null;

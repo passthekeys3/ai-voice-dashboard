@@ -95,6 +95,14 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Ro
                         status: s.status,
                     })),
                 };
+            } else if (agent.provider === 'vapi' && kbId === vapiKb.VAPI_KB_PENDING) {
+                // No files yet, so no Vapi query tool exists
+                normalized = {
+                    knowledge_base_id: kbId,
+                    knowledge_base_name: `${agent.name} KB`.slice(0, 40),
+                    status: 'complete',
+                    knowledge_base_sources: [],
+                };
             } else if (agent.provider === 'vapi') {
                 const kb = await vapiKb.getVapiKBNormalized(apiKey, kbId);
                 normalized = {
@@ -162,7 +170,7 @@ export const POST = withErrorHandling(async (request: NextRequest, { params }: R
         // Verify agent
         const { data: agent } = await supabase
             .from('agents')
-            .select('id, name, agency_id, client_id, provider, config')
+            .select('id, name, agency_id, client_id, provider, external_id, config')
             .eq('id', agentId)
             .eq('agency_id', user.agency.id)
             .single();
@@ -187,13 +195,17 @@ export const POST = withErrorHandling(async (request: NextRequest, { params }: R
                 knowledge_base_name: kbName,
             });
             kbIdToStore = kb.knowledge_base_id;
+            // Connect it to the agent's LLM so calls can use it
+            if (agent.external_id) {
+                try {
+                    await retell.setRetellAgentKnowledgeBase(apiKey, agent.external_id, kbIdToStore, true);
+                } catch (err) {
+                    console.error('Failed to attach Retell KB to agent:', err instanceof Error ? err.message : 'Unknown error');
+                }
+            }
         } else if (agent.provider === 'vapi') {
-            // Vapi: create an empty KB (files added via sources endpoint)
-            const kb = await vapiKb.createVapiKnowledgeBase(apiKey, {
-                name: kbName,
-                fileIds: [],
-            });
-            kbIdToStore = kb.id;
+            // Vapi: the query tool is created and attached with the first file
+            kbIdToStore = vapiKb.VAPI_KB_PENDING;
         } else if (agent.provider === 'bland') {
             // Bland: each source is its own KB, so we just mark the agent as KB-enabled
             // The actual KB IDs are stored in bland_kb_ids array when sources are added
@@ -253,7 +265,7 @@ export const DELETE = withErrorHandling(async (request: NextRequest, { params }:
 
         const { data: agent } = await supabase
             .from('agents')
-            .select('id, config, agency_id, client_id, provider')
+            .select('id, config, agency_id, client_id, provider, external_id')
             .eq('id', agentId)
             .eq('agency_id', user.agency.id)
             .single();
@@ -279,15 +291,34 @@ export const DELETE = withErrorHandling(async (request: NextRequest, { params }:
         // Delete from provider — fail the request if the primary deletion fails
         // to avoid orphaning resources on the provider side
         if (agent.provider === 'retell') {
-            await retell.deleteRetellKnowledgeBase(apiKey, kbId);
-        } else if (agent.provider === 'vapi') {
-            // Delete the KB first (must succeed), then clean up files (best effort)
-            const kb = await vapiKb.getVapiKnowledgeBase(apiKey, kbId);
-            await vapiKb.deleteVapiKnowledgeBase(apiKey, kbId);
-            if (kb.fileIds) {
-                for (const fileId of kb.fileIds) {
-                    try { await vapiKb.deleteVapiFile(apiKey, fileId); } catch { /* best effort */ }
+            // Disconnect from the agent first so its LLM never points at a deleted KB
+            if (agent.external_id) {
+                try {
+                    await retell.setRetellAgentKnowledgeBase(apiKey, agent.external_id, kbId, false);
+                } catch (err) {
+                    console.error('Failed to detach Retell KB from agent:', err instanceof Error ? err.message : 'Unknown error');
                 }
+            }
+            await retell.deleteRetellKnowledgeBase(apiKey, kbId);
+        } else if (agent.provider === 'vapi' && kbId !== vapiKb.VAPI_KB_PENDING) {
+            // Detach the query tool, delete it (must succeed unless already gone), then files (best effort)
+            if (agent.external_id) {
+                try {
+                    await vapiKb.setVapiAssistantKnowledgeBase(apiKey, agent.external_id, kbId, false);
+                } catch (err) {
+                    console.error('Failed to detach Vapi KB from assistant:', err instanceof Error ? err.message : 'Unknown error');
+                }
+            }
+            let fileIds: string[] = [];
+            try {
+                fileIds = (await vapiKb.getVapiKnowledgeBase(apiKey, kbId)).fileIds || [];
+                await vapiKb.deleteVapiKnowledgeBase(apiKey, kbId);
+            } catch (err) {
+                // A KB made with Vapi's removed /knowledge-base API no longer exists
+                if (!vapiKb.isVapiNotFound(err)) throw err;
+            }
+            for (const fileId of fileIds) {
+                try { await vapiKb.deleteVapiFile(apiKey, fileId); } catch { /* best effort */ }
             }
         } else if (agent.provider === 'bland') {
             // Delete all Bland KBs — collect failures but still clean up config

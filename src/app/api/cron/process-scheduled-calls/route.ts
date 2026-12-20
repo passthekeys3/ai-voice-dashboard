@@ -1,3 +1,4 @@
+import { blandKnowledgeBaseTools } from '@/lib/providers/bland-kb';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import type { VoiceProvider } from '@/types';
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
         // Find all pending calls that are due
         const { data: dueCalls, error: fetchError } = await supabase
             .from('scheduled_calls')
-            .select('*, agent:agents(external_id, provider, agency_id, client_id, agencies(calling_window, subscription_status, subscription_price_id, beta_ends_at))')
+            .select('*, agent:agents(external_id, provider, agency_id, client_id, config, agencies(calling_window, subscription_status, subscription_price_id, beta_ends_at))')
             .eq('status', 'pending')
             .lte('scheduled_at', now)
             .order('scheduled_at', { ascending: true })
@@ -204,6 +205,7 @@ export async function POST(request: NextRequest) {
                     toNumber: call.to_number,
                     fromNumber,
                     dynamicVariables: toDynamicVariables(call.metadata?.variables),
+                    knowledgeBaseTools: provider === 'bland' ? blandKnowledgeBaseTools(call.agent?.config) : undefined,
                     metadata: {
                         scheduled_call_id: call.id,
                         contact_name: call.contact_name,

@@ -92,7 +92,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         // Verify agent and get config
         const { data: agent } = await supabase
             .from('agents')
-            .select('id, name, config, agency_id, client_id, provider')
+            .select('id, name, config, agency_id, client_id, provider, external_id')
             .eq('id', agentId)
             .eq('agency_id', user.agency.id)
             .single();
@@ -129,13 +129,27 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 }
 
+/**
+ * Make sure the agent's Retell LLM uses this KB. Knowledge bases created before
+ * Dec 2026 were never connected, so adding a source connects them. Failures are
+ * logged, not returned: the source itself was saved.
+ */
+async function attachRetellKb(apiKey: string, externalId: string | null | undefined, kbId: string) {
+    if (!externalId) return;
+    try {
+        await retell.setRetellAgentKnowledgeBase(apiKey, externalId, kbId, true);
+    } catch (err) {
+        console.error('Failed to attach Retell KB to agent:', err instanceof Error ? err.message : 'Unknown error');
+    }
+}
+
 // ============================================
 // FILE UPLOAD HANDLER
 // ============================================
 
 async function handleFileUpload(
     request: NextRequest,
-    agent: { id: string; name: string; config: Record<string, unknown>; agency_id: string; provider: string },
+    agent: { id: string; name: string; config: Record<string, unknown>; agency_id: string; provider: string; external_id?: string | null },
     apiKey: string,
     kbId: string,
     supabase: ReturnType<typeof createServiceClient>,
@@ -192,18 +206,44 @@ async function handleFileUpload(
         }
 
         const uploadResult = await response.json();
+        await attachRetellKb(apiKey, agent.external_id, kbId);
         return NextResponse.json({ data: uploadResult, message: 'File uploaded successfully' });
 
     } else if (agent.provider === 'vapi') {
         // Vapi: upload file → add fileId to KB
         const vapiFile = await vapiKb.createVapiFile(apiKey, file, file.name);
 
-        // Update the KB to include this new file
-        const kb = await vapiKb.getVapiKnowledgeBase(apiKey, kbId);
-        const existingFileIds = kb.fileIds || [];
-        await vapiKb.updateVapiKnowledgeBase(apiKey, kbId, {
-            fileIds: [...existingFileIds, vapiFile.id],
-        });
+        // Add the file to the agent's query tool, creating it with the first file.
+        // A KB made with Vapi's removed /knowledge-base API is replaced the same way.
+        let toolId = kbId;
+        let existing: Awaited<ReturnType<typeof vapiKb.getVapiKnowledgeBase>> | null = null;
+        if (kbId !== vapiKb.VAPI_KB_PENDING) {
+            try {
+                existing = await vapiKb.getVapiKnowledgeBase(apiKey, kbId);
+            } catch (err) {
+                if (!vapiKb.isVapiNotFound(err)) throw err;
+            }
+        }
+        if (existing) {
+            await vapiKb.updateVapiKnowledgeBase(apiKey, kbId, {
+                fileIds: [...(existing.fileIds || []), vapiFile.id],
+            });
+        } else {
+            const created = await vapiKb.createVapiKnowledgeBase(apiKey, {
+                name: `${agent.name} KB`,
+                fileIds: [vapiFile.id],
+            });
+            toolId = created.id;
+            await supabase
+                .from('agents')
+                .update({ config: { ...agent.config, knowledge_base_id: toolId } })
+                .eq('id', agentId)
+                .eq('agency_id', agent.agency_id);
+        }
+        // Attach to the assistant so calls can use it (no change if already attached)
+        if (agent.external_id) {
+            await vapiKb.setVapiAssistantKnowledgeBase(apiKey, agent.external_id, toolId, true);
+        }
 
         return NextResponse.json({
             data: { source_id: vapiFile.id, source_type: 'file', source_name: vapiFile.name },
@@ -273,7 +313,7 @@ async function appendBlandKbId(
 
 async function handleTextOrUrl(
     request: NextRequest,
-    agent: { id: string; name: string; config: Record<string, unknown>; agency_id: string; provider: string },
+    agent: { id: string; name: string; config: Record<string, unknown>; agency_id: string; provider: string; external_id?: string | null },
     apiKey: string,
     kbId: string,
     supabase: ReturnType<typeof createServiceClient>,
@@ -305,6 +345,7 @@ async function handleTextOrUrl(
             const result = await retell.addRetellKBSources(apiKey, kbId, {
                 knowledge_base_texts: [{ title: title || 'Untitled', text: content }],
             });
+            await attachRetellKb(apiKey, agent.external_id, kbId);
             return NextResponse.json({ data: result, message: 'Text source added' });
 
         } else if (agent.provider === 'bland') {
@@ -332,6 +373,7 @@ async function handleTextOrUrl(
             const result = await retell.addRetellKBSources(apiKey, kbId, {
                 knowledge_base_urls: [{ url: url!, enable_auto_refresh: enableAutoRefresh }],
             });
+            await attachRetellKb(apiKey, agent.external_id, kbId);
             return NextResponse.json({ data: result, message: 'URL source added' });
 
         } else if (agent.provider === 'bland') {

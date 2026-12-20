@@ -1,3 +1,4 @@
+import { blandKnowledgeBaseTools } from '@/lib/providers/bland-kb';
 import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createServiceClient } from '@/lib/supabase/server';
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         // Get agent details
         const { data: agent, error: agentError } = await supabase
             .from('agents')
-            .select('external_id, provider, agency_id, client_id')
+            .select('external_id, provider, agency_id, client_id, config')
             .eq('id', agentId)
             .eq('agency_id', user.agency.id)
             .single();
@@ -165,6 +166,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
                     phone_number: cleaned,
                     pathway_id: agent.external_id,
                     wait_for_greeting: true,
+                    ...(blandKnowledgeBaseTools(agent.config).length > 0 ? { tools: blandKnowledgeBaseTools(agent.config) } : {}),
                 }),
                 signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
             });

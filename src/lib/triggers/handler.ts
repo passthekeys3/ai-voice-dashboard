@@ -10,6 +10,7 @@
  * to handleTriggerCall() for agent resolution through call initiation.
  */
 
+import { blandKnowledgeBaseTools } from '@/lib/providers/bland-kb';
 import { NextResponse } from 'next/server';
 import type { VoiceProvider, CallingWindowConfig } from '@/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -88,13 +89,13 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
 
     // ---- 2. Agent resolution (3-step) ----
     let agentId = ctx.agentId;
-    let agentRecord: { id: string; external_id: string; provider: string; name: string; client_id: string | null } | null = null;
+    let agentRecord: { id: string; external_id: string; provider: string; name: string; client_id: string | null; config?: unknown } | null = null;
 
     // Step 1: Explicit agent_id provided
     if (agentId) {
         const { data: agent } = await supabase
             .from('agents')
-            .select('id, external_id, provider, name, client_id')
+            .select('id, external_id, provider, name, client_id, config')
             .eq('id', agentId)
             .eq('agency_id', agencyId)
             .single();
@@ -106,7 +107,7 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
         agentId = triggerConfig.default_agent_id;
         const { data: agent } = await supabase
             .from('agents')
-            .select('id, external_id, provider, name, client_id')
+            .select('id, external_id, provider, name, client_id, config')
             .eq('id', agentId)
             .eq('agency_id', agencyId)
             .single();
@@ -125,7 +126,7 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
         if (phoneNumberRecord?.outbound_agent_id) {
             const { data: agent } = await supabase
                 .from('agents')
-                .select('id, external_id, provider, name, client_id')
+                .select('id, external_id, provider, name, client_id, config')
                 .eq('id', phoneNumberRecord.outbound_agent_id)
                 .eq('agency_id', agencyId)
                 .single();
@@ -255,6 +256,7 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
         externalAgentId: agentRecord.external_id,
         toNumber: phoneNumber,
         fromNumber,
+        knowledgeBaseTools: agentRecord.provider === 'bland' ? blandKnowledgeBaseTools(agentRecord.config) : undefined,
         metadata: {
             ...crmFields,
             ...(extraCallMetadata || {}),

@@ -37,7 +37,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
         const { data: agent } = await supabase
             .from('agents')
-            .select('id, config, agency_id, client_id, provider')
+            .select('id, config, agency_id, client_id, provider, external_id')
             .eq('id', agentId)
             .eq('agency_id', user.agency.id)
             .single();
@@ -63,9 +63,25 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
         } else if (agent.provider === 'vapi') {
             // Vapi: remove file from KB's fileIds, then delete the file
+            if (kbId === vapiKb.VAPI_KB_PENDING) {
+                return NextResponse.json({ error: 'Source not found' }, { status: 404 });
+            }
             const kb = await vapiKb.getVapiKnowledgeBase(apiKey, kbId);
             const updatedFileIds = (kb.fileIds || []).filter(fid => fid !== sourceId);
-            await vapiKb.updateVapiKnowledgeBase(apiKey, kbId, { fileIds: updatedFileIds });
+            if (updatedFileIds.length > 0) {
+                await vapiKb.updateVapiKnowledgeBase(apiKey, kbId, { fileIds: updatedFileIds });
+            } else {
+                // Last file gone: detach and delete the query tool, back to an empty KB
+                if (agent.external_id) {
+                    await vapiKb.setVapiAssistantKnowledgeBase(apiKey, agent.external_id, kbId, false);
+                }
+                await vapiKb.deleteVapiKnowledgeBase(apiKey, kbId);
+                await supabase
+                    .from('agents')
+                    .update({ config: { ...agent.config, knowledge_base_id: vapiKb.VAPI_KB_PENDING } })
+                    .eq('id', agentId)
+                    .eq('agency_id', user.agency.id);
+            }
             try { await vapiKb.deleteVapiFile(apiKey, sourceId); } catch { /* best effort */ }
 
         } else if (agent.provider === 'bland') {

@@ -2,9 +2,13 @@
  * Vapi Knowledge Base API Client
  * https://docs.vapi.ai/knowledge-base
  *
- * Vapi KBs work through a pipeline: File upload → Knowledge Base → Query Tool → Assistant.
- * Files are uploaded separately, then referenced by ID in a knowledge base.
- * The KB is then attached to an assistant via a "query" type tool.
+ * Vapi removed its /knowledge-base endpoints (Sep 2025). A knowledge base is
+ * now a "query" tool (POST /tool) whose knowledgeBases list the uploaded file
+ * IDs, attached to an assistant through model.toolIds.
+ *
+ * We store the query tool's id as the agent's knowledge_base_id. A new KB has
+ * no files yet, so it is stored as VAPI_KB_PENDING until the first file is
+ * uploaded, when the tool is created and attached.
  */
 
 import { fetchWithRetry } from '@/lib/retry';
@@ -140,8 +144,43 @@ export async function deleteVapiFile(
 }
 
 // ============================================
-// KNOWLEDGE BASE OPERATIONS
+// KNOWLEDGE BASE OPERATIONS (query tool)
 // ============================================
+
+/** Marker for a Vapi KB that has no files yet, so no query tool exists */
+export const VAPI_KB_PENDING = '__vapi_kb_pending__';
+
+const QUERY_TOOL_NAME = 'search_knowledge_base';
+const QUERY_TOOL_DESCRIPTION =
+    "Look up facts from the business's own documents (services, prices, policies, hours, FAQs) before answering questions about them.";
+
+interface VapiQueryTool {
+    id: string;
+    type: string;
+    function?: { name?: string; description?: string };
+    knowledgeBases?: Array<{ provider: string; name: string; description?: string; fileIds?: string[] }>;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+/** Vapi knowledge base names: lowercase letters, digits and hyphens */
+export function vapiKbName(name: string): string {
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    return slug || 'knowledge-base';
+}
+
+function toKnowledgeBase(tool: VapiQueryTool): VapiKnowledgeBase {
+    const kb = tool.knowledgeBases?.[0];
+    return {
+        id: tool.id,
+        name: kb?.name,
+        provider: kb?.provider || 'google',
+        description: kb?.description,
+        fileIds: kb?.fileIds || [],
+        createdAt: tool.createdAt,
+        updatedAt: tool.updatedAt,
+    };
+}
 
 export async function createVapiKnowledgeBase(
     apiKey: string,
@@ -151,28 +190,28 @@ export async function createVapiKnowledgeBase(
         fileIds: string[];
     },
 ): Promise<VapiKnowledgeBase> {
-    return vapiFetch<VapiKnowledgeBase>(apiKey, '/knowledge-base', {
+    const tool = await vapiFetch<VapiQueryTool>(apiKey, '/tool', {
         method: 'POST',
         body: JSON.stringify({
-            name: params.name,
-            provider: 'google',
-            // Gemini 1.5 was shut down by Google; Vapi's enum still lists it but queries fail
-            model: 'gemini-3.5-flash',
-            description: params.description || `Knowledge base for ${params.name}`,
-            fileIds: params.fileIds,
+            type: 'query',
+            function: { name: QUERY_TOOL_NAME, description: QUERY_TOOL_DESCRIPTION },
+            knowledgeBases: [{
+                provider: 'google',
+                name: vapiKbName(params.name),
+                description: params.description || `Documents for ${params.name}`,
+                fileIds: params.fileIds,
+            }],
         }),
     });
+    return toKnowledgeBase(tool);
 }
 
 export async function getVapiKnowledgeBase(
     apiKey: string,
     kbId: string,
 ): Promise<VapiKnowledgeBase> {
-    return vapiFetch<VapiKnowledgeBase>(apiKey, `/knowledge-base/${encodeURIComponent(kbId)}`);
-}
-
-export async function listVapiKnowledgeBases(apiKey: string): Promise<VapiKnowledgeBase[]> {
-    return vapiFetch<VapiKnowledgeBase[]>(apiKey, '/knowledge-base');
+    const tool = await vapiFetch<VapiQueryTool>(apiKey, `/tool/${encodeURIComponent(kbId)}`);
+    return toKnowledgeBase(tool);
 }
 
 export async function updateVapiKnowledgeBase(
@@ -180,19 +219,62 @@ export async function updateVapiKnowledgeBase(
     kbId: string,
     params: { fileIds?: string[]; name?: string; description?: string },
 ): Promise<VapiKnowledgeBase> {
-    return vapiFetch<VapiKnowledgeBase>(apiKey, `/knowledge-base/${encodeURIComponent(kbId)}`, {
+    const tool = await vapiFetch<VapiQueryTool>(apiKey, `/tool/${encodeURIComponent(kbId)}`);
+    const current = tool.knowledgeBases?.[0] || { provider: 'google', name: 'knowledge-base' };
+    const updated = await vapiFetch<VapiQueryTool>(apiKey, `/tool/${encodeURIComponent(kbId)}`, {
         method: 'PATCH',
-        body: JSON.stringify(params),
+        body: JSON.stringify({
+            knowledgeBases: [{
+                ...current,
+                ...(params.name !== undefined ? { name: vapiKbName(params.name) } : {}),
+                ...(params.description !== undefined ? { description: params.description } : {}),
+                ...(params.fileIds !== undefined ? { fileIds: params.fileIds } : {}),
+            }],
+        }),
     });
+    return toKnowledgeBase(updated);
 }
 
 export async function deleteVapiKnowledgeBase(
     apiKey: string,
     kbId: string,
 ): Promise<void> {
-    await vapiFetch(apiKey, `/knowledge-base/${encodeURIComponent(kbId)}`, {
+    await vapiFetch(apiKey, `/tool/${encodeURIComponent(kbId)}`, {
         method: 'DELETE',
     });
+}
+
+/**
+ * Add (attach=true) or remove the KB's query tool from an assistant's
+ * model.toolIds. Vapi replaces the whole model object on PATCH, so the
+ * current model is sent back with only toolIds changed. Returns false when
+ * nothing needed to change.
+ */
+export async function setVapiAssistantKnowledgeBase(
+    apiKey: string,
+    assistantId: string,
+    toolId: string,
+    attach: boolean,
+): Promise<boolean> {
+    const assistant = await vapiFetch<{ model?: Record<string, unknown> & { toolIds?: string[] } }>(
+        apiKey, `/assistant/${encodeURIComponent(assistantId)}`,
+    );
+    const model = assistant.model || {};
+    const current = model.toolIds || [];
+    const next = attach
+        ? (current.includes(toolId) ? current : [...current, toolId])
+        : current.filter(id => id !== toolId);
+    if (next.length === current.length && next.every((id, i) => id === current[i])) return false;
+    await vapiFetch(apiKey, `/assistant/${encodeURIComponent(assistantId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ model: { ...model, toolIds: next } }),
+    });
+    return true;
+}
+
+/** True when the error came from Vapi answering 404 (e.g. a KB made with the removed API) */
+export function isVapiNotFound(err: unknown): boolean {
+    return err instanceof Error && /error: 404$/.test(err.message);
 }
 
 // ============================================

@@ -28,6 +28,8 @@ export interface CallInitiationParams {
      * - Bland: request_data
      */
     dynamicVariables?: Record<string, string>;
+    /** Bland only: "KB-<id>" entries for the agent's knowledge bases, sent as `tools` */
+    knowledgeBaseTools?: string[];
 }
 
 export interface CallInitiationResult {
@@ -211,6 +213,10 @@ async function initiateBlandCall(params: CallInitiationParams): Promise<CallInit
 
         if (params.dynamicVariables && Object.keys(params.dynamicVariables).length > 0) {
             body.request_data = params.dynamicVariables;
+        }
+
+        if (params.knowledgeBaseTools && params.knowledgeBaseTools.length > 0) {
+            body.tools = params.knowledgeBaseTools;
         }
 
         const response = await fetch('https://api.bland.ai/v1/calls', {
