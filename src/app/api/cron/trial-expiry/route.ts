@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
             .select('id, name, is_beta');
 
         if (expireError) {
-            console.error('[TRIAL EXPIRY] Error expiring past-due trials:', expireError.code);
+            console.error('[TRIAL EXPIRY] Error expiring past-due trials:', expireError.code, expireError.message);
             results.errors.push('Failed to expire past-due trials');
         } else if (expiredAgencies && expiredAgencies.length > 0) {
             const normalCount = expiredAgencies.filter(a => !a.is_beta).length;
