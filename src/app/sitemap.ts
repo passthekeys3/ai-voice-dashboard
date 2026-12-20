@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     const solutionEntries: MetadataRoute.Sitemap = [
         { url: `${SITE_URL}/solutions`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.8 },
+        { url: `${SITE_URL}/compare/chatdash`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.7 },
         ...SOLUTION_LINKS.map(({ slug }) => ({
             url: `${SITE_URL}/solutions/${slug}`,
             lastModified: new Date(),

@@ -28,11 +28,11 @@ Four providers are supported: Retell AI, Vapi, Bland, and ElevenLabs. Agents can
 
 All plans start with a 7-day free trial, no credit card required. Plans are priced by number of clients, and every plan includes unlimited agents. Self-Service plans use your own provider API keys (you pay the provider for minutes) or platform keys at $0.15/min. Managed plans are done-for-you and run on platform keys at $0.15/min. Extra clients are billed per client. Annual billing saves 2 months.
 
-- **Self-Service Starter — $67/month**: 3 clients ($15/extra), AI agent builder, call analytics, workflow automation, email support.
-- **Self-Service Growth — $147/month**: 10 clients ($12/extra), adds GoHighLevel/HubSpot integrations, Stripe Connect client billing, white-label and custom domains, A/B experiments.
+- **Self-Service Starter — $67/month**: 3 clients ($15/extra), AI agent builder, call analytics, workflow automation, white-label and custom domains, email support.
+- **Self-Service Growth — $147/month**: 10 clients ($12/extra), adds GoHighLevel/HubSpot integrations, Stripe Connect client billing, A/B experiments.
 - **Self-Service Agency — $297/month**: 25 clients ($10/extra), adds API access and priority support.
-- **Managed Starter — $97/month**: 3 clients ($20/extra), done-for-you agent setup, priority support.
-- **Managed Growth — $197/month**: 10 clients ($17/extra), adds done-for-you integrations, CRM integrations, Stripe Connect, white-label and custom domains.
+- **Managed Starter — $97/month**: 3 clients ($20/extra), done-for-you agent setup, white-label and custom domains, priority support.
+- **Managed Growth — $197/month**: 10 clients ($17/extra), adds done-for-you integrations, CRM integrations, Stripe Connect.
 - **Managed Agency — $397/month**: 25 clients ($15/extra), done-for-you white-label setup, API access, dedicated support.
 
 ## Common use cases

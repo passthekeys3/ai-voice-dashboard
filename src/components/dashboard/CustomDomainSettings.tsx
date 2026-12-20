@@ -267,7 +267,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
         navigator.clipboard.writeText(text).catch(() => { /* clipboard unavailable */ });
     };
 
-    // ---- Tier gate: Custom domains require Growth+ ----
+    // ---- Tier gate: Custom domains: white_label feature (all plans) ----
     if (!currentTier || !hasFeature(currentTier, 'white_label')) {
         return (
             <TierGateCard currentTier={currentTier ?? null} requiredFeature="white_label" label="White-Label & Custom Domains" />

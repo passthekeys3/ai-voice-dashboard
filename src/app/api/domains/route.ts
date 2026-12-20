@@ -21,7 +21,7 @@ export const GET = withErrorHandling(async () => {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
-        // ---- Tier gate: Custom domains require Growth+ ----
+        // ---- Tier gate: Custom domains: white_label feature (all plans) ----
         const tierError = checkFeatureAccess(user.agency.subscription_price_id, user.agency.subscription_status, 'white_label', user.agency.beta_ends_at);
         if (tierError) {
             return NextResponse.json({ error: tierError }, { status: 403 });
@@ -82,7 +82,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
-        // ---- Tier gate: Custom domains require Growth+ ----
+        // ---- Tier gate: Custom domains: white_label feature (all plans) ----
         const postTierError = checkFeatureAccess(user.agency.subscription_price_id, user.agency.subscription_status, 'white_label', user.agency.beta_ends_at);
         if (postTierError) {
             return NextResponse.json({ error: postTierError }, { status: 403 });

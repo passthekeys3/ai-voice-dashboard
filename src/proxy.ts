@@ -5,7 +5,7 @@ import { checkRateLimitAsync, getRateLimitKey, RATE_LIMITS } from '@/lib/rate-li
 // Routes that don't require authentication
 const publicRoutes = [
     '/login', '/signup', '/callback', '/forgot-password', '/reset-password', '/complete-signup',
-    '/api/webhooks', '/api/auth', '/api/cron',
+    '/api/webhooks', '/api/auth', '/api/cron', '/api/health',
     '/api/ghl/trigger-call',
     '/api/hubspot/trigger-call',
     '/api/trigger-call',
@@ -19,6 +19,7 @@ const publicRoutes = [
     '/privacy',       // Public legal pages
     '/terms',
     '/solutions',     // Public industry solution pages
+    '/compare',       // Public comparison pages
     '/icon',          // Auto-generated images (favicon, apple icon, OG, logo)
     '/apple-icon',
     '/opengraph-image',

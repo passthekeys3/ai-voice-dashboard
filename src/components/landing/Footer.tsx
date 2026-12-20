@@ -20,6 +20,7 @@ const solutionLinks = [
 
 const resourceLinks = [
     { label: 'Blog', href: '/blog' },
+    { label: 'BuildVoiceAI vs ChatDash', href: '/compare/chatdash' },
     { label: 'Documentation', href: 'https://docs.buildvoiceai.com', external: true },
     { label: 'Getting Started', href: 'https://docs.buildvoiceai.com/docs/getting-started', external: true },
     { label: 'API Reference', href: 'https://docs.buildvoiceai.com/docs/reference', external: true },

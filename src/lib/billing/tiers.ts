@@ -27,7 +27,7 @@ export type TierFeature =
 
 /** Which features are available on each tier (Agency inherits all Growth features) */
 const TIER_FEATURES: Record<PlanTier, TierFeature[]> = {
-    starter: [],
+    starter: ['white_label'],
     growth: ['crm_integrations', 'white_label', 'stripe_connect', 'experiments'],
     agency: ['crm_integrations', 'white_label', 'stripe_connect', 'experiments', 'agent_testing', 'api_access'],
 };
@@ -196,6 +196,7 @@ const TIER_CONFIGS: TierConfig[] = [
             'AI Agent Builder',
             'Call analytics',
             'Workflow automation',
+            'White-label & custom domains',
             'Email support',
         ],
     },
@@ -220,7 +221,6 @@ const TIER_CONFIGS: TierConfig[] = [
             'All Starter features',
             'CRM integrations (GHL + HubSpot)',
             'Stripe Connect client billing',
-            'White-label & custom domains',
             'A/B Experiments',
         ],
     },
@@ -270,6 +270,7 @@ const TIER_CONFIGS: TierConfig[] = [
             'AI Agent Builder',
             'Call analytics',
             'Workflow automation',
+            'White-label & custom domains',
             'Priority support',
         ],
     },
@@ -295,7 +296,6 @@ const TIER_CONFIGS: TierConfig[] = [
             'Done-for-you integrations',
             'CRM integrations (GHL + HubSpot)',
             'Stripe Connect client billing',
-            'White-label & custom domains',
             'A/B Experiments',
         ],
     },

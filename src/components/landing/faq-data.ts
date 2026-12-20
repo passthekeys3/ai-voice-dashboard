@@ -20,7 +20,7 @@ export const faqs = [
     },
     {
         question: 'How does white-labeling work?',
-        answer: 'On the Growth and Agency plans, you get a fully branded dashboard — your logo, your colors, your domain. Your clients log into their own portal and only see their data. They never see BuildVoiceAI.',
+        answer: 'On every plan, you get a fully branded dashboard — your logo, your colors, your domain. Your clients log into their own portal and only see their data. They never see BuildVoiceAI.',
     },
     {
         question: 'Which voice providers can I use?',

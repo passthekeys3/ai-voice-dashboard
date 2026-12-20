@@ -33,10 +33,10 @@ describe('billing/tiers', () => {
     // ---- hasFeature ----
 
     describe('hasFeature', () => {
-        it('starter has no features', async () => {
+        it('starter has white-label but no CRM, API or testing', async () => {
             const { hasFeature } = await import('./tiers');
             expect(hasFeature('starter', 'crm_integrations')).toBe(false);
-            expect(hasFeature('starter', 'white_label')).toBe(false);
+            expect(hasFeature('starter', 'white_label')).toBe(true);
             expect(hasFeature('starter', 'api_access')).toBe(false);
             expect(hasFeature('starter', 'agent_testing')).toBe(false);
         });
