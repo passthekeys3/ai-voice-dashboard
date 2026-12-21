@@ -124,6 +124,8 @@ export function parseRetellWebhook(rawBody: string, headers: Headers): WebhookAd
                 provider: 'retell',
                 eventType: 'ignored',
                 dedupKey,
+                // Sent many times per call with the transcript so far; every one must be processed
+                skipDedup: true,
                 customHandler: async (supabase, agent) => {
                     return handleTranscriptUpdated(supabase, payload, agent);
                 },
@@ -246,20 +248,35 @@ async function handleTranscriptUpdated(
         return NextResponse.json({ received: true });
     }
 
-    await supabase
+    // The last update can arrive after call_ended, so a finished call is never written to.
+    const { data: updated, error: updateError } = await supabase
         .from('calls')
-        .upsert({
-            agent_id: agent.id,
-            client_id: agent.client_id,
-            external_id: payload.call.call_id,
-            provider: 'retell',
-            status: 'in_progress',
-            direction: payload.call.direction || 'outbound',
-            transcript,
-            from_number: payload.call.from_number,
-            to_number: payload.call.to_number,
-            started_at: new Date(payload.call.start_timestamp).toISOString(),
-        }, { onConflict: 'external_id' });
+        .update({ transcript, status: 'in_progress' })
+        .eq('external_id', payload.call.call_id)
+        .in('status', ['queued', 'in_progress'])
+        .select('id');
+
+    if (updateError) console.error('Error updating transcript:', updateError.code);
+
+    if (!updated?.length) {
+        // Insert only if the call has no row yet; an existing (finished) row is left alone
+        const { error } = await supabase
+            .from('calls')
+            .upsert({
+                agent_id: agent.id,
+                client_id: agent.client_id,
+                external_id: payload.call.call_id,
+                provider: 'retell',
+                status: 'in_progress',
+                direction: payload.call.direction || 'outbound',
+                transcript,
+                from_number: payload.call.from_number,
+                to_number: payload.call.to_number,
+                started_at: new Date(payload.call.start_timestamp).toISOString(),
+            }, { onConflict: 'external_id', ignoreDuplicates: true });
+
+        if (error) console.error('Error inserting transcript:', error.code);
+    }
 
     waitUntil(
         broadcastTranscriptUpdate({

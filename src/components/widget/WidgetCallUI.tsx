@@ -2,12 +2,16 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { RetellWebClient as BaseRetellWebClient } from 'retell-client-js-sdk';
+import { subscribeToCallTranscript } from '@/lib/realtime/subscribe-transcript';
 
 // Extend the SDK type with methods that exist at runtime but aren't in the type definitions
 interface RetellWebClient extends BaseRetellWebClient {
     muteMicrophone?: () => void;
     unmuteMicrophone?: () => void;
 }
+
+// The last transcript line can arrive after the call has ended
+const TRANSCRIPT_GRACE_MS = 10_000;
 
 interface WidgetConfig {
     color: string;
@@ -44,6 +48,32 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
     const [duration, setDuration] = useState(0);
     const durationRef = useRef<NodeJS.Timeout | null>(null);
     const transcriptEndRef = useRef<HTMLDivElement>(null);
+    const stopTranscriptRef = useRef<(() => void) | null>(null);
+    const transcriptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const isMountedRef = useRef(true);
+
+    const stopTranscript = useCallback(() => {
+        if (transcriptTimerRef.current) {
+            clearTimeout(transcriptTimerRef.current);
+            transcriptTimerRef.current = null;
+        }
+        stopTranscriptRef.current?.();
+        stopTranscriptRef.current = null;
+    }, []);
+
+    const stopTranscriptSoon = useCallback(() => {
+        if (!stopTranscriptRef.current || transcriptTimerRef.current) return;
+        transcriptTimerRef.current = setTimeout(stopTranscript, TRANSCRIPT_GRACE_MS);
+    }, [stopTranscript]);
+
+    // Stop listening for the transcript on unmount
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+            stopTranscript();
+        };
+    }, [stopTranscript]);
 
     // Validate color is a safe hex value to prevent CSS injection
     const rawColor = widgetConfig.color || '#0f172a';
@@ -132,6 +162,8 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
     };
 
     const startCall = async () => {
+        // Drop the previous call's subscription so a late line can't show up in this one
+        stopTranscript();
         setCallState('connecting');
         setError(null);
         setTranscript([]);
@@ -167,21 +199,22 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
             });
 
             client.on('call_ended', () => {
+                stopTranscriptSoon();
                 setCallState('ended');
                 postToParent('call-ended');
             });
 
             client.on('error', (err: Error) => {
+                stopTranscriptSoon();
                 setError(err.message);
                 setCallState('ended');
                 postToParent('call-ended');
             });
 
-            client.on('update', (update: { transcript?: { role: string; content: string }[] }) => {
-                if (update.transcript) {
-                    setTranscript(update.transcript);
-                }
-            });
+            // The SDK sends no transcript; it comes from our server over Supabase Realtime
+            if (call_id && isMountedRef.current) {
+                stopTranscriptRef.current = subscribeToCallTranscript(call_id, setTranscript);
+            }
 
             // Start the call
             await client.startCall({
@@ -192,6 +225,7 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
             });
 
         } catch (err) {
+            stopTranscript();
             setError(err instanceof Error ? err.message : 'Failed to start call');
             setCallState('idle');
         }
@@ -202,6 +236,7 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
         if (client) {
             client.stopCall();
         }
+        stopTranscriptSoon();
         setCallState('ended');
         postToParent('call-ended');
     };
@@ -219,6 +254,7 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
     };
 
     const resetCall = () => {
+        stopTranscript();
         setCallState('idle');
         setTranscript([]);
         setError(null);

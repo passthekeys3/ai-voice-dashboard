@@ -24,6 +24,17 @@ describe('parseRetellWebhook', () => {
         expect(parseRetellWebhook(body, new Headers()).earlyReturn?.status).toBe(200);
     });
 
+    it('skips dedup for transcript_updated only', () => {
+        const call = { call_id: 'c1', agent_id: 'a1', call_status: 'ongoing', start_timestamp: 1000 };
+        const parse = (event: string) =>
+            parseRetellWebhook(JSON.stringify({ event, call }), new Headers()).event;
+
+        expect(parse('transcript_updated').skipDedup).toBe(true);
+        for (const event of ['call_started', 'call_ended', 'call_analyzed', 'transfer_started']) {
+            expect(parse(event).skipDedup).toBeFalsy();
+        }
+    });
+
     it('still parses a normal call_ended event', () => {
         const out = parseRetellWebhook(JSON.stringify({
             event: 'call_ended',

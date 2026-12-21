@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Phone, PhoneOff, Mic, MicOff, Loader2, PhoneOutgoing, CheckCircle2 } from 'lucide-react';
 import type { RetellWebClient as BaseRetellWebClient } from 'retell-client-js-sdk';
 import type { VoiceProvider } from '@/types';
+import { subscribeToCallTranscript } from '@/lib/realtime/subscribe-transcript';
 
 // Extend the SDK type with methods that exist at runtime but aren't in the type definitions
 interface RetellWebClient extends BaseRetellWebClient {
@@ -23,6 +24,9 @@ interface VapiInstance {
     on: (event: string, callback: (...args: unknown[]) => void) => void;
     removeAllListeners: () => void;
 }
+
+// The last transcript line can arrive after the call has ended
+const TRANSCRIPT_GRACE_MS = 10_000;
 
 interface TestCallProps {
     agentId: string;
@@ -41,6 +45,9 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
     const [error, setError] = useState<string | null>(null);
     const connectionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isCallInFlightRef = useRef(false);
+    const stopTranscriptRef = useRef<(() => void) | null>(null);
+    const transcriptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const isMountedRef = useRef(true);
 
     // Bland outbound call state
     const [phoneNumber, setPhoneNumber] = useState('');
@@ -49,6 +56,20 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
 
     const isBland = provider === 'bland';
     const supportsBrowserCall = provider === 'retell' || provider === 'vapi';
+
+    const stopTranscript = useCallback(() => {
+        if (transcriptTimerRef.current) {
+            clearTimeout(transcriptTimerRef.current);
+            transcriptTimerRef.current = null;
+        }
+        stopTranscriptRef.current?.();
+        stopTranscriptRef.current = null;
+    }, []);
+
+    const stopTranscriptSoon = useCallback(() => {
+        if (!stopTranscriptRef.current || transcriptTimerRef.current) return;
+        transcriptTimerRef.current = setTimeout(stopTranscript, TRANSCRIPT_GRACE_MS);
+    }, [stopTranscript]);
 
     // Load the appropriate SDK on mount
     useEffect(() => {
@@ -92,6 +113,15 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         };
     }, [provider]);
 
+    // Stop listening for the transcript on unmount
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+            stopTranscript();
+        };
+    }, [stopTranscript]);
+
     const startRetellCall = useCallback(async () => {
         const response = await fetch(`/api/agents/${agentId}/webcall`, { method: 'POST' });
         const result = await response.json();
@@ -121,6 +151,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
             setError('Connection timed out. Check your microphone permissions and try again.');
             setIsConnecting(false);
             try { retellClientRef.current.stopCall(); } catch { /* ignore */ }
+            stopTranscript();
             connectionTimeoutRef.current = null;
         }, 15000);
 
@@ -135,6 +166,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         });
 
         client.on('call_ended', () => {
+            stopTranscriptSoon();
             setIsCallActive(false);
             setIsConnecting(false);
             isCallInFlightRef.current = false;
@@ -142,17 +174,17 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
 
         client.on('error', (err: Error) => {
             console.error('[TestCall] SDK error:', err);
+            stopTranscriptSoon();
             setError(err.message || 'Call failed');
             setIsCallActive(false);
             setIsConnecting(false);
             isCallInFlightRef.current = false;
         });
 
-        client.on('update', (update: { transcript?: { role: string; content: string }[] }) => {
-            if (update.transcript) {
-                setTranscript(update.transcript);
-            }
-        });
+        // The SDK sends no transcript; it comes from our server over Supabase Realtime
+        if (_callId && isMountedRef.current) {
+            stopTranscriptRef.current = subscribeToCallTranscript(_callId, setTranscript);
+        }
 
         // SDK 3.x joins v3 web calls with the call id, transport and ICE servers too
         await client.startCall({
@@ -161,7 +193,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
             ...(result.data?.transport ? { transport: result.data.transport } : {}),
             ...(Array.isArray(result.data?.ice_servers) ? { iceServers: result.data.ice_servers } : {}),
         });
-    }, [agentId]);
+    }, [agentId, stopTranscript, stopTranscriptSoon]);
 
     const startVapiCall = useCallback(async () => {
         // Get the public key and assistant ID from our API
@@ -265,6 +297,8 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         if (isCallInFlightRef.current) return;
         isCallInFlightRef.current = true;
 
+        // Drop the previous call's subscription so a late line can't show up in this one
+        stopTranscript();
         setIsConnecting(true);
         setError(null);
         setTranscript([]);
@@ -295,6 +329,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
             }
         } catch (err) {
             console.error('[TestCall] Error:', err);
+            stopTranscript();
             setError(err instanceof Error ? err.message : 'Failed to start call');
             setIsConnecting(false);
             isCallInFlightRef.current = false;
@@ -309,6 +344,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         }
         if (provider === 'retell') {
             retellClientRef.current?.stopCall();
+            stopTranscriptSoon();
         } else if (provider === 'vapi') {
             vapiClientRef.current?.stop();
             vapiClientRef.current?.removeAllListeners();

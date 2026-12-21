@@ -1,9 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { sign } from 'retell-sdk';
 
-const upsert = vi.fn(async () => ({ error: null }));
+const upsert = vi.fn(async (_row: Record<string, unknown>, _options?: { ignoreDuplicates?: boolean }) => ({ error: null }));
 const selectMetadata = vi.fn(async () => ({ data: null as { metadata: Record<string, unknown> } | null }));
-const insertEvent = vi.fn(async () => ({ error: null }));
+const insertEvent = vi.fn(async (_row: { event_id: string }): Promise<{ error: { code: string } | null }> => ({ error: null }));
+
+// A tiny in-memory `calls` table for the transcript tests
+const rows = new Map<string, Record<string, unknown>>();
+const update = (values: Record<string, unknown>) => {
+    let externalId = '';
+    const query = {
+        eq: (_column: string, value: string) => { externalId = value; return query; },
+        in: (_column: string, statuses: string[]) => ({
+            select: async () => {
+                const row = rows.get(externalId);
+                if (!row || !statuses.includes(row.status as string)) return { data: [], error: null };
+                Object.assign(row, values);
+                return { data: [{ id: externalId }], error: null };
+            },
+        }),
+    };
+    return query;
+};
 
 vi.mock('@/lib/supabase/server', () => ({
     createServiceClient: () => ({
@@ -23,7 +41,7 @@ vi.mock('@/lib/supabase/server', () => ({
                 };
             }
             if (table === 'webhook_events') return { insert: insertEvent };
-            return { upsert, select: () => ({ eq: () => ({ maybeSingle: selectMetadata }) }) };
+            return { upsert, update, select: () => ({ eq: () => ({ maybeSingle: selectMetadata }) }) };
         },
     }),
 }));
@@ -32,7 +50,10 @@ vi.mock('@/lib/providers/resolve-keys', () => ({
     getProviderKey: () => 'key_test',
 }));
 vi.mock('@/lib/webhooks/post-process', () => ({ runPostProcessingPipeline: vi.fn() }));
-vi.mock('@/lib/realtime/broadcast', () => ({ broadcastTranscriptUpdate: vi.fn(async () => {}) }));
+const { broadcast } = vi.hoisted(() => ({
+    broadcast: vi.fn(async (_update: { callId: string; transcript: string }) => {}),
+}));
+vi.mock('@/lib/realtime/broadcast', () => ({ broadcastTranscriptUpdate: broadcast }));
 vi.mock('@vercel/functions', () => ({ waitUntil: vi.fn() }));
 
 const { handleWebhookEvent } = await import('./handler');
@@ -118,5 +139,61 @@ describe('call_ended metadata merge', () => {
         expect(record.metadata).toEqual({
             extracted: { caller_email: 'a@b.com' }, transfers: [{ status: 'ended' }], old_key: 1, new_key: 2,
         });
+    });
+});
+
+describe('Retell transcript_updated', () => {
+    beforeEach(() => {
+        rows.clear();
+        broadcast.mockClear();
+        upsert.mockReset();
+        upsert.mockImplementation(async (row, options) => {
+            const id = row.external_id as string;
+            if (!(rows.has(id) && options?.ignoreDuplicates)) rows.set(id, { ...rows.get(id), ...row });
+            return { error: null };
+        });
+        // Behave like the unique index on webhook_events.event_id
+        const seen = new Set<string>();
+        insertEvent.mockReset();
+        insertEvent.mockImplementation(async ({ event_id }) => {
+            if (seen.has(event_id)) return { error: { code: '23505' } };
+            seen.add(event_id);
+            return { error: null };
+        });
+    });
+
+    async function deliver(transcript: string) {
+        const payload = JSON.stringify({
+            event: 'transcript_updated',
+            call: { ...JSON.parse(body).call, call_status: 'ongoing', transcript },
+        });
+        const signature = await sign(payload, 'key_test');
+        return handleWebhookEvent(parseRetellWebhook(payload, headers(signature)));
+    }
+
+    it('inserts a row when the call has none yet', async () => {
+        await deliver('Agent: Hello');
+
+        expect(rows.get('call_1')).toMatchObject({
+            agent_id: 'agent-1', status: 'in_progress', transcript: 'Agent: Hello',
+        });
+        expect(broadcast).toHaveBeenCalledWith({ callId: 'call_1', transcript: 'Agent: Hello' });
+    });
+
+    it('processes every update of the same call', async () => {
+        await deliver('Agent: Hello');
+        await deliver('Agent: Hello\nUser: Hi');
+
+        expect(rows.get('call_1')?.transcript).toBe('Agent: Hello\nUser: Hi');
+        expect(broadcast).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['completed', 'failed'])('leaves a %s call unchanged but still broadcasts', async (status) => {
+        rows.set('call_1', { external_id: 'call_1', status, transcript: 'Agent: Final' });
+
+        await deliver('Agent: Final\nUser: Bye');
+
+        expect(rows.get('call_1')).toEqual({ external_id: 'call_1', status, transcript: 'Agent: Final' });
+        expect(broadcast).toHaveBeenCalledWith({ callId: 'call_1', transcript: 'Agent: Final\nUser: Bye' });
     });
 });
