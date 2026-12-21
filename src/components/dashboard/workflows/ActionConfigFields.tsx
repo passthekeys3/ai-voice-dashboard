@@ -50,7 +50,7 @@ interface FieldDefinition {
 
 // ── Shared help text (reused across multiple action types) ─
 
-const TEMPLATE_VARS = '{{from_number}}, {{to_number}}, {{agent_name}}, {{summary}}, {{sentiment}}, {{duration_minutes}}, {{recording_url}}';
+const TEMPLATE_VARS = '{{from_number}}, {{to_number}}, {{agent_name}}, {{summary}}, {{sentiment}}, {{duration_minutes}}, {{recording_url}}, {{extracted.<field>}}';
 const TEMPLATE_VARS_HELP = `Variables: ${TEMPLATE_VARS}`;
 const TRANSCRIPT_LIMIT_HELP = 'Max characters of transcript to include (0 = none)';
 
@@ -234,7 +234,8 @@ const ACTION_FIELD_DEFINITIONS: Record<string, FieldDefinition[]> = {
         { key: 'message', label: 'Message *', type: 'textarea', placeholder: "Hi! Thanks for your call with {{agent_name}}. Here's a summary: {{summary}}", rows: 3, help: TEMPLATE_VARS_HELP },
     ],
     send_email: [
-        { key: 'to', label: 'Recipient Email *', type: 'input', placeholder: 'customer@example.com' },
+        { key: 'to', label: 'Recipient Email *', type: 'input', placeholder: 'customer@example.com or {{extracted.caller_email}}', help: 'Use {{extracted.<field>}} for a field extracted from the call (needs the "After call analysis" trigger). Skipped if empty.' },
+        { key: 'reply_to', label: 'Reply-To Email', type: 'input', placeholder: 'sales@youragency.com', help: 'Optional. Replies from the recipient go here.' },
         { key: 'subject', label: 'Subject *', type: 'input', placeholder: 'Call Summary from {{agent_name}}' },
         { key: 'body', label: 'Email Body (HTML supported)', type: 'textarea', placeholder: '<p>Hi,</p><p>Here is a summary of your call: {{summary}}</p>', rows: 5, help: TEMPLATE_VARS_HELP },
     ],

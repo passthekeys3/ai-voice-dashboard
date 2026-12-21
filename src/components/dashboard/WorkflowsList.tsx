@@ -118,6 +118,7 @@ const triggerLabels: Record<string, string> = {
     call_started: 'Call Started',
     inbound_call_started: 'Inbound Started',
     inbound_call_ended: 'Inbound Ended',
+    call_analyzed: 'After call analysis',
 };
 
 export function WorkflowsList({ workflows }: WorkflowsListProps) {

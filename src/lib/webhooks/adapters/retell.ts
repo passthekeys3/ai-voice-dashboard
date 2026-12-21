@@ -11,6 +11,8 @@ import Retell from 'retell-sdk';
 import { createServiceClient } from '@/lib/supabase/server';
 import { broadcastTranscriptUpdate } from '@/lib/realtime/broadcast';
 import { waitUntil } from '@vercel/functions';
+import { sanitizeExtractedData } from '@/lib/workflows/extracted';
+import { processCallAnalyzed } from '../post-process';
 import { MAX_TRANSCRIPT_LENGTH } from '@/lib/constants/config';
 import {
     computeSentiment,
@@ -45,6 +47,7 @@ interface RetellWebhookPayload {
         call_analysis?: {
             call_summary?: string;
             user_sentiment?: string;
+            custom_analysis_data?: Record<string, unknown>;
         };
         call_cost?: {
             combined_cost?: number;
@@ -138,8 +141,8 @@ export function parseRetellWebhook(rawBody: string, headers: Headers): WebhookAd
                 provider: 'retell',
                 eventType: 'ignored',
                 dedupKey,
-                customHandler: async (supabase) => {
-                    return handleCallAnalyzed(supabase, payload);
+                customHandler: async (supabase, agent) => {
+                    return handleCallAnalyzed(supabase, payload, agent);
                 },
             },
             verifySignature,
@@ -270,12 +273,26 @@ async function handleTranscriptUpdated(
 async function handleCallAnalyzed(
     supabase: ReturnType<typeof createServiceClient>,
     payload: RetellWebhookPayload,
+    agent: AgentRecord,
 ): Promise<NextResponse> {
     const updateFields: Record<string, unknown> = {};
     if (payload.call.call_analysis?.call_summary) updateFields.summary = payload.call.call_analysis.call_summary;
     if (payload.call.call_analysis?.user_sentiment) updateFields.sentiment = payload.call.call_analysis.user_sentiment;
     if (payload.call.transcript) updateFields.transcript = payload.call.transcript.slice(0, MAX_TRANSCRIPT_LENGTH);
     if (payload.call.recording_url) updateFields.audio_url = payload.call.recording_url;
+
+    // Store fields Retell's post-call extraction pulled from the call under metadata.extracted,
+    // merged into existing metadata so other keys (e.g. transfers) are kept.
+    const extracted = sanitizeExtractedData(payload.call.call_analysis?.custom_analysis_data);
+    if (Object.keys(extracted).length > 0) {
+        const { data: existing } = await supabase
+            .from('calls')
+            .select('metadata')
+            .eq('external_id', payload.call.call_id)
+            .maybeSingle();
+        const currentMetadata = (existing?.metadata as Record<string, unknown> | null) || {};
+        updateFields.metadata = { ...currentMetadata, extracted };
+    }
 
     if (Object.keys(updateFields).length > 0) {
         const { error } = await supabase
@@ -285,6 +302,10 @@ async function handleCallAnalyzed(
 
         if (error) console.error('Error updating call_analyzed:', error.code);
     }
+
+    // Run "After call analysis" workflows without delaying the webhook response.
+    // Duplicate deliveries are already dropped by the handler's dedupKey (retell:<call_id>:call_analyzed).
+    waitUntil(processCallAnalyzed(supabase, agent, payload.call.call_id));
 
     return NextResponse.json({ received: true });
 }

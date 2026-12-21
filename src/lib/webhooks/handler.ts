@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/server';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { runPostProcessingPipeline, type ProcessedCall } from '@/lib/webhooks/post-process';
@@ -109,6 +110,12 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
             lead_timezone: event.leadTimezone,
         };
 
+        // Merge into stored metadata so keys written by other events (extracted, transfers)
+        // survive a replayed or late call_ended/call_started.
+        if (event.metadata) {
+            callRecord.metadata = await mergeCallMetadata(supabase, event.externalCallId, event.metadata);
+        }
+
         // Remove undefined values to avoid overwriting existing data with null
         const cleanRecord = Object.fromEntries(
             Object.entries(callRecord).filter(([, v]) => v !== undefined)
@@ -165,4 +172,29 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
         console.error('[webhook] Unhandled error in webhook handler:', error);
         return NextResponse.json({ received: true });
     }
+}
+
+/** Keys owned by other webhook events; the stored value always wins over an incoming one. */
+const PRESERVED_METADATA_KEYS = ['extracted', 'transfers', 'last_transfer_status'] as const;
+
+/**
+ * Merge incoming call metadata over what is already stored, never letting the
+ * incoming payload clobber the keys in PRESERVED_METADATA_KEYS.
+ */
+export async function mergeCallMetadata(
+    supabase: SupabaseClient,
+    externalId: string,
+    incoming: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+    const { data } = await supabase
+        .from('calls')
+        .select('metadata')
+        .eq('external_id', externalId)
+        .maybeSingle();
+    const existing = (data?.metadata as Record<string, unknown> | null) || {};
+    const merged = { ...existing, ...incoming };
+    for (const key of PRESERVED_METADATA_KEYS) {
+        if (key in existing) merged[key] = existing[key];
+    }
+    return merged;
 }

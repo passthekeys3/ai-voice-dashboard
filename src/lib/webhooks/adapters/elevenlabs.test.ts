@@ -35,7 +35,7 @@ vi.mock('@/lib/supabase/server', () => ({
                 };
             }
             if (table === 'webhook_events') return { insert: insertEvent };
-            return { upsert };
+            return { upsert, select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) };
         },
     }),
 }));

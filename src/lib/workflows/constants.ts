@@ -30,7 +30,7 @@ export const ALLOWED_ACTION_TYPES = new Set([
 
 export const ALLOWED_TRIGGERS = new Set([
     'call_ended', 'call_started',
-    'inbound_call_started', 'inbound_call_ended',
+    'inbound_call_started', 'inbound_call_ended', 'call_analyzed',
 ]);
 
 /** Convert the Set to an array for use in validation error messages. */

@@ -74,6 +74,7 @@ If the user's request is unclear or you need more information, set "workflow" to
 - "call_started" — Fires when any call starts
 - "inbound_call_started" — Fires when an inbound call starts
 - "inbound_call_ended" — Fires when an inbound call ends
+- "call_analyzed" — Fires after the provider's post-call analysis arrives (use when you need extracted fields like {{extracted.caller_email}}; Retell only)
 
 ## Condition Fields
 Use these to filter which calls trigger the workflow:

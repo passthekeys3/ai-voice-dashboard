@@ -371,3 +371,37 @@ describe('isRetryableError', () => {
         expect(isRetryableError('Network Error')).toBe(true);
     });
 });
+
+describe('extracted fields', () => {
+    const data = makeCallData({
+        extracted: { caller_email: 'a@b.com', wants_presentation: true, score: 7, note: '{{summary}}' },
+    });
+
+    it('resolves {{extracted.key}} in templates', () => {
+        expect(resolveTemplate('To {{extracted.caller_email}} ({{extracted.score}})', data)).toBe('To a@b.com (7)');
+        expect(resolveTemplate('{{extracted.wants_presentation}}', data)).toBe('true');
+    });
+
+    it('resolves unknown extracted keys to empty string, even with no extracted data', () => {
+        expect(resolveTemplate('[{{extracted.nope}}]', data)).toBe('[]');
+        expect(resolveTemplate('[{{extracted.nope}}]', makeCallData())).toBe('[]');
+    });
+
+    it('does not re-expand placeholders inside extracted values', () => {
+        expect(resolveTemplate('{{extracted.note}}', data)).toBe('{{summary}}');
+    });
+
+    it('supports dotted-path conditions into extracted', () => {
+        expect(evaluateConditions([{ field: 'extracted.wants_presentation', operator: '==', value: true }], data)).toBe(true);
+        expect(evaluateConditions([{ field: 'extracted.wants_presentation', operator: '==', value: 'true' }], data)).toBe(true);
+        expect(evaluateConditions([{ field: 'extracted.wants_presentation', operator: '==', value: false }], data)).toBe(false);
+        expect(evaluateConditions([{ field: 'extracted.score', operator: '>=', value: 5 }], data)).toBe(true);
+        expect(evaluateConditions([{ field: 'extracted.caller_email', operator: 'contains', value: '@b.com' }], data)).toBe(true);
+    });
+
+    it('treats missing extracted fields as not matching ==', () => {
+        expect(evaluateConditions([{ field: 'extracted.missing', operator: '==', value: true }], data)).toBe(false);
+        expect(evaluateConditions([{ field: 'extracted.x', operator: '==', value: true }], makeCallData())).toBe(false);
+        expect(evaluateConditions([{ field: 'extracted.missing', operator: '!=', value: true }], data)).toBe(true);
+    });
+});

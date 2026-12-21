@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { sign } from 'retell-sdk';
 
 const upsert = vi.fn(async () => ({ error: null }));
+const selectMetadata = vi.fn(async () => ({ data: null as { metadata: Record<string, unknown> } | null }));
 const insertEvent = vi.fn(async () => ({ error: null }));
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -22,7 +23,7 @@ vi.mock('@/lib/supabase/server', () => ({
                 };
             }
             if (table === 'webhook_events') return { insert: insertEvent };
-            return { upsert };
+            return { upsert, select: () => ({ eq: () => ({ maybeSingle: selectMetadata }) }) };
         },
     }),
 }));
@@ -93,5 +94,29 @@ describe('Retell webhook signature verification', () => {
 
         expect(res.status).toBe(401);
         expect(upsert).not.toHaveBeenCalled();
+    });
+});
+
+describe('call_ended metadata merge', () => {
+    beforeEach(() => {
+        upsert.mockClear();
+        selectMetadata.mockReset();
+    });
+
+    it('keeps extracted and transfers already stored on the call', async () => {
+        selectMetadata.mockResolvedValue({ data: { metadata: {
+            extracted: { caller_email: 'a@b.com' }, transfers: [{ status: 'ended' }], old_key: 1,
+        } } });
+        const withMeta = JSON.stringify({
+            event: 'call_ended',
+            call: { ...JSON.parse(body).call, metadata: { extracted: 'spoofed', new_key: 2 } },
+        });
+        const signature = await sign(withMeta, 'key_test');
+        await handleWebhookEvent(parseRetellWebhook(withMeta, headers(signature)));
+
+        const record = (upsert.mock.calls[0] as unknown as [Record<string, unknown>])[0];
+        expect(record.metadata).toEqual({
+            extracted: { caller_email: 'a@b.com' }, transfers: [{ status: 'ended' }], old_key: 1, new_key: 2,
+        });
     });
 });

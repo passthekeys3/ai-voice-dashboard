@@ -4,7 +4,8 @@
 
 import type { WorkflowAction } from '@/types';
 import type { CallData, ActionHandlerResult } from './types';
-import { resolveTemplate, escapeHtml, EXTERNAL_API_TIMEOUT } from '../executor';
+import { resolveTemplate, renderTemplate, escapeHtml, EXTERNAL_API_TIMEOUT } from '../executor';
+import { extractedToString } from '../extracted';
 
 export async function handleSendSms(
     action: WorkflowAction,
@@ -87,30 +88,40 @@ export async function handleSendEmail(
     // to prevent HTML/script injection from call data (e.g., transcript, summary)
     const emailBodyTemplate = rawConfig.body || '';
     const emailVars: Record<string, string> = {
-        '{{call_id}}': escapeHtml(callData.call_id || ''),
-        '{{agent_name}}': escapeHtml(callData.agent_name || ''),
-        '{{status}}': escapeHtml(callData.status || ''),
-        '{{direction}}': escapeHtml(callData.direction || ''),
-        '{{duration}}': escapeHtml(String(callData.duration_seconds || 0)),
-        '{{duration_minutes}}': escapeHtml(String(Math.round((callData.duration_seconds || 0) / 60))),
-        '{{from_number}}': escapeHtml(callData.from_number || ''),
-        '{{to_number}}': escapeHtml(callData.to_number || ''),
-        '{{summary}}': escapeHtml(callData.summary || ''),
-        '{{sentiment}}': escapeHtml(callData.sentiment || ''),
-        '{{recording_url}}': escapeHtml(callData.recording_url || ''),
+        call_id: escapeHtml(callData.call_id || ''),
+        agent_name: escapeHtml(callData.agent_name || ''),
+        status: escapeHtml(callData.status || ''),
+        direction: escapeHtml(callData.direction || ''),
+        duration: escapeHtml(String(callData.duration_seconds || 0)),
+        duration_minutes: escapeHtml(String(Math.round((callData.duration_seconds || 0) / 60))),
+        from_number: escapeHtml(callData.from_number || ''),
+        to_number: escapeHtml(callData.to_number || ''),
+        summary: escapeHtml(callData.summary || ''),
+        sentiment: escapeHtml(callData.sentiment || ''),
+        recording_url: escapeHtml(callData.recording_url || ''),
     };
-    let body = emailBodyTemplate;
-    for (const [key, value] of Object.entries(emailVars)) {
-        body = body.replaceAll(key, value);
-    }
+    const body = renderTemplate(emailBodyTemplate, (name) => {
+        if (name.startsWith('extracted.')) return escapeHtml(extractedToString(callData.extracted, name.slice('extracted.'.length)));
+        return Object.prototype.hasOwnProperty.call(emailVars, name) ? emailVars[name] : undefined;
+    });
 
-    if (!to || !subject) {
+    if (!to) {
+        return { success: false, error: 'No recipient email extracted from call' };
+    }
+    if (!subject) {
         return { success: false, error: 'Email recipient or subject not configured' };
     }
 
     // Validate email format (stricter: single @, valid domain chars, 2+ char TLD)
-    if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to)) {
+    const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!EMAIL_RE.test(to)) {
         return { success: false, error: 'Invalid email address format' };
+    }
+
+    // Optional reply-to, validated like `to`
+    const replyTo = resolveTemplate(rawConfig.reply_to || '', callData).replace(/[\r\n]/g, '').trim();
+    if (replyTo && !EMAIL_RE.test(replyTo)) {
+        return { success: false, error: 'Invalid reply-to email address format' };
     }
 
     const resendApiKey = process.env.RESEND_API_KEY;
@@ -129,6 +140,7 @@ export async function handleSendEmail(
         body: JSON.stringify({
             from: fromEmail,
             to: [to],
+            ...(replyTo ? { reply_to: replyTo } : {}),
             subject,
             html: body || `<p>${subject}</p>`,
         }),

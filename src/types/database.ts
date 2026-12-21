@@ -415,7 +415,7 @@ export interface ApiTriggerLog {
 }
 
 // Workflow Types
-export type WorkflowTrigger = 'call_ended' | 'call_started' | 'inbound_call_started' | 'inbound_call_ended';
+export type WorkflowTrigger = 'call_ended' | 'call_started' | 'inbound_call_started' | 'inbound_call_ended' | 'call_analyzed';
 export type WorkflowActionType =
     | 'webhook'
     | 'ghl_log_call' | 'ghl_create_contact' | 'ghl_add_tags' | 'ghl_update_pipeline' | 'ghl_lead_score'

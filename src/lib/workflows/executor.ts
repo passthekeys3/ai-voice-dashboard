@@ -5,6 +5,7 @@
  */
 
 import { logWarning } from '@/lib/error-logger';
+import { extractedToString } from './extracted';
 import type { Workflow, WorkflowAction, WorkflowCondition, ActionResult } from '@/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -73,32 +74,47 @@ interface CallData {
 // Re-export escapeHtml from email templates (single source of truth)
 export { escapeHtml } from '@/lib/email/templates';
 
+const EXTRACTED_TEMPLATE_KEY = /^extracted\.([a-zA-Z0-9_]{1,64})$/;
+
 /**
- * Resolve template variables in a string (e.g., {{from_number}}, {{summary}})
+ * Single-pass {{var}} substitution. `lookup` returns the replacement for a
+ * variable name (without braces) or undefined to leave the placeholder as-is.
+ * Single pass means substituted values are never re-scanned for placeholders.
+ */
+export function renderTemplate(template: string, lookup: (name: string) => string | undefined): string {
+    return template.replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (match, name: string) => {
+        const value = lookup(name);
+        return value === undefined ? match : value;
+    });
+}
+
+/**
+ * Resolve template variables in a string (e.g., {{from_number}}, {{summary}},
+ * {{extracted.caller_email}}). Unknown {{extracted.*}} keys resolve to ''.
  */
 export function resolveTemplate(template: string, callData: CallData): string {
     const vars: Record<string, string> = {
-        '{{call_id}}': callData.call_id || '',
-        '{{agent_name}}': callData.agent_name || '',
-        '{{status}}': callData.status || '',
-        '{{direction}}': callData.direction || '',
-        '{{duration}}': String(callData.duration_seconds || 0),
-        '{{duration_seconds}}': String(callData.duration_seconds || 0),
-        '{{duration_minutes}}': String(Math.round((callData.duration_seconds || 0) / 60)),
-        '{{from_number}}': callData.from_number || '',
-        '{{to_number}}': callData.to_number || '',
-        '{{summary}}': callData.summary || '',
-        '{{sentiment}}': callData.sentiment || '',
-        '{{recording_url}}': callData.recording_url || '',
-        '{{transcript}}': callData.transcript || '',
-        '{{started_at}}': callData.started_at || '',
-        '{{ended_at}}': callData.ended_at || '',
+        call_id: callData.call_id || '',
+        agent_name: callData.agent_name || '',
+        status: callData.status || '',
+        direction: callData.direction || '',
+        duration: String(callData.duration_seconds || 0),
+        duration_seconds: String(callData.duration_seconds || 0),
+        duration_minutes: String(Math.round((callData.duration_seconds || 0) / 60)),
+        from_number: callData.from_number || '',
+        to_number: callData.to_number || '',
+        summary: callData.summary || '',
+        sentiment: callData.sentiment || '',
+        recording_url: callData.recording_url || '',
+        transcript: callData.transcript || '',
+        started_at: callData.started_at || '',
+        ended_at: callData.ended_at || '',
     };
-    let result = template;
-    for (const [key, value] of Object.entries(vars)) {
-        result = result.replaceAll(key, value);
-    }
-    return result;
+    return renderTemplate(template, (name) => {
+        const extractedMatch = EXTRACTED_TEMPLATE_KEY.exec(name);
+        if (extractedMatch) return extractedToString(callData.extracted, extractedMatch[1]);
+        return Object.prototype.hasOwnProperty.call(vars, name) ? vars[name] : undefined;
+    });
 }
 
 interface ExecutionResult {
@@ -110,6 +126,21 @@ interface ExecutionResult {
 }
 
 /**
+ * Look up a condition field. Exact top-level keys win; otherwise a dotted path
+ * is walked (e.g. "extracted.wants_presentation", "metadata.foo").
+ */
+function getConditionValue(callData: Record<string, unknown>, field: string): unknown {
+    if (Object.prototype.hasOwnProperty.call(callData, field)) return callData[field];
+    if (!field.includes('.')) return undefined;
+    let current: unknown = callData;
+    for (const part of field.split('.')) {
+        if (!current || typeof current !== 'object' || !Object.prototype.hasOwnProperty.call(current, part)) return undefined;
+        current = (current as Record<string, unknown>)[part];
+    }
+    return current;
+}
+
+/**
  * Check if a workflow's conditions are met
  */
 export function evaluateConditions(conditions: WorkflowCondition[], callData: CallData): boolean {
@@ -118,13 +149,20 @@ export function evaluateConditions(conditions: WorkflowCondition[], callData: Ca
     }
 
     return conditions.every((condition) => {
-        const value = (callData as Record<string, unknown>)[condition.field];
+        const value = getConditionValue(callData as Record<string, unknown>, condition.field);
+
+        // Extracted values are strings/numbers/booleans and the editor stores condition
+        // values as typed text, so compare them by string form ("true" matches true).
+        const loose = condition.field.startsWith('extracted.');
+        const same = loose
+            ? value != null && String(value) === String(condition.value)
+            : value === condition.value;
 
         switch (condition.operator) {
             case '==':
-                return value === condition.value;
+                return same;
             case '!=':
-                return value !== condition.value;
+                return !same;
             case '>':
             case '<':
             case '>=':

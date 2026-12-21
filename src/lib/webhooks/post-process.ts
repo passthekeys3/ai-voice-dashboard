@@ -17,6 +17,7 @@ import { accumulateUsage } from '@/lib/billing/usage';
 import { analyzeCallTranscript, shouldAnalyzeCall } from '@/lib/analysis/call-analyzer';
 import { resolveIntegrations, createTokenRefreshCallback } from '@/lib/integrations/resolve';
 import { executeWorkflows } from '@/lib/workflows/executor';
+import { getExtractedFromMetadata } from '@/lib/workflows/extracted';
 import { detectOptOut } from '@/lib/dnc/detect';
 import { addToDoNotCallList } from '@/lib/dnc/list';
 import { normalizePhoneToE164 } from '@/lib/validation/phone';
@@ -381,7 +382,7 @@ interface ResolvedConfigs {
     slackWebhookUrl?: string;
 }
 
-async function resolveAllIntegrationConfigs(
+export async function resolveAllIntegrationConfigs(
     supabase: SupabaseClient,
     call: ProcessedCall,
 ): Promise<ResolvedConfigs> {
@@ -559,9 +560,89 @@ async function processCallEnded(supabase: SupabaseClient, call: ProcessedCall): 
     }
 }
 
+// ── Call Analyzed Processing ─────────────────────────────
+
+/**
+ * Run `call_analyzed` workflows once a provider's post-call analysis has been
+ * stored on the call row (so extracted fields are available to templates and
+ * conditions). Never throws.
+ */
+export async function processCallAnalyzed(
+    supabase: SupabaseClient,
+    agent: { id: string; name: string; agency_id: string; client_id: string | null },
+    externalCallId: string,
+): Promise<void> {
+    try {
+        const { data: row } = await supabase
+            .from('calls')
+            .select('external_id, provider, status, direction, duration_seconds, cost_cents, from_number, to_number, started_at, ended_at, transcript, audio_url, summary, sentiment, metadata')
+            .eq('external_id', externalCallId)
+            .maybeSingle();
+
+        if (!row) {
+            console.warn(`call_analyzed: no call row for ${externalCallId}, skipping workflows`);
+            return;
+        }
+
+        const { data: workflows } = await supabase
+            .from('workflows')
+            .select('*')
+            .eq('agency_id', agent.agency_id)
+            .eq('trigger', 'call_analyzed')
+            .eq('is_active', true)
+            .or(`agent_id.is.null,agent_id.eq.${agent.id}`);
+
+        if (!workflows || workflows.length === 0) return;
+
+        const call: ProcessedCall = {
+            callId: row.external_id,
+            agentId: agent.id,
+            agentName: agent.name,
+            agencyId: agent.agency_id,
+            clientId: agent.client_id,
+            provider: row.provider as VoiceProvider,
+            status: row.status,
+            direction: (row.direction || 'outbound') as 'inbound' | 'outbound',
+            durationSeconds: row.duration_seconds || 0,
+            costCents: row.cost_cents || 0,
+            fromNumber: row.from_number || undefined,
+            toNumber: row.to_number || undefined,
+            startedAt: row.started_at,
+            endedAt: row.ended_at || undefined,
+            transcript: row.transcript || undefined,
+            recordingUrl: row.audio_url || undefined,
+            summary: row.summary || undefined,
+            sentiment: row.sentiment || undefined,
+            metadata: (row.metadata || {}) as Record<string, unknown>,
+            isCallStarted: false,
+            isCallEnded: true,
+            resolvedKeySource: {},
+        };
+
+        const configs = await resolveAllIntegrationConfigs(supabase, call);
+        const callData = buildWorkflowCallData(call);
+        if (configs.slackWebhookUrl) {
+            callData.metadata = { ...(callData.metadata || {}), slack_webhook_url: configs.slackWebhookUrl };
+        }
+
+        const results = await executeWorkflows(
+            workflows as Workflow[], callData,
+            configs.ghl, configs.hubspot, configs.gcal, configs.calendly,
+            { supabase, agencyId: agent.agency_id },
+        );
+        for (const result of results) {
+            if (result.actions_failed > 0) {
+                console.error(`${call.provider} call_analyzed workflow "${result.workflow_name}" errors:`, result.errors);
+            }
+        }
+    } catch (err) {
+        console.error('call_analyzed workflow processing error:', err instanceof Error ? err.message : 'Unknown error');
+    }
+}
+
 // ── Shared call data builder for workflow executor ───────
 
-function buildWorkflowCallData(call: ProcessedCall) {
+export function buildWorkflowCallData(call: ProcessedCall) {
     return {
         call_id: call.callId,
         agent_id: call.agentId,
@@ -579,6 +660,8 @@ function buildWorkflowCallData(call: ProcessedCall) {
         started_at: call.startedAt,
         ended_at: call.endedAt,
         metadata: (call.metadata || {}) as Record<string, unknown>,
+        // Fields the provider extracted from the call (see handleCallAnalyzed); {} if none yet
+        extracted: getExtractedFromMetadata(call.metadata),
     };
 }
 

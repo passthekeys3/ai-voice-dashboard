@@ -32,6 +32,7 @@ export function TriggerConfig({ trigger, setTrigger, agentId, setAgentId, agents
                         <SelectItem value="call_started">When Call Starts</SelectItem>
                         <SelectItem value="inbound_call_started">When Inbound Call Starts</SelectItem>
                         <SelectItem value="inbound_call_ended">When Inbound Call Ends</SelectItem>
+                        <SelectItem value="call_analyzed">After call analysis</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
