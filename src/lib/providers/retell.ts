@@ -707,3 +707,62 @@ export async function createRetellWebCall(apiKey: string, agentId: string): Prom
         ...(Array.isArray(call.ice_servers) ? { ice_servers: call.ice_servers } : {}),
     };
 }
+
+/**
+ * Retell takes `voice_model` only from the family that matches the voice's own
+ * TTS provider: an ElevenLabs model (eleven_*) on a Cartesia, MiniMax or other
+ * voice is rejected with 400 "Selected voice model ... is not supported for
+ * this voice provider". Voice model IDs per family come from Retell's
+ * create-agent `voice_model` enum.
+ */
+const RETELL_VOICE_MODEL_FAMILIES: Record<string, (model: string) => boolean> = {
+    elevenlabs: (m) => m.startsWith('eleven_'),
+    cartesia: (m) => m.startsWith('sonic-'),
+    openai: (m) => m === 'tts-1' || m === 'gpt-4o-mini-tts',
+    minimax: (m) => m.startsWith('speech-'),
+    fish_audio: (m) => m === 's1' || /^s\d+(\.\d+)?-pro$/.test(m),
+    inworld: (m) => m.startsWith('inworld-'),
+};
+
+/** Whether Retell accepts this voice model for a voice from this TTS provider. */
+export function retellVoiceModelFits(voiceProvider: string | null | undefined, model: string): boolean {
+    if (!voiceProvider) return false;
+    const fits = RETELL_VOICE_MODEL_FAMILIES[voiceProvider];
+    return !!fits && fits(model);
+}
+
+/** Voice ID prefixes Retell uses for its built-in voices, as a fallback when the lookup fails. */
+const RETELL_VOICE_ID_PREFIXES: Array<[string, string]> = [
+    ['11labs-', 'elevenlabs'],
+    ['openai-', 'openai'],
+    ['cartesia-', 'cartesia'],
+    ['minimax-', 'minimax'],
+    ['fish_audio-', 'fish_audio'],
+    ['inworld-', 'inworld'],
+];
+
+/** TTS provider of a Retell voice (GET /get-voice), or null when it can't be told. */
+export async function getRetellVoiceProvider(apiKey: string, voiceId: string): Promise<string | null> {
+    try {
+        const voice = await retellFetch<{ provider?: string }>(apiKey, `/get-voice/${encodeURIComponent(voiceId)}`);
+        if (voice?.provider) return voice.provider;
+    } catch {
+        // fall through to the prefix check
+    }
+    const match = RETELL_VOICE_ID_PREFIXES.find(([prefix]) => voiceId.startsWith(prefix));
+    return match ? match[1] : null;
+}
+
+/**
+ * The voice_model to send to Retell for this voice: the requested model when it
+ * fits the voice's provider, otherwise null so Retell uses that voice's default.
+ */
+export async function resolveRetellVoiceModel(
+    apiKey: string,
+    voiceId: string,
+    requested: string | null | undefined,
+): Promise<string | null> {
+    if (!requested) return null;
+    const voiceProvider = await getRetellVoiceProvider(apiKey, voiceId);
+    return retellVoiceModelFits(voiceProvider, requested) ? requested : null;
+}

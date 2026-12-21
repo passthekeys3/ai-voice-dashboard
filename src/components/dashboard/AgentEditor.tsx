@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, Sparkles, Loader2, ChevronDown, ChevronUp, RefreshCw, Shield } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
-import { defaultModelsFor, llmModelsFor, voiceModelsFor, formatCostPerMin, isRetellS2SModel, vapiModelProvider } from '@/lib/constants/config';
+import { defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, vapiModelProvider } from '@/lib/constants/config';
 import { CostEstimate } from './CostEstimate';
 import type { VoiceProvider } from '@/types';
 
@@ -316,7 +316,7 @@ export function AgentEditor({
             // Provider-specific fields
             if (provider === 'retell') {
                 providerPayload.voice_id = voiceId;
-                providerPayload.voice_model = voiceModel;
+                providerPayload.voice_model = fitVoiceModel(provider, voiceId, voiceModel) || voiceModel;
                 providerPayload.llm_model = llmModel;
                 providerPayload.language = language;
                 providerPayload.responsiveness = responsiveness;
@@ -324,7 +324,7 @@ export function AgentEditor({
                 providerPayload.safety_guardrails_categories = guardrailCategories;
             } else if (provider === 'elevenlabs') {
                 providerPayload.voice_id = voiceId;
-                providerPayload.voice_model = voiceModel;
+                providerPayload.voice_model = fitVoiceModel(provider, voiceId, voiceModel) || voiceModel;
                 providerPayload.llm_model = llmModel;
                 providerPayload.language = language;
                 providerPayload.first_message = firstMessage;
@@ -565,15 +565,15 @@ export function AgentEditor({
                             </div>
 
                             {/* Voice Model (Retell + ElevenLabs; speech-to-speech LLMs bring their own voice) */}
-                            {voiceModelsFor(provider).length > 0 && !isRetellS2SModel(llmModel) && (
+                            {voiceModelsFor(provider, voiceId).length > 0 && !isRetellS2SModel(llmModel) && (
                                 <div className="space-y-2">
                                     <Label>Voice Model</Label>
-                                    <Select value={voiceModel} onValueChange={setVoiceModel}>
+                                    <Select value={fitVoiceModel(provider, voiceId, voiceModel)} onValueChange={setVoiceModel}>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select voice model" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {voiceModelsFor(provider).map((m) => (
+                                            {voiceModelsFor(provider, voiceId).map((m) => (
                                                 <SelectItem key={m.value} value={m.value}>
                                                     {m.label} — {formatCostPerMin(m.costPerMin)}
                                                 </SelectItem>
@@ -607,8 +607,9 @@ export function AgentEditor({
 
                             <CostEstimate
                                 provider={provider}
-                                voiceModel={voiceModel}
+                                voiceModel={fitVoiceModel(provider, voiceId, voiceModel)}
                                 llmModel={llmModel}
+                                voiceId={voiceId}
                                 className="bg-muted/50 rounded-md px-3 py-2"
                             />
 

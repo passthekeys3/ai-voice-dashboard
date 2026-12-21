@@ -113,23 +113,80 @@ export function defaultModelsFor(provider: VoiceProvider): { llmModel: string; v
  * (voice model choice doesn't change it).
  */
 export const PLATFORM_COST_PER_MIN = {
+    // retellai.com/pricing, checked Dec 21, 2026
     retell: 0.055,
     elevenlabs: 0.08,
 } as const;
 
-/** ElevenLabs voice models available on Retell; costPerMin is Retell's TTS add-on price */
-export const RETELL_VOICE_MODELS = [
-    { value: 'eleven_v4_turbo', label: 'ElevenLabs v4 Turbo', description: 'Newest, fast', costPerMin: 0.08 },
-    { value: 'eleven_v4', label: 'ElevenLabs v4', description: 'Newest, highest quality', costPerMin: 0.10 },
-    { value: 'eleven_v3_conversational', label: 'ElevenLabs v3 Conversational', description: 'Tuned for dialogue', costPerMin: 0.08 },
-    { value: 'eleven_v3', label: 'ElevenLabs v3', description: 'Expressive', costPerMin: 0.10 },
-    { value: 'eleven_multilingual_v2', label: 'Multilingual v2', description: 'Standard multilingual', costPerMin: 0.06 },
-    { value: 'eleven_flash_v2_5', label: 'Flash v2.5', description: 'Fast, multilingual', costPerMin: 0.04 },
-    { value: 'eleven_flash_v2', label: 'Flash v2', description: 'Fast, English only', costPerMin: 0.04 },
-] as const;
+/**
+ * Retell's per-minute price for every voice that isn't ElevenLabs (Retell platform,
+ * Cartesia, OpenAI, MiniMax, Fish Audio, Inworld). From retellai.com/pricing, Dec 21, 2026.
+ */
+export const RETELL_STANDARD_VOICE_COST_PER_MIN = 0.015;
+
+/** Voice providers Retell reports for a voice (GET /list-voices `provider`) */
+export type RetellVoiceProvider =
+    | 'elevenlabs' | 'openai' | 'cartesia' | 'minimax' | 'fish_audio' | 'inworld' | 'platform' | 'xai';
 
 /**
- * LLMs available on Retell (https://www.retellai.com/pricing, standard tier).
+ * Voice models Retell accepts in `voice_model`, grouped by the voice provider they work with.
+ * Values from Retell's create-agent API reference; prices from retellai.com/pricing
+ * (both checked Dec 21, 2026). Newest first within each provider.
+ */
+export const RETELL_VOICE_MODELS = [
+    { value: 'eleven_v4_turbo', label: 'ElevenLabs v4 Turbo', description: 'Newest, fast', costPerMin: 0.08, voiceProvider: 'elevenlabs' },
+    { value: 'eleven_v4', label: 'ElevenLabs v4', description: 'Newest, highest quality', costPerMin: 0.10, voiceProvider: 'elevenlabs' },
+    { value: 'eleven_v3_conversational', label: 'ElevenLabs v3 Conversational', description: 'Tuned for dialogue', costPerMin: 0.08, voiceProvider: 'elevenlabs' },
+    { value: 'eleven_v3', label: 'ElevenLabs v3', description: 'Expressive', costPerMin: 0.10, voiceProvider: 'elevenlabs' },
+    { value: 'eleven_multilingual_v2', label: 'Multilingual v2', description: 'Standard multilingual', costPerMin: 0.06, voiceProvider: 'elevenlabs' },
+    { value: 'eleven_flash_v2_5', label: 'Flash v2.5', description: 'Fast, multilingual', costPerMin: 0.04, voiceProvider: 'elevenlabs' },
+    { value: 'eleven_flash_v2', label: 'Flash v2', description: 'Fast, English only', costPerMin: 0.04, voiceProvider: 'elevenlabs' },
+    { value: 'sonic-3.6', label: 'Cartesia Sonic 3.6', description: 'Newest Cartesia', costPerMin: 0.015, voiceProvider: 'cartesia' },
+    { value: 'sonic-3.5', label: 'Cartesia Sonic 3.5', description: 'Cartesia', costPerMin: 0.015, voiceProvider: 'cartesia' },
+    { value: 'sonic-3-latest', label: 'Cartesia Sonic 3 (latest)', description: 'Cartesia, auto-updates', costPerMin: 0.015, voiceProvider: 'cartesia' },
+    { value: 'sonic-3', label: 'Cartesia Sonic 3', description: 'Cartesia', costPerMin: 0.015, voiceProvider: 'cartesia' },
+    { value: 'gpt-4o-mini-tts', label: 'OpenAI GPT-4o Mini TTS', description: 'OpenAI', costPerMin: 0.015, voiceProvider: 'openai' },
+    { value: 'tts-1', label: 'OpenAI TTS-1', description: 'OpenAI', costPerMin: 0.015, voiceProvider: 'openai' },
+    { value: 'speech-2.8-turbo', label: 'MiniMax Speech 2.8 Turbo', description: 'Newest MiniMax', costPerMin: 0.015, voiceProvider: 'minimax' },
+    { value: 'speech-02-turbo', label: 'MiniMax Speech 02 Turbo', description: 'MiniMax', costPerMin: 0.015, voiceProvider: 'minimax' },
+    { value: 's3-pro', label: 'Fish Audio S3 Pro', description: 'Newest Fish Audio', costPerMin: 0.015, voiceProvider: 'fish_audio' },
+    { value: 's2.1-pro', label: 'Fish Audio S2.1 Pro', description: 'Fish Audio', costPerMin: 0.015, voiceProvider: 'fish_audio' },
+    { value: 's2-pro', label: 'Fish Audio S2 Pro', description: 'Fish Audio', costPerMin: 0.015, voiceProvider: 'fish_audio' },
+    { value: 'inworld-tts-2', label: 'Inworld TTS 2', description: 'Inworld', costPerMin: 0.015, voiceProvider: 'inworld' },
+    { value: 'inworld-tts-2-flash', label: 'Inworld TTS 2 Flash', description: 'Fast Inworld', costPerMin: 0.015, voiceProvider: 'inworld' },
+] as const;
+
+const RETELL_VOICE_ID_PREFIX_PROVIDERS: ReadonlyArray<readonly [string, RetellVoiceProvider]> = [
+    ['11labs-', 'elevenlabs'],
+    ['openai-', 'openai'],
+    ['cartesia-', 'cartesia'],
+    ['minimax-', 'minimax'],
+    ['fish_audio-', 'fish_audio'],
+    ['inworld-', 'inworld'],
+    ['xai-', 'xai'],
+    ['retell-', 'platform'],
+    ['platform-', 'platform'],
+];
+
+/** A Retell voice's provider, read from its voice ID prefix (e.g. "cartesia-Cleo"), or null if unknown */
+export function retellVoiceProviderFromId(voiceId: string | null | undefined): RetellVoiceProvider | null {
+    if (!voiceId) return null;
+    const match = RETELL_VOICE_ID_PREFIX_PROVIDERS.find(([prefix]) => voiceId.startsWith(prefix));
+    return match ? match[1] : null;
+}
+
+/**
+ * Retell voice models that work with a voice. Unknown voices get the ElevenLabs list
+ * (the server drops a model that doesn't fit). Retell platform and xAI voices take none.
+ */
+function retellVoiceModelsForVoice(voiceId: string | null | undefined): readonly ModelOption[] {
+    const voiceProvider = retellVoiceProviderFromId(voiceId) ?? 'elevenlabs';
+    return RETELL_VOICE_MODELS.filter(m => m.voiceProvider === voiceProvider);
+}
+
+/**
+ * LLMs available on Retell: values from Retell's create-retell-llm API reference,
+ * prices from https://www.retellai.com/pricing (standard tier), both checked Dec 21, 2026.
  * `s2s: true` models are speech-to-speech: Retell takes them in `s2s_model`,
  * not `model`, and they replace the separate voice model.
  */
@@ -141,6 +198,7 @@ export const RETELL_LLM_MODELS = [
     { value: 'gpt-5.4', label: 'GPT-5.4', description: 'Strong, balanced', costPerMin: 0.08 },
     { value: 'gpt-6-astra', label: 'GPT-6 Astra', description: 'Most capable', costPerMin: 0.32 },
     { value: 'gpt-6.1-sol', label: 'GPT-6.1 Sol', description: 'Fast GPT-6', costPerMin: 0.064 },
+    { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', description: 'Balanced GPT-6', costPerMin: 0.032 },
     { value: 'gpt-6-sol', label: 'GPT-6 Sol', description: 'Fast GPT-6', costPerMin: 0.064 },
     { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Low cost', costPerMin: 0.0032 },
     { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', description: 'Low cost', costPerMin: 0.0064 },
@@ -160,6 +218,7 @@ export const RETELL_LLM_MODELS = [
     { value: 'claude-4.6-sonnet', label: 'Claude 4.6 Sonnet', description: 'Previous Sonnet', costPerMin: 0.08 },
     { value: 'claude-4.5-sonnet', label: 'Claude 4.5 Sonnet', description: 'Previous Sonnet', costPerMin: 0.08 },
     { value: 'claude-4.5-haiku', label: 'Claude 4.5 Haiku', description: 'Previous Haiku', costPerMin: 0.025 },
+    { value: 'gemini-4-argon', label: 'Gemini 4 Argon', description: 'Newest Gemini', costPerMin: 0.128 },
     { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', description: 'Latest Gemini', costPerMin: 0.048 },
     { value: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash', description: 'Fast Gemini', costPerMin: 0.048 },
     { value: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash', description: 'Fast Gemini', costPerMin: 0.024 },
@@ -173,6 +232,7 @@ export const RETELL_LLM_MODELS = [
     { value: 'gpt-realtime-1.5', label: 'GPT Realtime 1.5', description: 'Speech-to-speech', costPerMin: 0.345, s2s: true },
     { value: 'gpt-realtime', label: 'GPT Realtime', description: 'Speech-to-speech', costPerMin: 0.345, s2s: true },
     { value: 'gpt-realtime-mini', label: 'GPT Realtime Mini', description: 'Fast speech-to-speech', costPerMin: 0.07, s2s: true },
+    { value: 'grok-voice-3.0', label: 'Grok Voice 3.0', description: 'Speech-to-speech, xAI voices only', costPerMin: 0.135, s2s: true },
 ] as const;
 
 /** Whether a Retell model ID must be sent as `s2s_model` instead of `model` */
@@ -261,13 +321,29 @@ export function llmModelsFor(provider: VoiceProvider): readonly ModelOption[] {
     }
 }
 
-/** Voice model dropdown options for a provider (empty where the voice provider picks it) */
-export function voiceModelsFor(provider: VoiceProvider): readonly ModelOption[] {
+/**
+ * Voice model dropdown options for a provider (empty where the voice provider picks it).
+ * For Retell, pass the voice ID to get only the models that work with that voice.
+ */
+export function voiceModelsFor(provider: VoiceProvider, voiceId?: string | null): readonly ModelOption[] {
     switch (provider) {
-        case 'retell': return RETELL_VOICE_MODELS;
+        case 'retell': return retellVoiceModelsForVoice(voiceId);
         case 'elevenlabs': return ELEVENLABS_VOICE_MODELS;
         default: return [];
     }
+}
+
+/**
+ * The voice model to show and save: the current one if it works with the voice,
+ * else the provider default if that works, else the first model that does ('' if none).
+ */
+export function fitVoiceModel(provider: VoiceProvider, voiceId: string | null | undefined, current: string | null | undefined): string {
+    const options = voiceModelsFor(provider, voiceId);
+    if (options.length === 0) return '';
+    if (current && options.some(m => m.value === current)) return current;
+    const fallback = defaultModelsFor(provider).voiceModel;
+    if (options.some(m => m.value === fallback)) return fallback;
+    return options[0].value;
 }
 
 export interface CostBreakdown {
@@ -288,6 +364,7 @@ export function estimateCostPerMin(
     provider: VoiceProvider,
     voiceModel: string,
     llmModel: string,
+    voiceId?: string | null,
 ): CostBreakdown | null {
     let platform: number;
     let voice: number | null;
@@ -297,9 +374,11 @@ export function estimateCostPerMin(
         const llmOption = RETELL_LLM_MODELS.find(m => m.value === llmModel);
         platform = PLATFORM_COST_PER_MIN.retell;
         llm = llmOption?.costPerMin ?? null;
+        const voiceProvider = retellVoiceProviderFromId(voiceId);
         voice = llmOption && 's2s' in llmOption
             ? null
-            : RETELL_VOICE_MODELS.find(m => m.value === voiceModel)?.costPerMin ?? null;
+            : RETELL_VOICE_MODELS.find(m => m.value === voiceModel)?.costPerMin
+                ?? (voiceProvider && voiceProvider !== 'elevenlabs' ? RETELL_STANDARD_VOICE_COST_PER_MIN : null);
     } else if (provider === 'elevenlabs') {
         platform = PLATFORM_COST_PER_MIN.elevenlabs;
         voice = 0;

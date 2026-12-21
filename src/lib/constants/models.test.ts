@@ -13,6 +13,10 @@ import {
     formatCostPerMin,
     isRetellS2SModel,
     vapiModelProvider,
+    retellVoiceProviderFromId,
+    voiceModelsFor,
+    fitVoiceModel,
+    llmModelsFor,
 } from './config';
 import { retellModelFields, retellLLMModel } from '@/lib/providers/retell';
 import { withVapiSystemPrompt } from '@/lib/providers/vapi';
@@ -143,5 +147,49 @@ describe('OpenAI model retirements (Jan 14, 2027)', () => {
                 expect(m.value).not.toBe('gpt-4.1-nano');
             }
         }
+    });
+});
+
+describe('Retell voice models follow the voice provider', () => {
+    it('reads the provider from the voice ID prefix', () => {
+        expect(retellVoiceProviderFromId('11labs-Lily')).toBe('elevenlabs');
+        expect(retellVoiceProviderFromId('cartesia-Cleo')).toBe('cartesia');
+        expect(retellVoiceProviderFromId('openai-Nova')).toBe('openai');
+        expect(retellVoiceProviderFromId('retell-Cimo')).toBe('platform');
+        expect(retellVoiceProviderFromId('custom_voice_123')).toBeNull();
+        expect(retellVoiceProviderFromId('')).toBeNull();
+    });
+
+    it('lists only models that work with the voice', () => {
+        const cartesia = voiceModelsFor('retell', 'cartesia-Cleo').map(m => m.value);
+        expect(cartesia).toContain('sonic-3.6');
+        expect(cartesia.some(v => v.startsWith('eleven_'))).toBe(false);
+        expect(voiceModelsFor('retell', '11labs-Lily').every(m => m.value.startsWith('eleven_'))).toBe(true);
+        expect(voiceModelsFor('retell', 'retell-Cimo')).toHaveLength(0);
+        // Unknown voice keeps the old ElevenLabs list
+        expect(voiceModelsFor('retell').every(m => m.value.startsWith('eleven_'))).toBe(true);
+    });
+
+    it('fits the model to the voice', () => {
+        expect(fitVoiceModel('retell', '11labs-Lily', 'eleven_flash_v2')).toBe('eleven_flash_v2');
+        expect(fitVoiceModel('retell', 'cartesia-Cleo', 'eleven_v3')).toBe('sonic-3.6');
+        expect(fitVoiceModel('retell', 'cartesia-Cleo', 'sonic-3')).toBe('sonic-3');
+        expect(fitVoiceModel('retell', '11labs-Lily', 'sonic-3')).toBe('eleven_v3');
+        expect(fitVoiceModel('retell', 'retell-Cimo', 'eleven_v3')).toBe('');
+    });
+
+    it('prices non-ElevenLabs voices at Retell\'s standard voice rate', () => {
+        const cartesia = estimateCostPerMin('retell', 'sonic-3.6', 'tell-1', 'cartesia-Cleo');
+        expect(cartesia?.voice).toBe(0.015);
+        const platformVoice = estimateCostPerMin('retell', '', 'tell-1', 'retell-Cimo');
+        expect(platformVoice?.voice).toBe(0.015);
+        const eleven = estimateCostPerMin('retell', 'eleven_v3', 'tell-1', '11labs-Lily');
+        expect(eleven?.voice).toBe(0.10);
+    });
+
+    it('lists the newest Retell LLMs', () => {
+        const values = llmModelsFor('retell').map(m => m.value);
+        expect(values).toEqual(expect.arrayContaining(['gpt-6.1-terra', 'gemini-4-argon', 'grok-voice-3.0']));
+        expect(isRetellS2SModel('grok-voice-3.0')).toBe(true);
     });
 });
