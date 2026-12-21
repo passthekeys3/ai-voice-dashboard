@@ -8,7 +8,7 @@
 export const CLAUDE_FAST_MODEL = 'claude-haiku-5-5';
 
 /** Higher-judgment work: agent builder chat, test evaluation, test scenario generation */
-export const CLAUDE_SMART_MODEL = 'claude-sonnet-5-5';
+export const CLAUDE_SMART_MODEL = 'claude-sonnet-5-6';
 
 /**
  * Thinking effort for every call. These models think by default and bill thinking
