@@ -43,7 +43,8 @@ vi.mock('@/lib/providers/resolve-keys', () => ({
     resolveProviderApiKeys: async () => ({ elevenlabs_api_key: API_KEY, source: { elevenlabs: 'agency' } }),
     getProviderKey: () => API_KEY,
 }));
-vi.mock('@/lib/webhooks/post-process', () => ({ runPostProcessingPipeline: vi.fn() }));
+const processCallAnalyzed = vi.fn(async (..._args: unknown[]) => {});
+vi.mock('@/lib/webhooks/post-process', () => ({ runPostProcessingPipeline: vi.fn(), processCallAnalyzed }));
 vi.mock('@/lib/realtime/broadcast', () => ({ broadcastTranscriptUpdate: vi.fn(async () => {}) }));
 vi.mock('@vercel/functions', () => ({ waitUntil: vi.fn() }));
 
@@ -193,6 +194,46 @@ describe('ElevenLabs post-call webhook', () => {
 
         expect(res.status).toBe(200);
         expect(upsert).not.toHaveBeenCalled();
+    });
+});
+
+describe('ElevenLabs data collection -> extracted', () => {
+    beforeEach(() => {
+        upsert.mockClear();
+        processCallAnalyzed.mockClear();
+        storedWebhook = { webhook_id: 'wh_1', webhook_secret: SECRET };
+    });
+
+    const withAnalysis = (analysis: unknown, convId = 'conv_x') => {
+        const b = JSON.stringify({ ...payload, data: { ...payload.data, conversation_id: convId, analysis } });
+        return handleWebhookEvent(parseElevenLabsWebhook(b, headers(sign(b))));
+    };
+
+    it('stores each data_collection_results value under extracted and runs workflows once', async () => {
+        await withAnalysis({
+            call_successful: 'success',
+            data_collection_results: {
+                caller_email: { data_collection_id: 'caller_email', value: ' a@b.co ', rationale: 'said it' },
+                wants_callback: { data_collection_id: 'wants_callback', value: true, rationale: 'x' },
+                nothing: { data_collection_id: 'nothing', value: null, rationale: 'x' },
+            },
+        });
+        expect((upsert.mock.calls[0][0].metadata as Record<string, unknown>).extracted).toEqual({ caller_email: 'a@b.co', wants_callback: true });
+        expect(processCallAnalyzed).toHaveBeenCalledTimes(1);
+        expect(processCallAnalyzed.mock.calls[0][2]).toBe('conv_x');
+    });
+
+    it('stores no extracted for empty results and does not crash', async () => {
+        const res = await withAnalysis({ data_collection_results: {} });
+        expect(res.status).toBe(200);
+        expect(upsert.mock.calls[0][0].metadata).not.toHaveProperty('extracted');
+    });
+
+    it('handles missing analysis without running analysis workflows', async () => {
+        const res = await withAnalysis(null);
+        expect(res.status).toBe(200);
+        expect(upsert.mock.calls[0][0].metadata).not.toHaveProperty('extracted');
+        expect(processCallAnalyzed).not.toHaveBeenCalled();
     });
 });
 

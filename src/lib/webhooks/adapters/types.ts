@@ -35,6 +35,8 @@ export interface NormalizedWebhookEvent {
     variantId?: string | null;
     leadTimezone?: string | null;
     isVoicemail?: boolean;
+    /** Provider delivered post-call analysis with this event: run `call_analyzed` workflows after saving. */
+    runCallAnalyzed?: boolean;
     customHandler?: (supabase: SupabaseClient, agent: AgentRecord) => Promise<NextResponse>;
 }
 

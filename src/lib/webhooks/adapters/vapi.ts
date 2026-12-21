@@ -13,6 +13,7 @@ import { inferBasicSentiment } from '@/lib/scoring/call-score';
 import { waitUntil } from '@vercel/functions';
 import { MAX_TRANSCRIPT_LENGTH } from '@/lib/constants/config';
 import crypto from 'crypto';
+import { sanitizeExtractedData } from '@/lib/workflows/extracted';
 import {
     computeCallScore,
     computeLeadTimezone,
@@ -23,6 +24,12 @@ import {
 import type { NormalizedWebhookEvent, WebhookAdapterOutput, AgentRecord } from './types';
 
 // ── Payload Types ────────────────────────────────────────
+
+interface VapiAnalysis {
+    summary?: string;
+    structuredData?: unknown;
+    successEvaluation?: string;
+}
 
 interface VapiWebhookPayload {
     message: {
@@ -50,9 +57,11 @@ interface VapiWebhookPayload {
             phoneNumber?: { number?: string };
             metadata?: Record<string, unknown>;
             monitor?: { controlUrl?: string; listenUrl?: string };
-            analysis?: { summary?: string; successEvaluation?: string };
+            analysis?: VapiAnalysis;
         };
         endedReason?: string;
+        /** Docs: https://docs.vapi.ai/server-url/end-of-call-report (legacy analysisPlan results) */
+        analysis?: VapiAnalysis;
         role?: 'user' | 'assistant';
         transcriptType?: 'partial' | 'final';
         transcript?: string;
@@ -86,10 +95,11 @@ function mapVapiStatus(messageType: string, callStatus: string, endedReason?: st
 function deriveVapiSentiment(
     call: NonNullable<VapiWebhookPayload['message']['call']>,
     status: string,
+    analysis?: VapiAnalysis,
 ): string | undefined {
     if (status !== 'completed') return undefined;
 
-    const successEval = call.analysis?.successEvaluation?.toLowerCase();
+    const successEval = analysis?.successEvaluation?.toLowerCase();
     if (successEval === 'success' || successEval === 'true') return 'positive';
     if (successEval === 'failure' || successEval === 'false') return 'negative';
     return (call.transcript ? inferBasicSentiment(call.transcript) : 'neutral') || 'neutral';
@@ -181,7 +191,10 @@ export function parseVapiWebhook(rawBody: string, headers: Headers): WebhookAdap
 
     const status = mapVapiStatus(messageType, call.status, payload.message.endedReason);
     const costCents = clampCostCents(call.cost);
-    const sentiment = deriveVapiSentiment(call, status);
+    // Analysis sits at message.analysis; fall back to call.analysis for older payloads
+    const rawAnalysis = payload.message.analysis ?? call.analysis;
+    const analysis = rawAnalysis && typeof rawAnalysis === 'object' ? rawAnalysis : undefined;
+    const sentiment = deriveVapiSentiment(call, status, analysis);
     const callScore = computeCallScore(sentiment, durationSeconds, status);
     const transcript = truncateTranscript(call.transcript);
 
@@ -189,6 +202,9 @@ export function parseVapiWebhook(rawBody: string, headers: Headers): WebhookAdap
     const toNumber = direction === 'inbound' ? call.phoneNumber?.number : call.customer?.number;
     const leadTimezone = computeLeadTimezone(direction, fromNumber, toNumber);
     const { experimentId, variantId } = extractExperiment(call.metadata);
+
+    const extracted = sanitizeExtractedData(analysis?.structuredData);
+    const hasAnalysis = !!analysis && Object.keys(analysis).length > 0;
 
     const eventType = messageType === 'status-update' && status === 'in_progress'
         ? 'call_started' as const
@@ -210,19 +226,21 @@ export function parseVapiWebhook(rawBody: string, headers: Headers): WebhookAdap
         endedAt: call.endedAt,
         transcript,
         recordingUrl: call.recordingUrl,
-        summary: call.analysis?.summary || call.summary,
+        summary: analysis?.summary || call.summary,
         sentiment,
         callScore,
         metadata: {
-            ...(call.metadata || {}),
+            ...Object.fromEntries(Object.entries(call.metadata || {}).filter(([k]) => k !== 'extracted')),
             ...(call.monitor?.controlUrl ? { vapi_control_url: call.monitor.controlUrl } : {}),
             ...(call.monitor?.listenUrl ? { vapi_listen_url: call.monitor.listenUrl } : {}),
             ...(call.costBreakdown ? { cost_breakdown: call.costBreakdown } : {}),
-            ...(call.analysis?.successEvaluation ? { vapi_success_evaluation: call.analysis.successEvaluation } : {}),
+            ...(analysis?.successEvaluation ? { vapi_success_evaluation: analysis.successEvaluation } : {}),
+            ...(Object.keys(extracted).length > 0 ? { extracted } : {}),
         },
         experimentId,
         variantId,
         leadTimezone,
+        runCallAnalyzed: messageType === 'end-of-call-report' && hasAnalysis,
     };
 
     return { event, verifySignature };

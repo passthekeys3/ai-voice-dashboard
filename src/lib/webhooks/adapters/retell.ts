@@ -201,7 +201,8 @@ export function parseRetellWebhook(rawBody: string, headers: Headers): WebhookAd
         sentiment,
         callScore,
         metadata: {
-            ...(call.metadata || {}),
+            // Caller-set call metadata must not supply `extracted`; only call_analyzed writes it.
+            ...Object.fromEntries(Object.entries(call.metadata || {}).filter(([k]) => k !== 'extracted')),
             ...(call.call_cost?.product_costs ? { cost_breakdown: call.call_cost.product_costs } : {}),
         },
         experimentId,
