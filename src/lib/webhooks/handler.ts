@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/server';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
-import { runPostProcessingPipeline, type ProcessedCall } from '@/lib/webhooks/post-process';
+import { runPostProcessingPipeline, processCallAnalyzed, type ProcessedCall } from '@/lib/webhooks/post-process';
 import { broadcastTranscriptUpdate } from '@/lib/realtime/broadcast';
 import { waitUntil } from '@vercel/functions';
 import type { WebhookAdapterOutput, AgentRecord } from './adapters/types';
@@ -165,6 +165,13 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
 
         await runPostProcessingPipeline(supabase, processedCall);
 
+        // Providers that deliver analysis with the end-of-call event (Vapi, ElevenLabs):
+        // run "After call analysis" workflows now that the row (with extracted) is saved.
+        // The dedup insert above guarantees this runs once per call.
+        if (event.runCallAnalyzed) {
+            waitUntil(processCallAnalyzed(supabase, typedAgent, event.externalCallId));
+        }
+
         // Step 14: Return success
         return NextResponse.json({ received: true });
     } catch (error) {
@@ -194,6 +201,9 @@ export async function mergeCallMetadata(
     const existing = (data?.metadata as Record<string, unknown> | null) || {};
     const merged = { ...existing, ...incoming };
     for (const key of PRESERVED_METADATA_KEYS) {
+        // A fresh non-empty `extracted` from the incoming event (Vapi/ElevenLabs end-of-call) wins.
+        const inc = incoming.extracted;
+        if (key === 'extracted' && inc && typeof inc === 'object' && !Array.isArray(inc) && Object.keys(inc).length > 0) continue;
         if (key in existing) merged[key] = existing[key];
     }
     return merged;

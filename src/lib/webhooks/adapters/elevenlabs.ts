@@ -18,6 +18,7 @@ import {
     type ElevenLabsConversation,
 } from '@/lib/providers/elevenlabs';
 import { getElevenLabsWebhookSecret, verifyElevenLabsSignature } from '@/lib/providers/elevenlabs-webhook';
+import { sanitizeExtractedData } from '@/lib/workflows/extracted';
 import { inferBasicSentiment } from '@/lib/scoring/call-score';
 import { MAX_TRANSCRIPT_LENGTH } from '@/lib/constants/config';
 import {
@@ -47,6 +48,21 @@ function deriveElevenLabsSentiment(
     if (analysis?.call_successful === 'success') return 'positive';
     if (analysis?.call_successful === 'failure') return 'negative';
     return (transcriptText ? inferBasicSentiment(transcriptText) : 'neutral') || 'neutral';
+}
+
+/**
+ * data_collection_results is keyed by field id, each value
+ * `{ data_collection_id, value, rationale, ... }`. Keep `value` per id.
+ * Docs: https://elevenlabs.io/docs/api-reference/conversations/get
+ */
+function extractElevenLabsData(analysis: ElevenLabsAnalysis | null | undefined) {
+    const results = analysis?.data_collection_results;
+    if (!results || typeof results !== 'object' || Array.isArray(results)) return {};
+    const flat: Record<string, unknown> = {};
+    for (const [id, entry] of Object.entries(results)) {
+        if (entry && typeof entry === 'object' && 'value' in entry) flat[id] = (entry as { value: unknown }).value;
+    }
+    return sanitizeExtractedData(flat);
 }
 
 // ── Adapter ─────────────────────────────────────────────
@@ -123,6 +139,8 @@ export function parseElevenLabsWebhook(rawBody: string, headers: Headers): Webho
     const startedAt = new Date(startMs).toISOString();
     const endedAt = new Date(startMs + durationSeconds * 1000).toISOString();
 
+    const extracted = extractElevenLabsData(data.analysis);
+
     const event: NormalizedWebhookEvent = {
         externalCallId: conversationId,
         externalAgentId: agentId,
@@ -145,12 +163,14 @@ export function parseElevenLabsWebhook(rawBody: string, headers: Headers): Webho
             // Caller-supplied dynamic variables; drop ElevenLabs' own system__* ones
             ...Object.fromEntries(
                 Object.entries(data.conversation_initiation_client_data?.dynamic_variables ?? {})
-                    .filter(([key]) => !key.startsWith('system__')),
+                    .filter(([key]) => !key.startsWith('system__') && key !== 'extracted'),
             ),
             ...(meta.termination_reason ? { termination_reason: meta.termination_reason } : {}),
             ...(data.analysis ? { elevenlabs_analysis: data.analysis } : {}),
+            ...(Object.keys(extracted).length > 0 ? { extracted } : {}),
         },
         leadTimezone: computeLeadTimezone(direction, fromNumber, toNumber),
+        runCallAnalyzed: status === 'completed' && !!data.analysis,
     };
 
     return { event, verifySignature };
