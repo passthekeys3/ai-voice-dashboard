@@ -81,6 +81,7 @@ export const SUCCESS_NOTIFICATION_TIMEOUT = 3_000;
 export const DEFAULT_TOKEN_EXPIRY_SECONDS = 7_200;
 
 // ── Voice & LLM Model Options ───────────────────────────
+// Tell 1 ('tell-1', Retell's own LLM) became the Retell default on 2026-12-21.
 // Model IDs are checked against each provider's API schema; prices last
 // verified 2026-10-12; OpenAI retirements rechecked 2026-12-20 (gpt-4o and gpt-4.1
 // families shut down Jan 14, 2027; gpt-4.1-nano shut down Oct 23, 2026). Providers retire models — re-check these lists
@@ -91,7 +92,7 @@ export const DEFAULT_TOKEN_EXPIRY_SECONDS = 7_200;
  * with; these only apply to new agents and to missing config values.
  */
 export const DEFAULT_MODELS = {
-    retell: { llm: 'gpt-6-luna', voice: 'eleven_v3' },
+    retell: { llm: 'tell-1', voice: 'eleven_v3' },
     vapi: { llm: 'gpt-6-luna' },
     elevenlabs: { llm: 'gemini-2.5-flash', voice: 'eleven_flash_v2' },
 } as const;
@@ -133,6 +134,7 @@ export const RETELL_VOICE_MODELS = [
  * not `model`, and they replace the separate voice model.
  */
 export const RETELL_LLM_MODELS = [
+    { value: 'tell-1', label: 'Tell 1', description: "Default, Retell's fastest model", costPerMin: 0.035 },
     { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', description: 'Retell recommended', costPerMin: 0.064 },
     { value: 'claude-5-sonnet', label: 'Claude 5 Sonnet', description: 'Retell recommended', costPerMin: 0.064 },
     { value: 'gpt-5.5', label: 'GPT-5.5', description: 'Most capable GPT-5', costPerMin: 0.16 },
@@ -140,7 +142,7 @@ export const RETELL_LLM_MODELS = [
     { value: 'gpt-6-astra', label: 'GPT-6 Astra', description: 'Most capable', costPerMin: 0.32 },
     { value: 'gpt-6.1-sol', label: 'GPT-6.1 Sol', description: 'Fast GPT-6', costPerMin: 0.064 },
     { value: 'gpt-6-sol', label: 'GPT-6 Sol', description: 'Fast GPT-6', costPerMin: 0.064 },
-    { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Default, low cost', costPerMin: 0.0032 },
+    { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Low cost', costPerMin: 0.0032 },
     { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', description: 'Low cost', costPerMin: 0.0064 },
     { value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast GPT-5.4', costPerMin: 0.024 },
     { value: 'gpt-5.4-nano', label: 'GPT-5.4 Nano', description: 'Cheapest GPT-5.4', costPerMin: 0.0064 },
