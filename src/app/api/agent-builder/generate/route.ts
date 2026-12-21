@@ -87,7 +87,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
                         typeof m.content === 'string' &&
                         (m.role === 'user' || m.role === 'assistant')
                 )
-                .slice(0, MAX_HISTORY_MESSAGES)
+                .slice(-MAX_HISTORY_MESSAGES) // newest messages; the client sends the whole chat
                 .map((m: { role: string; content: string }) => ({
                     role: m.role as 'user' | 'assistant',
                     content: m.content.slice(0, MAX_HISTORY_CONTENT_LENGTH),
@@ -104,6 +104,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
             totalChars += msgLen;
             trimmedHistory.unshift(safeHistory[i]);
         }
+        // Trimming can leave a reply first, but the conversation must open with the user
+        while (trimmedHistory[0]?.role === 'assistant') trimmedHistory.shift();
 
         const safeDraft = draft && typeof draft === 'object'
             ? {
