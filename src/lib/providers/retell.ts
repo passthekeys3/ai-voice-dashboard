@@ -103,7 +103,9 @@ export interface RetellListCallsParams {
 async function retellFetch<T>(
     apiKey: string,
     path: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    // Set for calls that return nothing, where a successful reply may have an empty body
+    { allowEmptyBody = false }: { allowEmptyBody?: boolean } = {}
 ): Promise<T> {
     const response = await fetchWithRetry(
         `${RETELL_BASE_URL}${path}`,
@@ -132,7 +134,9 @@ async function retellFetch<T>(
 
     // Layer 2: Parse JSON body — throw on invalid JSON (indicates a server-side issue)
     try {
-        return await response.json() as T;
+        const text = await response.text();
+        if (!text && allowEmptyBody) return undefined as unknown as T;
+        return JSON.parse(text) as T;
     } catch {
         throw new Error(`Retell API returned invalid JSON for ${path}`);
     }
@@ -300,7 +304,7 @@ export async function publishRetellAgent(
     await retellFetch<unknown>(apiKey, `/publish-agent-version/${encodeURIComponent(agentId)}`, {
         method: 'POST',
         body: JSON.stringify({ version: latest.version }),
-    });
+    }, { allowEmptyBody: true });
     return true;
 }
 
@@ -422,7 +426,7 @@ export async function deleteRetellAgent(
 ): Promise<void> {
     await retellFetch<void>(apiKey, `/delete-agent/${encodeURIComponent(agentId)}`, {
         method: 'DELETE',
-    });
+    }, { allowEmptyBody: true });
 }
 
 /** Translate our filter shape into POST /v3/list-calls typed filters. */
@@ -650,7 +654,7 @@ export async function deleteRetellKnowledgeBase(
 ): Promise<void> {
     await retellFetch(apiKey, `/delete-knowledge-base/${encodeURIComponent(kbId)}`, {
         method: 'DELETE',
-    });
+    }, { allowEmptyBody: true });
 }
 
 export async function addRetellKBSources(
@@ -675,7 +679,7 @@ export async function deleteRetellKBSource(
 ): Promise<void> {
     await retellFetch(apiKey, `/delete-knowledge-base-source/${encodeURIComponent(kbId)}/${encodeURIComponent(sourceId)}`, {
         method: 'DELETE',
-    });
+    }, { allowEmptyBody: true });
 }
 
 // ============================================

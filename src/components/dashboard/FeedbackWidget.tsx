@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,6 +27,7 @@ import { toast } from '@/lib/toast';
 type FeedbackType = 'bug' | 'feature_request' | 'general';
 
 export function FeedbackWidget() {
+    const pathname = usePathname();
     const [open, setOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -84,15 +86,17 @@ export function FeedbackWidget() {
 
     return (
         <>
-            {/* Floating trigger button */}
-            <Button
-                onClick={() => setOpen(true)}
-                size="icon"
-                className="fixed bottom-6 right-6 z-50 h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
-                aria-label="Send feedback"
-            >
-                <MessageSquarePlus className="h-5 w-5" />
-            </Button>
+            {/* Floating trigger button; hidden on the agent builder, where it covers Send and Create Agent */}
+            {pathname !== '/agent-builder' && (
+                <Button
+                    onClick={() => setOpen(true)}
+                    size="icon"
+                    className="fixed bottom-6 right-6 z-50 h-12 w-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                    aria-label="Send feedback"
+                >
+                    <MessageSquarePlus className="h-5 w-5" />
+                </Button>
+            )}
 
             {/* Feedback dialog */}
             <Dialog open={open} onOpenChange={(isOpen: boolean) => {

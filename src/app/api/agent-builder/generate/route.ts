@@ -94,8 +94,19 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
                 }))
             : [];
 
+        const safeDraft = draft && typeof draft === 'object'
+            ? {
+                name: typeof draft.name === 'string' ? draft.name.slice(0, 200) : '',
+                systemPrompt: typeof draft.systemPrompt === 'string' ? draft.systemPrompt.slice(0, MAX_PROMPT_LENGTH) : '',
+                firstMessage: typeof draft.firstMessage === 'string' ? draft.firstMessage.slice(0, 1000) : '',
+            }
+            : null;
+
         // Cap total input size to prevent expensive context windows
-        let totalChars = message.length;
+        // The message and current draft are always sent, so history gives way first
+        let totalChars = message.length
+            + (safeDraft?.systemPrompt.length ?? 0)
+            + (safeDraft?.firstMessage.length ?? 0);
         const trimmedHistory: typeof safeHistory = [];
         // Walk history newest-first to keep the most recent context
         for (let i = safeHistory.length - 1; i >= 0; i--) {
@@ -106,14 +117,6 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         }
         // Trimming can leave a reply first, but the conversation must open with the user
         while (trimmedHistory[0]?.role === 'assistant') trimmedHistory.shift();
-
-        const safeDraft = draft && typeof draft === 'object'
-            ? {
-                name: typeof draft.name === 'string' ? draft.name.slice(0, 200) : '',
-                systemPrompt: typeof draft.systemPrompt === 'string' ? draft.systemPrompt.slice(0, MAX_PROMPT_LENGTH) : '',
-                firstMessage: typeof draft.firstMessage === 'string' ? draft.firstMessage.slice(0, 1000) : '',
-            }
-            : null;
 
         const safeContext = {
             hasGHL: !!(context?.hasGHL),

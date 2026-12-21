@@ -116,6 +116,17 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
     }, []);
 
     const handleLLMResult = useCallback((result: LLMBuilderResponse, messageId: string) => {
+        // Show the reply before any early return. An empty one would leave the spinner up.
+        const reply = result.message.trim()
+            ? result.message
+            : result.updates ? 'Done. Check the preview.' : 'No reply came back. Please try again.';
+        setMessages(prev =>
+            prev.map(m => m.id === messageId
+                ? { ...m, content: reply }
+                : m
+            )
+        );
+
         if (!result.updates) return;
 
         const updates = result.updates;
@@ -178,14 +189,6 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                 }));
             }
         }
-
-        // Update the message with structured data (only store message text, not raw updates)
-        setMessages(prev =>
-            prev.map(m => m.id === messageId
-                ? { ...m, content: result.message }
-                : m
-            )
-        );
     }, [context.hasGHL, context.hasHubSpot, context.hasGCal, context.hasCalendly, context.hasSlack, availableTemplates, fetchAndMatchVoices]);
 
     const handleSendMessage = useCallback(async (content: string) => {
@@ -229,7 +232,7 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                 body: JSON.stringify({
                     message: content.trim(),
                     history,
-                    draft: currentDraft.name ? currentDraft : null,
+                    draft: currentDraft.name || currentDraft.systemPrompt || currentDraft.firstMessage ? currentDraft : null,
                     context: {
                         hasGHL: context.hasGHL,
                         hasHubSpot: context.hasHubSpot,

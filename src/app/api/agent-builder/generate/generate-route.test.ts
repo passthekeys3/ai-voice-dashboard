@@ -51,3 +51,32 @@ describe('POST /api/agent-builder/generate history', () => {
         expect(await historySentFor(chat(4))).toEqual(chat(4));
     });
 });
+
+describe('POST /api/agent-builder/generate draft', () => {
+    beforeEach(() => {
+        generate.mockClear();
+        vi.stubEnv('ANTHROPIC_API_KEY', 'test');
+    });
+
+    const history = chat(20).map(m => ({ ...m, content: 'h'.repeat(4000) }));
+    const send = (message: string, draft: object) => POST(new NextRequest('http://localhost/api/agent-builder/generate', {
+        method: 'POST',
+        body: JSON.stringify({ message, history, draft }),
+    }));
+
+    it('always sends the largest message and draft, dropping history first', async () => {
+        const draft = { name: 'A', systemPrompt: 'p'.repeat(50000), firstMessage: 'f'.repeat(1000) };
+        expect((await send('m'.repeat(5000), draft)).status).toBe(200);
+        const [sent, message, sentDraft] = generate.mock.calls[0];
+        // 56,000 characters are taken, leaving room for one 4,000-character turn,
+        // which is a reply and so is dropped to keep a user turn first
+        expect(sent).toHaveLength(0);
+        expect(message).toBe('m'.repeat(5000));
+        expect(sentDraft).toEqual(draft);
+    });
+
+    it('keeps the history that still fits beside the draft', async () => {
+        await send('latest request', { name: 'A', systemPrompt: 'p'.repeat(40000), firstMessage: '' });
+        expect(generate.mock.calls[0][0]).toHaveLength(4);
+    });
+});
