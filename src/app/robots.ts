@@ -1,38 +1,28 @@
 import type { MetadataRoute } from 'next';
 
+const PUBLIC_PATHS = ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions', '/compare', '/ai-info', '/llms.txt', '/llms-full.txt'];
+
+const AI_CRAWLERS = [
+    'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
+    'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'Claude-Web',
+    'PerplexityBot', 'Perplexity-User',
+    'Google-Extended', 'Applebot-Extended',
+];
+
 export default function robots(): MetadataRoute.Robots {
     return {
         rules: [
-            // AI search crawlers — explicitly allowed for AEO/GEO
+            // AI assistants and their search crawlers: explicitly welcome on the public pages (AEO/GEO).
+            // Named so the intent is clear; they would also match "*" below.
             {
-                userAgent: 'GPTBot',
-                allow: ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions'],
-                disallow: ['/api/', '/portal', '/onboarding'],
-            },
-            {
-                userAgent: 'ChatGPT-User',
-                allow: ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions'],
-                disallow: ['/api/', '/portal', '/onboarding'],
-            },
-            {
-                userAgent: 'Claude-Web',
-                allow: ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions'],
-                disallow: ['/api/', '/portal', '/onboarding'],
-            },
-            {
-                userAgent: 'PerplexityBot',
-                allow: ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions'],
-                disallow: ['/api/', '/portal', '/onboarding'],
-            },
-            {
-                userAgent: 'Google-Extended',
-                allow: ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions'],
+                userAgent: AI_CRAWLERS,
+                allow: PUBLIC_PATHS,
                 disallow: ['/api/', '/portal', '/onboarding'],
             },
             // Default rule for all other crawlers (Googlebot, Bingbot, etc.)
             {
                 userAgent: '*',
-                allow: ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions'],
+                allow: PUBLIC_PATHS,
                 disallow: [
                     '/agents',
                     '/calls',

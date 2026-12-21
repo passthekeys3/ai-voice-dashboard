@@ -24,6 +24,7 @@ const publicRoutes = [
     '/terms',
     '/solutions',     // Public industry solution pages
     '/compare',       // Public comparison pages
+    '/ai-info',       // Facts page for AI assistants
     '/icon',          // Auto-generated images (favicon, apple icon, OG, logo)
     '/apple-icon',
     '/opengraph-image',

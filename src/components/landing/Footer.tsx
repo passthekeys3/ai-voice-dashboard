@@ -5,6 +5,7 @@ import { Twitter } from 'lucide-react';
 import { useInView } from '@/hooks/useInView';
 import { Logo } from '@/components/Logo';
 import { SOLUTION_LINKS, solutionHref } from '@/lib/marketing/solution-links';
+import { COMPARE_LINKS } from '@/lib/marketing/compare-links';
 
 const productLinks = [
     { label: 'How it works', href: '/#how-it-works' },
@@ -20,7 +21,8 @@ const solutionLinks = [
 
 const resourceLinks = [
     { label: 'Blog', href: '/blog' },
-    { label: 'BuildVoiceAI vs ChatDash', href: '/compare/chatdash' },
+    ...COMPARE_LINKS.map(({ slug, label }) => ({ label, href: `/compare/${slug}` })),
+    { label: 'AI info', href: '/ai-info' },
     { label: 'Documentation', href: 'https://docs.buildvoiceai.com', external: true },
     { label: 'Getting Started', href: 'https://docs.buildvoiceai.com/docs/getting-started', external: true },
     { label: 'API Reference', href: 'https://docs.buildvoiceai.com/docs/reference', external: true },

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Mail, Eye, EyeOff, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
+import { HEARD_OPTIONS, isAiSource } from '@/lib/marketing/heard';
 
 export default function SignupPage() {
     const [email, setEmail] = useState('');
@@ -17,6 +18,8 @@ export default function SignupPage() {
     const [fullName, setFullName] = useState('');
     const [agencyName, setAgencyName] = useState('');
     const [promoCode, setPromoCode] = useState('');
+    const [heardFrom, setHeardFrom] = useState('');
+    const [aiPrompt, setAiPrompt] = useState('');
     const [showPromo, setShowPromo] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
@@ -54,6 +57,8 @@ export default function SignupPage() {
                 body: JSON.stringify({
                     email, password, fullName, agencyName,
                     ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
+                    ...(heardFrom ? { heardFrom } : {}),
+                    ...(isAiSource(heardFrom) && aiPrompt.trim() ? { aiPrompt: aiPrompt.trim() } : {}),
                     ...(honeypot ? { _hp: honeypot } : {}),
                     _t: elapsed,
                 }),
@@ -194,6 +199,33 @@ export default function SignupPage() {
                         required
                     />
                 </div>
+                <div className="space-y-2">
+                    <Label htmlFor="heardFrom">How did you hear about BuildVoiceAI? (optional)</Label>
+                    <select
+                        id="heardFrom"
+                        value={heardFrom}
+                        onChange={(e) => setHeardFrom(e.target.value)}
+                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
+                        <option value="">Choose one</option>
+                        {HEARD_OPTIONS.map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                        ))}
+                    </select>
+                </div>
+                {isAiSource(heardFrom) && (
+                    <div className="space-y-2">
+                        <Label htmlFor="aiPrompt">What did you ask it? (optional, roughly is fine)</Label>
+                        <Input
+                            id="aiPrompt"
+                            type="text"
+                            maxLength={500}
+                            placeholder="e.g. best white-label voice AI platform"
+                            value={aiPrompt}
+                            onChange={(e) => setAiPrompt(e.target.value)}
+                        />
+                    </div>
+                )}
                 <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input

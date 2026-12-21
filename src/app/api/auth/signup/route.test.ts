@@ -85,3 +85,43 @@ describe('POST /api/auth/signup promo codes', () => {
         expect(createUser).not.toHaveBeenCalled();
     });
 });
+
+describe('POST /api/auth/signup "How did you hear about us"', () => {
+    beforeEach(() => {
+        vi.resetModules();
+        createUser.mockReset();
+        createUser.mockResolvedValue({ data: { user: null }, error: null });
+    });
+
+    function heardRequest(extra: Record<string, unknown>) {
+        return new NextRequest('http://localhost/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: 'owner@example.com',
+                password: 'Passw0rdOK',
+                fullName: 'Test Owner',
+                agencyName: 'Test Agency',
+                _t: 30,
+                ...extra,
+            }),
+        });
+    }
+
+    it('stores the AI assistant and what they asked in the user metadata', async () => {
+        const { POST } = await import('./route');
+        await POST(heardRequest({ heardFrom: 'claude', aiPrompt: 'white label voice ai for agencies' }));
+        expect(createUser.mock.calls[0][0].user_metadata).toMatchObject({
+            heard_from: 'claude',
+            ai_prompt: 'white label voice ai for agencies',
+        });
+    });
+
+    it('stores nothing extra when the question is skipped or the answer is unknown', async () => {
+        const { POST } = await import('./route');
+        await POST(heardRequest({ heardFrom: 'not-a-choice', aiPrompt: 'x' }));
+        const meta = createUser.mock.calls[0][0].user_metadata;
+        expect(meta.heard_from).toBeUndefined();
+        expect(meta.ai_prompt).toBeUndefined();
+    });
+});
