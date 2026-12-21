@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { getRetellAgentVersions, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
+import { getRetellAgent, getRetellAgentVersions, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import { isValidUuid } from '@/lib/validation';
 
 interface RouteParams {
@@ -56,9 +56,17 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         // Fetch all versions of this agent from Retell
         const versions = await getRetellAgentVersions(apiKey, agent.external_id);
 
-        // Separate draft and published
-        const published = versions.find(v => v.is_published);
-        const draft = versions.find(v => !v.is_published);
+        // The list holds summaries only, so pick the version numbers from it and
+        // load those in full. A draft older than the published version is not one.
+        const newest = (isPublished: boolean) => Math.max(-1, ...versions
+            .filter(v => !!v.is_published === isPublished)
+            .map(v => v.version ?? -1));
+        const publishedNumber = newest(true);
+        const draftNumber = newest(false);
+        const [published, draft] = await Promise.all([
+            publishedNumber >= 0 ? getRetellAgent(apiKey, agent.external_id, publishedNumber) : null,
+            draftNumber > publishedNumber ? getRetellAgent(apiKey, agent.external_id, draftNumber) : null,
+        ]);
 
         const hasTranscriptUpdated = (events?: string[]) =>
             events?.includes('transcript_updated') ?? false;
@@ -68,14 +76,14 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
             external_id: agent.external_id,
             required_events: REQUIRED_WEBHOOK_EVENTS,
             published_version: published ? {
-                version: published.version,
+                version: publishedNumber,
                 webhook_url: published.webhook_url || null,
                 webhook_events: published.webhook_events || [],
                 has_transcript_updated: hasTranscriptUpdated(published.webhook_events),
                 is_published: true,
             } : null,
             draft_version: draft ? {
-                version: draft.version,
+                version: draftNumber,
                 webhook_url: draft.webhook_url || null,
                 webhook_events: draft.webhook_events || [],
                 has_transcript_updated: hasTranscriptUpdated(draft.webhook_events),
@@ -87,7 +95,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
                 : !hasTranscriptUpdated(published.webhook_events)
                     ? 'PUBLISHED VERSION MISSING transcript_updated — run Sync to fix'
                     : !published.webhook_url
-                        ? 'PUBLISHED VERSION MISSING webhook_url — run Sync to fix'
+                        ? 'PUBLISHED VERSION has the required events; webhook_url not set on the agent, relies on the account-level webhook in Retell'
                         : 'OK — published version has correct webhook config',
         });
     } catch (error) {

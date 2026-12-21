@@ -240,9 +240,11 @@ export async function listRetellAgents(apiKey: string): Promise<RetellAgent[]> {
 
 export async function getRetellAgent(
     apiKey: string,
-    agentId: string
+    agentId: string,
+    version?: number | 'latest' | 'latest_published'
 ): Promise<RetellAgent> {
-    return retellFetch<RetellAgent>(apiKey, `/get-agent/${encodeURIComponent(agentId)}`);
+    const query = version === undefined ? '' : `?version=${version}`;
+    return retellFetch<RetellAgent>(apiKey, `/get-agent/${encodeURIComponent(agentId)}${query}`);
 }
 
 export async function createRetellAgent(
@@ -411,6 +413,7 @@ export async function setRetellBookingTools(
     return true;
 }
 
+/** Version summaries only (no webhook or voice config); load one with getRetellAgent. */
 export async function getRetellAgentVersions(
     apiKey: string,
     agentId: string
