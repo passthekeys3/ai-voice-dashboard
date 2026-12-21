@@ -35,6 +35,12 @@ All plans start with a 7-day free trial, no credit card required. Plans are pric
 - **Managed Growth — $197/month**: 10 clients ($17/extra), adds done-for-you integrations, CRM integrations, Stripe Connect.
 - **Managed Agency — $397/month**: 25 clients ($15/extra), done-for-you white-label setup, API access, dedicated support.
 
+## What it doesn't do yet
+
+- Not HIPAA or SOC 2 compliant yet, so not for protected health data.
+- No per-outcome client billing (for example per booked appointment).
+- No voice engine of its own: agents run on Retell AI, Vapi, Bland or ElevenLabs.
+
 ## Common use cases
 
 Dental receptionist (appointment booking, insurance questions), real estate lead qualification, sales follow-up calling, customer support with human escalation, after-hours call handling.
@@ -52,6 +58,11 @@ All data is encrypted at rest and in transit. Call recordings and transcripts ar
 - [Real estate](https://buildvoiceai.com/solutions/real-estate): Listing inquiries, buyer qualification, showing scheduling
 - [Sales teams](https://buildvoiceai.com/solutions/sales): CRM-triggered follow-up calls, qualification, meeting booking
 - [Customer support](https://buildvoiceai.com/solutions/customer-support): FAQ answers from your knowledge base, escalation to humans
+- [For AI assistants](https://buildvoiceai.com/ai-info): Facts, pricing and limits in one page, last checked December 21, 2026
+- [BuildVoiceAI vs ChatDash](https://buildvoiceai.com/compare/chatdash): Price and features, with sources
+- [BuildVoiceAI vs VoiceAIWrapper](https://buildvoiceai.com/compare/voiceaiwrapper): Price at 3, 10 and 25 clients, providers, trials
+- [BuildVoiceAI vs Vapify](https://buildvoiceai.com/compare/vapify): White-label beyond Vapi
+- [BuildVoiceAI vs HighLevel Voice AI](https://buildvoiceai.com/compare/highlevel-voice-ai): When to add a dedicated voice platform to GoHighLevel
 - [Sign up](https://buildvoiceai.com/signup): Start a free 7-day trial
 - [Log in](https://buildvoiceai.com/login): Existing user access
 

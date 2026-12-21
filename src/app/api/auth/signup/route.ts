@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { heardMetadata } from '@/lib/marketing/heard';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { waitUntil } from '@vercel/functions';
 import { sendEmail } from '@/lib/email/send';
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     try {
         const bodyOrError = await safeParseJson(request);
         if (bodyOrError instanceof NextResponse) return bodyOrError;
-        const { email, password, fullName, agencyName, promoCode, _hp, _t } = bodyOrError;
+        const { email, password, fullName, agencyName, promoCode, heardFrom, aiPrompt, _hp, _t } = bodyOrError;
 
         // Honeypot field — if filled, silently reject (bots auto-fill hidden fields)
         // Timing check — real users take at least 3 seconds to fill a signup form
@@ -125,6 +126,8 @@ export async function POST(request: NextRequest) {
                 full_name: sanitizedName,
                 agency_name: sanitizedAgencyName,
                 role: 'agency_admin',
+                // Optional "How did you hear about BuildVoiceAI?" answer (see src/lib/marketing/heard.ts).
+                ...heardMetadata(heardFrom, aiPrompt),
             },
         });
 
