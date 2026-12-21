@@ -287,7 +287,7 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
                     variant="ghost"
                     size="icon"
                     onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                    className="h-9 w-9 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="relative h-9 w-9 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                     aria-label="Toggle theme"
                 >
                     <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
