@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { publishRetellAgent, retellModelFields } from '@/lib/providers/retell';
+import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel } from '@/lib/providers/retell';
 import { resolveProviderApiKeys, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
 import type { VoiceProvider } from '@/types';
 import { createVapiAssistant } from '@/lib/providers/vapi';
@@ -9,7 +9,7 @@ import { createBlandPathway } from '@/lib/providers/bland';
 import { createElevenLabsAgent } from '@/lib/providers/elevenlabs';
 import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import { safeParseJson } from '@/lib/validation';
-import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider } from '@/lib/constants/config';
+import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel } from '@/lib/constants/config';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
 
 const PROVIDER_API_TIMEOUT = 15_000;
@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
 
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || `https://${process.env.VERCEL_URL}`;
         let externalId: string;
+        let retellVoiceModel: string | null = null;
         const agentConfig: Record<string, unknown> = {};
 
         if (provider === 'retell') {
@@ -141,7 +142,11 @@ export async function POST(request: NextRequest) {
 
             const retellLlm = await llmResponse.json();
 
-            // Step 2: Create the agent with the LLM ID and voice
+            // Step 2: Create the agent with the LLM ID and voice. Only send a voice
+            // model that fits the voice's own TTS provider; Retell rejects the rest.
+            retellVoiceModel = isRetellS2SModel(llm_model || DEFAULT_MODELS.retell.llm)
+                ? null
+                : await resolveRetellVoiceModel(apiKey, voice_id, voice_model || DEFAULT_MODELS.retell.voice);
             const retellResponse = await fetch('https://api.retellai.com/create-agent', {
                 method: 'POST',
                 headers: {
@@ -151,7 +156,7 @@ export async function POST(request: NextRequest) {
                 body: JSON.stringify({
                     agent_name: name.trim(),
                     voice_id,
-                    ...(voice_model ? { voice_model } : {}),
+                    ...(retellVoiceModel ? { voice_model: retellVoiceModel } : {}),
                     response_engine: {
                         type: 'retell-llm',
                         llm_id: retellLlm.llm_id,
@@ -191,7 +196,7 @@ export async function POST(request: NextRequest) {
             }
 
             agentConfig.voice_id = voice_id;
-            agentConfig.voice_model = voice_model || DEFAULT_MODELS.retell.voice;
+            agentConfig.voice_model = retellVoiceModel ?? '';
             agentConfig.llm_model = llm_model || DEFAULT_MODELS.retell.llm;
             agentConfig.system_prompt = system_prompt;
             agentConfig.first_message = first_message;

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { updateRetellAgent, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
+import { updateRetellAgent, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, resolveRetellVoiceModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
 import { getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiSystemPrompt } from '@/lib/providers/vapi';
 import { DEFAULT_MODELS, vapiModelProvider } from '@/lib/constants/config';
 import { getBlandPathway, updateBlandPathway } from '@/lib/providers/bland';
@@ -211,7 +211,17 @@ export async function PATCH(
                 const updateData: Record<string, unknown> = {};
                 if (body.agent_name !== undefined) updateData.agent_name = body.agent_name;
                 if (body.voice_id !== undefined) updateData.voice_id = body.voice_id;
-                if (body.voice_model !== undefined) updateData.voice_model = body.voice_model;
+                // Retell only accepts a voice model from the voice's own TTS provider
+                // (an ElevenLabs model on a MiniMax voice is a 400). When the voice or
+                // the model changes, send the model only if it fits, else null so the
+                // voice's default applies.
+                if (body.voice_id !== undefined || body.voice_model !== undefined) {
+                    const voiceId = body.voice_id ?? retellAgent.voice_id;
+                    const requested = body.voice_model !== undefined ? body.voice_model : retellAgent.voice_model;
+                    if (voiceId && (requested || body.voice_model !== undefined)) {
+                        updateData.voice_model = await resolveRetellVoiceModel(apiKey, voiceId, requested);
+                    }
+                }
                 if (body.language !== undefined) updateData.language = body.language;
                 if (body.responsiveness !== undefined) updateData.responsiveness = body.responsiveness;
                 if (body.enable_safety_guardrails !== undefined) updateData.enable_safety_guardrails = body.enable_safety_guardrails;
@@ -249,7 +259,7 @@ export async function PATCH(
                     ...agent.config,
                     agent_name: body.agent_name !== undefined ? body.agent_name : agent.config?.agent_name,
                     voice_id: body.voice_id !== undefined ? body.voice_id : agent.config?.voice_id,
-                    voice_model: body.voice_model !== undefined ? body.voice_model : agent.config?.voice_model,
+                    voice_model: 'voice_model' in updateData ? (updateData.voice_model as string | null) ?? '' : agent.config?.voice_model,
                     language: body.language !== undefined ? body.language : agent.config?.language,
                     responsiveness: body.responsiveness !== undefined ? body.responsiveness : agent.config?.responsiveness,
                     llm_prompt: body.prompt !== undefined ? body.prompt : agent.config?.llm_prompt,
