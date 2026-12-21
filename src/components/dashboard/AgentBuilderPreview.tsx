@@ -25,7 +25,7 @@ import type { AgentDraft, BuilderContext } from '@/lib/agent-builder/types';
 import type { VoiceProvider } from '@/types';
 import type { WorkflowTemplate } from '@/lib/agent-builder/templates';
 import type { CreatedAgentData } from './AgentBuilder';
-import { PROVIDER_LABELS, defaultModelsFor, llmModelsFor, voiceModelsFor, formatCostPerMin, isRetellS2SModel } from '@/lib/constants/config';
+import { PROVIDER_LABELS, defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel } from '@/lib/constants/config';
 import { CostEstimate } from './CostEstimate';
 import Link from 'next/link';
 
@@ -254,23 +254,28 @@ export function AgentBuilderPreview({
                                 selectedVoiceName={draft.voiceName || ''}
                                 provider={draft.provider}
                                 onVoiceSelect={(voiceId, voiceName) =>
-                                    onDraftUpdate({ voiceId, voiceName })
+                                    onDraftUpdate({
+                                        voiceId,
+                                        voiceName,
+                                        // Keep the voice model in step with the voice's provider (e.g. Cartesia voices take Sonic models)
+                                        voiceModel: fitVoiceModel(draft.provider, voiceId, draft.voiceModel) || draft.voiceModel,
+                                    })
                                 }
                             />
                         </Section>
 
                         {/* Voice Model (Retell + ElevenLabs; speech-to-speech LLMs bring their own voice) */}
-                        {voiceModelsFor(draft.provider).length > 0 && !isRetellS2SModel(draft.llmModel) && (
+                        {voiceModelsFor(draft.provider, draft.voiceId).length > 0 && !isRetellS2SModel(draft.llmModel) && (
                             <Section icon={<Mic className="h-3.5 w-3.5" />} label="Voice Model">
                                 <Select
-                                    value={draft.voiceModel || defaultModelsFor(draft.provider).voiceModel}
+                                    value={fitVoiceModel(draft.provider, draft.voiceId, draft.voiceModel)}
                                     onValueChange={(value: string) => onDraftUpdate({ voiceModel: value })}
                                 >
                                     <SelectTrigger className="text-sm">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {voiceModelsFor(draft.provider).map((m) => (
+                                        {voiceModelsFor(draft.provider, draft.voiceId).map((m) => (
                                             <SelectItem key={m.value} value={m.value}>
                                                 <span>{m.label}</span>
                                                 <span className="text-muted-foreground ml-2 text-xs">{formatCostPerMin(m.costPerMin)}</span>
@@ -305,8 +310,9 @@ export function AgentBuilderPreview({
 
                         <CostEstimate
                             provider={draft.provider}
-                            voiceModel={draft.voiceModel || defaultModelsFor(draft.provider).voiceModel}
+                            voiceModel={fitVoiceModel(draft.provider, draft.voiceId, draft.voiceModel)}
                             llmModel={draft.llmModel || defaultModelsFor(draft.provider).llmModel}
+                            voiceId={draft.voiceId}
                             className="px-1 py-1.5"
                         />
 

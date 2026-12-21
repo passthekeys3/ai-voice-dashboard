@@ -720,7 +720,7 @@ const RETELL_VOICE_MODEL_FAMILIES: Record<string, (model: string) => boolean> = 
     cartesia: (m) => m.startsWith('sonic-'),
     openai: (m) => m === 'tts-1' || m === 'gpt-4o-mini-tts',
     minimax: (m) => m.startsWith('speech-'),
-    fish_audio: (m) => m === 's1' || /^s2(\.\d+)?-pro$/.test(m),
+    fish_audio: (m) => m === 's1' || /^s\d+(\.\d+)?-pro$/.test(m),
     inworld: (m) => m.startsWith('inworld-'),
 };
 

@@ -9,12 +9,14 @@ interface CostEstimateProps {
     provider: VoiceProvider;
     voiceModel: string;
     llmModel: string;
+    /** Retell voice ID, so non-ElevenLabs voices are priced at Retell's standard voice rate */
+    voiceId?: string | null;
     className?: string;
 }
 
 /** "Est. ~$X/min" line with a hover/focus breakdown. Renders nothing for providers we don't estimate. */
-export function CostEstimate({ provider, voiceModel, llmModel, className }: CostEstimateProps) {
-    const cost = estimateCostPerMin(provider, voiceModel, llmModel);
+export function CostEstimate({ provider, voiceModel, llmModel, voiceId, className }: CostEstimateProps) {
+    const cost = estimateCostPerMin(provider, voiceModel, llmModel, voiceId);
     if (!cost) return null;
 
     const rows: Array<[label: string, value: string]> = [
