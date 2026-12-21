@@ -24,7 +24,7 @@ export interface EmailIdentity {
 }
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+export const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const DOMAIN = /^(?=.{1,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$/i;
 
 /** A display name safe for an email From header. */
@@ -45,7 +45,7 @@ export function emailIdentity(agency: WhiteLabelAgency, appUrl = process.env.NEX
     return { fromName, replyTo, logoUrl, color, portalUrl };
 }
 
-function brandedLayout(identity: EmailIdentity, content: string): string {
+export function brandedLayout(identity: EmailIdentity, content: string): string {
     const name = escapeHtml(identity.fromName);
     const header = identity.logoUrl
         ? `<img src="${escapeHtml(identity.logoUrl)}" alt="${name}" style="max-height:48px;max-width:200px;" />`
@@ -66,7 +66,7 @@ function brandedLayout(identity: EmailIdentity, content: string): string {
 </html>`;
 }
 
-function button(identity: EmailIdentity, href: string, label: string): string {
+export function button(identity: EmailIdentity, href: string, label: string): string {
     return `<table cellpadding="0" cellspacing="0" style="margin:0 0 24px;"><tr>
 <td style="background-color:${identity.color};border-radius:8px;padding:12px 24px;">
 <a href="${escapeHtml(href)}" style="color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;display:inline-block;">${escapeHtml(label)}</a>

@@ -214,6 +214,9 @@ export interface Client {
     stripe_subscription_id?: string;
     next_billing_date?: string;
     ai_call_analysis?: boolean; // Per-client opt-in for AI call analysis ($0.01/call)
+    // Monthly report email (opt-in per client)
+    report_enabled?: boolean;
+    report_recipients?: string[];
     // Per-client voice provider API keys (null = use agency key)
     retell_api_key?: string;
     vapi_api_key?: string;

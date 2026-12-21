@@ -18,11 +18,12 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ClientHeaderEditor } from '@/components/dashboard/ClientHeaderEditor';
 import { ClientBrandingEditor } from '@/components/dashboard/ClientBrandingEditor';
+import { ClientReportSettings } from '@/components/dashboard/ClientReportSettings';
 import { CopyableId } from '@/components/dashboard/CopyableId';
 import { ArrowLeft, Users, Bot, Phone, ArrowRight, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { checkFeatureAccess, getTierFromPriceId } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
 import { isValidUuid } from '@/lib/validation';
 import type { Profile, Client, Agent, Call } from '@/types';
@@ -301,6 +302,19 @@ export default async function ClientDetailPage({
                     agencyId={user.agency.id}
                     isAgencyDefault={false}
                     clientId={id}
+                />
+
+                {/* Monthly report email */}
+                <ClientReportSettings
+                    clientId={id}
+                    initialEnabled={(client as Client).report_enabled === true}
+                    initialRecipients={(client as Client).report_recipients ?? []}
+                    accessMessage={checkFeatureAccess(
+                        user.agency.subscription_price_id,
+                        user.agency.subscription_status,
+                        'white_label',
+                        user.agency.beta_ends_at,
+                    )}
                 />
 
                 {/* Billing Section */}

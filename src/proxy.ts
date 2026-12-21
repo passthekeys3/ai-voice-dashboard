@@ -11,6 +11,8 @@ const publicRoutes = [
     '/api/hubspot/trigger-call',
     '/api/hubspot/webhook',        // HubSpot events (own signature check)
     '/api/trigger-call',
+    '/report-unsubscribe',        // Report unsubscribe page (signed link from an email)
+    '/api/reports/unsubscribe',   // Report unsubscribe endpoint (signed link; also one-click POSTs from mail apps)
     '/widget',        // Widget page (iframe content)
     '/api/widget',    // Widget session API
     '/landing',       // Public marketing landing page

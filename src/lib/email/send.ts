@@ -22,6 +22,8 @@ export interface SendEmailOptions {
     replyTo?: string;
     /** Sender display name (white-label), keeping the platform's sending address */
     fromName?: string;
+    /** Extra headers, e.g. List-Unsubscribe */
+    headers?: Record<string, string>;
 }
 
 /** Build a From header with a different display name but the same address. */
@@ -55,6 +57,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
             html: options.html,
             text: options.text,
             replyTo: options.replyTo,
+            ...(options.headers ? { headers: options.headers } : {}),
         });
 
         if (error) {

@@ -9,7 +9,7 @@ export type Result = { data?: unknown; error?: unknown; count?: number | null };
 
 const METHODS = [
     'select', 'insert', 'update', 'upsert', 'delete', 'eq', 'neq', 'in', 'is', 'like', 'ilike',
-    'lte', 'gte', 'order', 'limit', 'range', 'single', 'maybeSingle',
+    'lt', 'lte', 'gte', 'order', 'limit', 'range', 'single', 'maybeSingle',
 ];
 
 export function createFakeSupabase(respond: (table: string, ops: RecordedOp[]) => Result | undefined) {
