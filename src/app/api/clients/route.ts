@@ -12,7 +12,8 @@ import {
     withErrorHandling,
 } from '@/lib/api/response';
 import { VALID_BILLING_TYPES } from '@/lib/constants/config';
-import { getTierFromPriceId, getTierConfig, isSubscriptionActive } from '@/lib/billing/tiers';
+import { isSubscriptionActive } from '@/lib/billing/tiers';
+import { ClientLimitError, ClientSaveError, createClientAccount } from '@/lib/clients/create';
 import { maskClientApiKeys } from '@/lib/clients/mask-keys';
 
 export const GET = withErrorHandling(async () => {
@@ -95,59 +96,15 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         return badRequest('Billing amount is required when billing type is set');
     }
 
-    // ---- Tier limit enforcement ----
-    const supabase = await createClient();
-
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
-    if (tierInfo) {
-        const tierConfig = getTierConfig(tierInfo.tier, tierInfo.planType);
-        if (tierConfig && tierConfig.limits.maxClients !== Infinity) {
-            const { count, error: countError } = await supabase
-                .from('clients')
-                .select('id', { count: 'exact', head: true })
-                .eq('agency_id', user.agency.id);
-
-            if (!countError && count !== null && count >= tierConfig.limits.maxClients) {
-                return forbidden(
-                    `Client limit reached (${count}/${tierConfig.limits.maxClients}). Upgrade your plan to add more clients.`
-                );
-            }
+    try {
+        return created(await createClientAccount(await createClient(), user.agency, {
+            name, email, branding, billing_type, billing_amount_cents,
+        }));
+    } catch (error) {
+        if (error instanceof ClientLimitError) {
+            return forbidden(`${error.message} Upgrade your plan to add more clients.`);
         }
+        if (error instanceof ClientSaveError) return databaseError(error.cause);
+        throw error;
     }
-
-    // Auto-generate slug from name
-    const baseSlug = name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-
-    // Add random suffix to ensure uniqueness
-    const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
-
-    // Build insert data
-    const insertData: Record<string, unknown> = {
-        agency_id: user.agency.id,
-        name,
-        email,
-        slug,
-        branding: branding || {},
-    };
-
-    // Add billing fields if provided
-    if (billing_type) {
-        insertData.billing_type = billing_type;
-        insertData.billing_amount_cents = billing_amount_cents;
-    }
-
-    const { data: client, error } = await supabase
-        .from('clients')
-        .insert(insertData)
-        .select()
-        .single();
-
-    if (error) {
-        return databaseError(error);
-    }
-
-    return created(client);
 });
