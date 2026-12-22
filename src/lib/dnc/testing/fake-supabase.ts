@@ -8,7 +8,7 @@ export interface RecordedQuery { table: string; ops: RecordedOp[] }
 export type Result = { data?: unknown; error?: unknown; count?: number | null };
 
 const METHODS = [
-    'select', 'insert', 'update', 'upsert', 'delete', 'eq', 'neq', 'in', 'is', 'like', 'ilike',
+    'select', 'insert', 'update', 'upsert', 'delete', 'eq', 'neq', 'in', 'is', 'not', 'or', 'like', 'ilike',
     'lt', 'lte', 'gte', 'order', 'limit', 'range', 'single', 'maybeSingle',
 ];
 

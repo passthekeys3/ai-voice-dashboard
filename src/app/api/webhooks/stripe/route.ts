@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import Stripe from 'stripe';
-import { waitUntil } from '@vercel/functions';
 import { createServiceClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/lib/email/send';
 import { paymentReceivedEmail, paymentFailedEmail } from '@/lib/email/templates';
 import { getTierFromPriceId } from '@/lib/billing/tiers';
 import { getStripe } from '@/lib/stripe';
+import { processStripeEvent, type AfterRecorded } from '@/lib/billing/process-stripe-event';
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -53,9 +53,11 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
         .from('agencies')
         .select('id')
         .eq('stripe_customer_id', customerId)
-        .single();
+        .maybeSingle();
 
-    if (agencyError || !agency) {
+    if (agencyError) throw new Error(`Agency lookup failed: ${agencyError.code}`);
+
+    if (!agency) {
         // Fallback: use agency_id from subscription metadata (set by our checkout code).
         // This handles the first subscription event before stripe_customer_id is stored.
         // Safe because Stripe webhook signatures prevent external spoofing of metadata.
@@ -66,11 +68,13 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
         }
 
         // Defense-in-depth: verify the target agency doesn't already belong to a different Stripe customer
-        const { data: targetAgency } = await supabase
+        const { data: targetAgency, error: targetError } = await supabase
             .from('agencies')
             .select('id, stripe_customer_id')
             .eq('id', agencyId)
-            .single();
+            .maybeSingle();
+
+        if (targetError) throw new Error(`Agency lookup failed: ${targetError.code}`);
 
         if (!targetAgency) {
             console.error(`Agency ${agencyId} from subscription metadata not found`);
@@ -97,11 +101,8 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
             })
             .eq('id', agencyId);
 
-        if (updateError) {
-            console.error('Error updating agency subscription:', updateError.code);
-        } else {
-            console.info(`Updated subscription for agency ${agencyId}: ${subscription.status}`);
-        }
+        if (updateError) throw new Error(`Error updating agency subscription: ${updateError.code}`);
+        console.info(`Updated subscription for agency ${agencyId}: ${subscription.status}`);
         return;
     }
 
@@ -119,11 +120,8 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
         })
         .eq('id', agency.id);
 
-    if (updateError) {
-        console.error('Error updating agency subscription:', updateError.code);
-    } else {
-        console.info(`Updated subscription for agency ${agency.id}: ${subscription.status}`);
-    }
+    if (updateError) throw new Error(`Error updating agency subscription: ${updateError.code}`);
+    console.info(`Updated subscription for agency ${agency.id}: ${subscription.status}`);
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
@@ -135,9 +133,11 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
         .from('agencies')
         .select('id')
         .or(`stripe_customer_id.eq.${customerId},subscription_id.eq.${subscription.id}`)
-        .single();
+        .maybeSingle();
 
-    if (agencyError || !agency) {
+    if (agencyError) throw new Error(`Agency lookup failed: ${agencyError.code}`);
+
+    if (!agency) {
         console.error(`No agency found for deleted subscription ${subscription.id}`);
         return;
     }
@@ -156,112 +156,123 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
         })
         .eq('id', agency.id);
 
-    if (updateError) {
-        console.error('Error clearing agency subscription:', updateError.code);
-    } else {
-        console.info(`Subscription deleted for agency ${agency.id}`);
-    }
+    if (updateError) throw new Error(`Error clearing agency subscription: ${updateError.code}`);
+    console.info(`Subscription deleted for agency ${agency.id}`);
 }
 
-async function handleInvoicePaid(invoice: Stripe.Invoice) {
+async function handleInvoicePaid(invoice: Stripe.Invoice): Promise<AfterRecorded | void> {
     const supabase = createServiceClient();
     const customerId = invoice.customer as string;
 
     // Get agency + admin profile for email notification
-    const { data: agency } = await supabase
+    const { data: agency, error: agencyError } = await supabase
         .from('agencies')
         .select('id, name, subscription_price_id')
         .eq('stripe_customer_id', customerId)
-        .single();
+        .maybeSingle();
+
+    if (agencyError) throw new Error(`Agency lookup failed: ${agencyError.code}`);
 
     if (agency) {
         console.info(`Invoice ${invoice.id} paid for agency ${agency.name} (${agency.id})`);
 
         // Send payment confirmation email to agency admin
-        const { data: admin } = await supabase
+        const { data: admin, error: adminError } = await supabase
             .from('profiles')
             .select('email, full_name')
             .eq('agency_id', agency.id)
             .eq('role', 'agency_admin')
             .limit(1)
-            .single();
+            .maybeSingle();
 
-        if (admin?.email && invoice.amount_paid) {
-            const tierInfo = getTierFromPriceId(agency.subscription_price_id || '');
-            const tierLabel = tierInfo ? tierInfo.tier.charAt(0).toUpperCase() + tierInfo.tier.slice(1) : '';
-            const typeLabel = tierInfo?.planType === 'managed' ? 'Managed ' : '';
-            const planName = tierLabel ? `${typeLabel}${tierLabel}` : 'Subscription';
-            const amount = `$${(invoice.amount_paid / 100).toFixed(2)}`;
-            const invoiceUrl = invoice.hosted_invoice_url || undefined;
+        if (adminError) throw new Error(`Admin lookup failed: ${adminError.code}`);
 
-            await sendEmail({
-                to: admin.email,
-                ...paymentReceivedEmail({
-                    userName: admin.full_name || 'there',
-                    planName,
-                    amount,
-                    invoiceUrl,
-                }),
-            }).catch(() => { /* logged inside sendEmail */ });
-        }
+        // Sent only after the event is recorded, so a retry can't email twice
+        return async () => {
+            if (admin?.email && invoice.amount_paid) {
+                const tierInfo = getTierFromPriceId(agency.subscription_price_id || '');
+                const tierLabel = tierInfo ? tierInfo.tier.charAt(0).toUpperCase() + tierInfo.tier.slice(1) : '';
+                const typeLabel = tierInfo?.planType === 'managed' ? 'Managed ' : '';
+                const planName = tierLabel ? `${typeLabel}${tierLabel}` : 'Subscription';
+                const amount = `$${(invoice.amount_paid / 100).toFixed(2)}`;
+                const invoiceUrl = invoice.hosted_invoice_url || undefined;
+
+                await sendEmail({
+                    to: admin.email,
+                    ...paymentReceivedEmail({
+                        userName: admin.full_name || 'there',
+                        planName,
+                        amount,
+                        invoiceUrl,
+                    }),
+                }).catch(() => { /* logged inside sendEmail */ });
+            }
+        };
     }
 }
 
-async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
+async function handleInvoicePaymentFailed(invoice: Stripe.Invoice): Promise<AfterRecorded | void> {
     const supabase = createServiceClient();
     const customerId = invoice.customer as string;
 
     // Get agency by stripe_customer_id (include integrations for Slack + subscription info for email)
-    const { data: agency } = await supabase
+    const { data: agency, error: agencyError } = await supabase
         .from('agencies')
         .select('id, name, integrations, subscription_price_id')
         .eq('stripe_customer_id', customerId)
-        .single();
+        .maybeSingle();
+
+    if (agencyError) throw new Error(`Agency lookup failed: ${agencyError.code}`);
 
     if (agency) {
         console.warn(`Invoice ${invoice.id} payment failed for agency ${agency.name} (${agency.id})`);
 
         // Send payment failed email to agency admin
-        const { data: admin } = await supabase
+        const { data: admin, error: adminError } = await supabase
             .from('profiles')
             .select('email, full_name')
             .eq('agency_id', agency.id)
             .eq('role', 'agency_admin')
             .limit(1)
-            .single();
+            .maybeSingle();
 
-        if (admin?.email) {
-            const tierInfo2 = getTierFromPriceId(agency.subscription_price_id || '');
-            const tierLabel2 = tierInfo2 ? tierInfo2.tier.charAt(0).toUpperCase() + tierInfo2.tier.slice(1) : '';
-            const typeLabel2 = tierInfo2?.planType === 'managed' ? 'Managed ' : '';
-            const planName = tierLabel2 ? `${typeLabel2}${tierLabel2}` : 'Subscription';
-            const amount = invoice.amount_due ? `$${(invoice.amount_due / 100).toFixed(2)}` : 'your subscription';
+        if (adminError) throw new Error(`Admin lookup failed: ${adminError.code}`);
 
-            await sendEmail({
-                to: admin.email,
-                ...paymentFailedEmail({
-                    userName: admin.full_name || 'there',
-                    planName,
-                    amount,
-                }),
-            }).catch(() => { /* logged inside sendEmail */ });
-        }
+        // Sent only after the event is recorded, so a retry can't notify twice
+        return async () => {
+            if (admin?.email) {
+                const tierInfo2 = getTierFromPriceId(agency.subscription_price_id || '');
+                const tierLabel2 = tierInfo2 ? tierInfo2.tier.charAt(0).toUpperCase() + tierInfo2.tier.slice(1) : '';
+                const typeLabel2 = tierInfo2?.planType === 'managed' ? 'Managed ' : '';
+                const planName = tierLabel2 ? `${typeLabel2}${tierLabel2}` : 'Subscription';
+                const amount = invoice.amount_due ? `$${(invoice.amount_due / 100).toFixed(2)}` : 'your subscription';
 
-        // Send Slack notification if agency has Slack enabled
-        const slackConfig = (agency.integrations as Record<string, unknown> | null)?.slack as { enabled?: boolean; webhook_url?: string } | undefined;
-        if (slackConfig?.enabled && slackConfig.webhook_url) {
-            try {
-                const { sendSlackMessage, buildAlertPayload } = await import('@/lib/integrations/slack');
-                const amountDue = invoice.amount_due ? `$${(invoice.amount_due / 100).toFixed(2)}` : 'unknown amount';
-                const payload = buildAlertPayload(
-                    'Payment Failed',
-                    `Invoice payment of ${amountDue} failed for *${agency.name}*. Please update your payment method to avoid service interruption.`
-                );
-                await sendSlackMessage(slackConfig.webhook_url, payload);
-            } catch (err) {
-                console.error('Failed to send Slack payment failure notification:', err instanceof Error ? err.message : 'Unknown error');
+                await sendEmail({
+                    to: admin.email,
+                    ...paymentFailedEmail({
+                        userName: admin.full_name || 'there',
+                        planName,
+                        amount,
+                    }),
+                }).catch(() => { /* logged inside sendEmail */ });
             }
-        }
+
+            // Send Slack notification if agency has Slack enabled
+            const slackConfig = (agency.integrations as Record<string, unknown> | null)?.slack as { enabled?: boolean; webhook_url?: string } | undefined;
+            if (slackConfig?.enabled && slackConfig.webhook_url) {
+                try {
+                    const { sendSlackMessage, buildAlertPayload } = await import('@/lib/integrations/slack');
+                    const amountDue = invoice.amount_due ? `$${(invoice.amount_due / 100).toFixed(2)}` : 'unknown amount';
+                    const payload = buildAlertPayload(
+                        'Payment Failed',
+                        `Invoice payment of ${amountDue} failed for *${agency.name}*. Please update your payment method to avoid service interruption.`
+                    );
+                    await sendSlackMessage(slackConfig.webhook_url, payload);
+                } catch (err) {
+                    console.error('Failed to send Slack payment failure notification:', err instanceof Error ? err.message : 'Unknown error');
+                }
+            }
+        };
     }
 }
 
@@ -314,60 +325,41 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ received: true });
         }
 
-        // Deduplicate — atomic insert prevents race conditions on concurrent deliveries
-        const supabase = createServiceClient();
-        const { error: insertError } = await supabase
-            .from('webhook_events')
-            .insert({ event_id: event.id });
-
-        if (insertError) {
-            // PK violation means this event was already processed — safe to skip
-            return NextResponse.json({ received: true, duplicate: true });
-        }
-
-        // Handle the event — use waitUntil to ensure completion in serverless
-        const handleEvent = async () => {
+        return await processStripeEvent(event.id, async () => {
             switch (event.type) {
                 case 'customer.subscription.created':
                 case 'customer.subscription.updated': {
                     const subscription = event.data.object as Stripe.Subscription;
                     await handleSubscriptionChange(subscription);
-                    break;
+                    return;
                 }
 
                 case 'customer.subscription.deleted': {
                     const subscription = event.data.object as Stripe.Subscription;
                     await handleSubscriptionDeleted(subscription);
-                    break;
+                    return;
                 }
 
                 case 'invoice.paid': {
                     const invoice = event.data.object as Stripe.Invoice;
-                    await handleInvoicePaid(invoice);
-                    break;
+                    return handleInvoicePaid(invoice);
                 }
 
                 case 'invoice.payment_failed': {
                     const invoice = event.data.object as Stripe.Invoice;
-                    await handleInvoicePaymentFailed(invoice);
-                    break;
+                    return handleInvoicePaymentFailed(invoice);
                 }
 
                 case 'checkout.session.completed': {
                     const session = event.data.object as Stripe.Checkout.Session;
                     await handleCheckoutSessionCompleted(session);
-                    break;
+                    return;
                 }
             }
-        };
-
-        waitUntil(handleEvent().catch(err => {
-            console.error(`Error handling Stripe event ${event.type}:`, err instanceof Error ? err.message : 'Unknown error');
-        }));
-
-        return NextResponse.json({ received: true });
+        });
     } catch (error) {
         console.error('Stripe webhook error:', error instanceof Error ? error.message : 'Unknown error');
-        return NextResponse.json({ received: true, warning: 'Processing error' }, { status: 200 });
+        // A non-2xx makes Stripe deliver the event again
+        return NextResponse.json({ error: 'Processing error' }, { status: 500 });
     }
 }
