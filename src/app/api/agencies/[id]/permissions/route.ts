@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import {
     unauthorized,
@@ -61,7 +61,8 @@ export const PATCH = withErrorHandling(async (
         return badRequest('Permission values must be booleans');
     }
 
-    const supabase = await createClient();
+    // Service client: users can't write agencies directly; the role check above and the id filter scope this
+    const supabase = createServiceClient();
 
     const { data, error } = await supabase
         .from('agencies')
@@ -70,7 +71,7 @@ export const PATCH = withErrorHandling(async (
             updated_at: new Date().toISOString(),
         })
         .eq('id', agencyId)
-        .select()
+        .select('id, default_client_permissions')
         .single();
 
     if (error) {

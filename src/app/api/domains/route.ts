@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { isValidCustomDomain } from '@/lib/getAgencyFromDomain';
@@ -27,7 +27,7 @@ export const GET = withErrorHandling(async () => {
             return NextResponse.json({ error: tierError }, { status: 403 });
         }
 
-        const supabase = await createClient();
+        const supabase = createServiceClient();
 
         const { data: agency, error } = await supabase
             .from('agencies')
@@ -92,7 +92,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         if (bodyOrError instanceof NextResponse) return bodyOrError;
         const { custom_domain, slug } = bodyOrError;
 
-        const supabase = await createClient();
+        const supabase = createServiceClient();
 
         // Validate and update custom domain if provided
         if (custom_domain !== undefined) {
@@ -231,7 +231,7 @@ export const DELETE = withErrorHandling(async () => {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
-        const supabase = await createClient();
+        const supabase = createServiceClient();
 
         // Fetch current domain before clearing it (needed for Vercel cleanup)
         const { data: currentAgency } = await supabase

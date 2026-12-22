@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { verifyDomainOnVercel, isVercelConfigured } from '@/lib/vercel-domains';
@@ -99,7 +99,7 @@ export const POST = withErrorHandling(async () => {
             return NextResponse.json({ error: postTierError }, { status: 403 });
         }
 
-        const supabase = await createClient();
+        const supabase = createServiceClient();
 
         // Get current domain configuration
         const { data: agency, error: fetchError } = await supabase
@@ -224,7 +224,7 @@ export const GET = withErrorHandling(async () => {
             return NextResponse.json({ error: getTierError }, { status: 403 });
         }
 
-        const supabase = await createClient();
+        const supabase = createServiceClient();
 
         const { data: agency, error } = await supabase
             .from('agencies')
