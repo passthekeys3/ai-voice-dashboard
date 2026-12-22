@@ -118,6 +118,8 @@ export async function POST(request: NextRequest) {
                     const invoice = await stripe.invoices.create(
                         {
                             customer: client.stripe_customer_id!,
+                            // Without this the invoice item above is left off and the total is $0
+                            pending_invoice_items_behavior: 'include',
                             auto_advance: true,
                             collection_method: 'charge_automatically',
                             ...(applicationFeeAmount && { application_fee_amount: applicationFeeAmount }),
@@ -203,6 +205,8 @@ export async function POST(request: NextRequest) {
                     const invoice = await stripe.invoices.create(
                         {
                             customer: client.stripe_customer_id!,
+                            // Without this the invoice item above is left off and the total is $0
+                            pending_invoice_items_behavior: 'include',
                             auto_advance: true,
                             collection_method: 'charge_automatically',
                             ...(applicationFeeAmount && { application_fee_amount: applicationFeeAmount }),

@@ -116,6 +116,8 @@ export const POST = withErrorHandling(async (
         const invoice = await stripe.invoices.create(
             {
                 customer: client.stripe_customer_id,
+                // Without this the invoice item above is left off and the total is $0
+                pending_invoice_items_behavior: 'include',
                 auto_advance: true,
                 collection_method: 'send_invoice',
                 days_until_due: 30,
