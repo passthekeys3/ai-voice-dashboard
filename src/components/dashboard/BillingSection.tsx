@@ -343,10 +343,12 @@ export function BillingSection() {
                                     </Button>
                                 </div>
 
-                                {billingData.subscription.status === 'past_due' && (
+                                {['past_due', 'unpaid', 'paused'].includes(billingData.subscription.status ?? '') && (
                                     <div className="p-4 bg-amber-50 dark:bg-amber-950/20 rounded-lg">
                                         <p className="text-amber-700 dark:text-amber-400 font-medium">
-                                            Your subscription payment is past due
+                                            {billingData.subscription.status === 'paused'
+                                                ? 'Your subscription is paused'
+                                                : 'Your subscription payment is past due'}
                                         </p>
                                         <p className="text-sm text-amber-600 dark:text-amber-500 mt-1">
                                             Please update your payment method to restore access.

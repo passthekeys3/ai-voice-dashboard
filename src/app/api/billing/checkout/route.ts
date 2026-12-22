@@ -80,6 +80,16 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
             }, { status: 400 });
         }
 
+        // An unpaid subscription still exists in Stripe, so a new checkout would bill twice.
+        // The upgrade page shows only `error`, so the next step has to be in it.
+        const needsPayment = agency.subscription_id &&
+            ['past_due', 'unpaid', 'paused'].includes(agency.subscription_status ?? '');
+        if (needsPayment) {
+            return NextResponse.json({
+                error: 'You already have a subscription that needs attention. Go to Billing and select Update Payment Method to fix it in the billing portal.',
+            }, { status: 400 });
+        }
+
         let customerId = agency.stripe_customer_id;
 
         // Create or retrieve Stripe customer
