@@ -120,9 +120,9 @@ export function CallsPageClient({
     return (
         <Card>
             <CardHeader>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <CardTitle>All Calls</CardTitle>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                         <div className="flex items-center gap-2">
                             <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
                             <Input

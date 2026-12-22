@@ -31,7 +31,7 @@ export function HeroSection() {
             {/* Subtle dot grid */}
             <div className="landing-grid-bg absolute inset-0 pointer-events-none opacity-40 z-[2]" aria-hidden="true" />
 
-            <div className="relative z-10 max-w-3xl mx-auto text-center space-y-5 mb-12">
+            <div className="relative z-10 max-w-4xl mx-auto text-center space-y-5 mb-12">
                 <h1
                     className={`text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-balance animate-on-scroll stagger-1 ${isInView ? 'is-visible' : ''}`}
                 >
