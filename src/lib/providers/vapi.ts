@@ -3,6 +3,7 @@
  * https://docs.vapi.ai/api-reference/
  */
 
+import { vapiModelProvider } from '@/lib/constants/config';
 import { fetchWithRetry } from '@/lib/retry';
 
 const VAPI_BASE_URL = 'https://api.vapi.ai';
@@ -25,6 +26,8 @@ export interface VapiAssistant {
     voice?: {
         provider: string;
         voiceId: string;
+        /** Vapi's own voices only: 2 is the newer version */
+        version?: number | string;
         speed?: number;
         stability?: number;
     };
@@ -174,6 +177,28 @@ export function extractVapiSystemPrompt(model?: VapiAssistant['model']): string 
 export function withVapiSystemPrompt(messages: VapiMessage[] | undefined, prompt: string): VapiMessage[] {
     const rest = (messages || []).filter(m => m.role !== 'system');
     return [{ role: 'system', content: prompt }, ...rest];
+}
+
+/** Model settings every Vapi model provider accepts */
+const SHARED_MODEL_FIELDS = [
+    'emotionRecognitionEnabled', 'knowledgeBase', 'maxTokens', 'numFastTurns', 'skillIds', 'skillRefs',
+    'temperature', 'toolIds', 'toolRefs', 'tools',
+];
+
+/**
+ * An assistant's model settings with a new model and messages. Vapi replaces the whole model object
+ * on update, so anything left out (tools, knowledge base, token limit) would be deleted.
+ */
+export function withVapiModel(
+    current: VapiAssistant['model'],
+    model: string,
+    messages: VapiMessage[],
+): NonNullable<VapiAssistant['model']> {
+    // The model's own provider when it isn't changing: it may be one we don't offer (Groq, xAI)
+    const provider = current?.model === model ? current.provider : vapiModelProvider(model);
+    const kept = Object.fromEntries(Object.entries(current ?? {}).filter(([key]) =>
+        key !== 'systemPrompt' && (provider === current?.provider || SHARED_MODEL_FIELDS.includes(key))));
+    return { ...kept, provider, model, messages };
 }
 
 export async function updateVapiAssistant(

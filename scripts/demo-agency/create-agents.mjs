@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline';
 import { AGENTS } from './agents.mjs';
 
 const RETELL_VOICES = ['11labs-Lily', '11labs-Dorothy', '11labs-Adrian'];
-const VAPI_VOICE = 'EXAVITQu4vr4xnSDxMaL'; // Sarah
+const VAPI_VOICE = { provider: 'vapi', voiceId: 'Savannah', version: 2 };
 
 function askHidden(question) {
     if (!process.stdin.isTTY) throw new Error('Run this in a terminal, so the keys can be typed in.');
@@ -79,7 +79,7 @@ async function setUpVapi(key, agents) {
         await call('/assistant', {
             name: agent.name,
             firstMessage: agent.greeting,
-            voice: { provider: '11labs', voiceId: VAPI_VOICE },
+            voice: VAPI_VOICE,
             model: { provider: 'openai', model: 'gpt-6-luna', messages: [{ role: 'system', content: agent.prompt }] },
         });
         console.log(`  created: ${agent.name}`);

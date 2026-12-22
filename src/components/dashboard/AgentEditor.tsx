@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, Sparkles, Loader2, ChevronDown, ChevronUp, RefreshCw, Shield } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, vapiModelProvider } from '@/lib/constants/config';
+import { VAPI_VOICE_OPTIONS } from '@/lib/constants/vapi-voices';
 import { CostEstimate } from './CostEstimate';
 import type { VoiceProvider } from '@/types';
 
@@ -41,6 +42,7 @@ interface AgentEditorProps {
 
 // Well-known Vapi voice providers and their voices
 const VAPI_VOICE_PROVIDERS = [
+    { id: 'vapi', name: 'Vapi' },
     { id: 'openai', name: 'OpenAI' },
     { id: '11labs', name: 'ElevenLabs' },
     { id: 'playht', name: 'PlayHT' },
@@ -52,6 +54,7 @@ const VAPI_VOICE_PROVIDERS = [
 
 // Known voices for Vapi TTS providers that have a fixed set
 const VAPI_KNOWN_VOICES: Record<string, { id: string; name: string }[]> = {
+    vapi: VAPI_VOICE_OPTIONS.map((v) => ({ id: v.id, name: `${v.name} (${v.accent} ${v.gender})` })),
     openai: [
         { id: 'alloy', name: 'Alloy' },
         { id: 'ash', name: 'Ash' },
@@ -259,7 +262,8 @@ export function AgentEditor({
                         if (data.data.language !== undefined) setLanguage(data.data.language);
                         if (data.data.responsiveness !== undefined) setResponsiveness(data.data.responsiveness);
                         if (data.data.voice_model) setVoiceModel(data.data.voice_model);
-                        if (data.data.llm_model) setLlmModel(data.data.llm_model);
+                        // Vapi calls it model
+                        if (data.data.llm_model || data.data.model) setLlmModel(data.data.llm_model || data.data.model);
                         if (data.data.first_message !== undefined) setFirstMessage(data.data.first_message);
                         if (data.data.enable_safety_guardrails !== undefined) setGuardrailsEnabled(data.data.enable_safety_guardrails);
                         if (data.data.safety_guardrails_categories !== undefined) setGuardrailCategories(data.data.safety_guardrails_categories);
@@ -498,6 +502,9 @@ export function AgentEditor({
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="select-provider">Select a provider...</SelectItem>
+                                            {voiceProvider && !VAPI_VOICE_PROVIDERS.some((vp) => vp.id === voiceProvider) && (
+                                                <SelectItem value={voiceProvider}>{voiceProvider}</SelectItem>
+                                            )}
                                             {VAPI_VOICE_PROVIDERS.map((vp) => (
                                                 <SelectItem key={vp.id} value={vp.id}>
                                                     {vp.name}
@@ -526,6 +533,9 @@ export function AgentEditor({
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="select-voice">Select a voice...</SelectItem>
+                                            {provider === 'vapi' && voiceId && !voices.some((v) => v.id === voiceId) && (
+                                                <SelectItem value={voiceId}>{voiceId} (current)</SelectItem>
+                                            )}
                                             {voices.map((voice) => (
                                                 <SelectItem key={voice.id} value={voice.id}>
                                                     {voice.name}
@@ -621,6 +631,9 @@ export function AgentEditor({
                                         <SelectValue placeholder="Select a language" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        {language && !LANGUAGES.some((lang) => lang.code === language) && (
+                                            <SelectItem value={language}>{language === 'en' ? 'English' : language}</SelectItem>
+                                        )}
                                         {LANGUAGES.map((lang) => (
                                             <SelectItem key={lang.code} value={lang.code}>
                                                 {lang.name}

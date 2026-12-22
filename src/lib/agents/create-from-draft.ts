@@ -13,6 +13,7 @@ import { createBlandPathway } from '@/lib/providers/bland';
 import { resolveKeysForNewAgent, noKeyMessage, autoSelectProvider } from '@/lib/providers/resolve-keys';
 import { isValidUuid } from '@/lib/validation';
 import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel } from '@/lib/constants/config';
+import { vapiVoice } from '@/lib/constants/vapi-voices';
 import { ServiceError } from '@/lib/service-error';
 
 const MAX_NAME_LENGTH = 200;
@@ -227,7 +228,7 @@ export async function createAgentFromDraft(
             },
             body: JSON.stringify({
                 name: safeName,
-                voice: { provider: '11labs', voiceId: draft.voiceId },
+                voice: vapiVoice(draft.voiceId),
                 firstMessage: safeFirstMessage || undefined,
                 model: {
                     provider: vapiModelProvider(draft.llmModel || DEFAULT_MODELS.vapi.llm),
@@ -293,7 +294,7 @@ export async function createAgentFromDraft(
         agentConfig.voice_model = retellVoiceModel ?? '';
         agentConfig.llm_model = draft.llmModel || DEFAULT_MODELS.retell.llm;
     } else if (provider === 'vapi') {
-        agentConfig.voice_provider = '11labs';
+        agentConfig.voice_provider = vapiVoice(draft.voiceId).provider;
         agentConfig.llm_model = draft.llmModel || DEFAULT_MODELS.vapi.llm;
         agentConfig.llm_provider = vapiModelProvider(agentConfig.llm_model as string);
     } else if (provider === 'elevenlabs') {

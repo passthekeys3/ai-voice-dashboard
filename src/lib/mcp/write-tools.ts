@@ -11,6 +11,7 @@ import { DEFAULT_CALLS_PER_BATCH, MAX_CALLS_PER_BATCH, MAX_CAMPAIGN_CONTACTS } f
 import { createCampaign } from '@/lib/campaigns/create';
 import { createClientAccount } from '@/lib/clients/create';
 import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS } from '@/lib/constants/config';
+import { vapiVoice } from '@/lib/constants/vapi-voices';
 import { autoSelectProvider, getProviderKey, noKeyMessage, resolveKeysForNewAgent, resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 import { listVoices } from '@/lib/providers/voices';
 import { ServiceError } from '@/lib/service-error';
@@ -163,8 +164,7 @@ export function addWriteTools(server: McpServer, ctx: ToolContext): void {
                 ...(prompt !== undefined && { prompt }),
                 ...(greeting !== undefined && { first_message: greeting }),
                 ...(voice && { voice_id: voice.id }),
-                // Our Vapi voices are ElevenLabs ones
-                ...(voice && agent.provider === 'vapi' && { voice_provider: '11labs' }),
+                ...(voice && agent.provider === 'vapi' && { voice_provider: vapiVoice(voice.id).provider }),
             });
 
             return {

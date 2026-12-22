@@ -10,6 +10,7 @@ import { createElevenLabsAgent } from '@/lib/providers/elevenlabs';
 import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import { safeParseJson } from '@/lib/validation';
 import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel } from '@/lib/constants/config';
+import { vapiVoice } from '@/lib/constants/vapi-voices';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
 
 const PROVIDER_API_TIMEOUT = 15_000;
@@ -217,9 +218,8 @@ export async function POST(request: NextRequest) {
                     firstMessage: first_message || undefined,
                     server: { url: `${appUrl}/api/webhooks/vapi` },
                 };
-                // Include voice if provided (ElevenLabs default)
                 if (voice_id) {
-                    vapiConfig.voice = { provider: '11labs', voiceId: voice_id };
+                    vapiConfig.voice = vapiVoice(voice_id);
                 }
                 const vapiAssistant = await createVapiAssistant(apiKey, vapiConfig);
 
@@ -237,7 +237,7 @@ export async function POST(request: NextRequest) {
             agentConfig.llm_provider = vapiProvider;
             if (voice_id) {
                 agentConfig.voice_id = voice_id;
-                agentConfig.voice_provider = '11labs';
+                agentConfig.voice_provider = vapiVoice(voice_id).provider;
             }
 
         } else if (provider === 'bland') {

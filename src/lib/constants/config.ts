@@ -245,9 +245,11 @@ export function isRetellS2SModel(model: string | null | undefined): boolean {
 // published ~$0.045/min for GPT-5.5 and ~$0.0005/min for GPT-5 Nano). These are
 // estimates; the provider bills actual tokens used.
 
-/** LLM models available on Vapi (provider + model pairs) */
+/** LLM models on Vapi (provider + model pairs), from its API description at api.vapi.ai/api-json (checked December 22, 2026) */
 export const VAPI_LLM_MODELS = [
-    { provider: 'openai', value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', description: 'Balanced, current', costPerMin: 0.019 },
+    { provider: 'openai', value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', description: 'Balanced GPT-6', costPerMin: 0.01 },
+    { provider: 'openai', value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', description: 'Balanced', costPerMin: 0.019 },
+    { provider: 'openai', value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', description: 'Low cost', costPerMin: 0.002 },
     { provider: 'openai', value: 'gpt-5.5', label: 'GPT-5.5', description: 'Most capable GPT-5', costPerMin: 0.045 },
     { provider: 'openai', value: 'gpt-5.4', label: 'GPT-5.4', description: 'Strong, balanced', costPerMin: 0.024 },
     { provider: 'openai', value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast, cheaper', costPerMin: 0.007 },
@@ -256,9 +258,10 @@ export const VAPI_LLM_MODELS = [
     { provider: 'openai', value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.004 },
     { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o', description: 'Retiring Jan 14, 2027', costPerMin: 0.015 },
     { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.002 },
-    { provider: 'anthropic', value: 'claude-sonnet-5', label: 'Claude Sonnet 5', description: 'Strong reasoning', costPerMin: 0.019 },
+    { provider: 'anthropic', value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', description: 'Strong reasoning', costPerMin: 0.019 },
+    { provider: 'anthropic', value: 'claude-sonnet-5', label: 'Claude Sonnet 5', description: 'Previous Sonnet', costPerMin: 0.019 },
     { provider: 'anthropic', value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', description: 'Fast, low cost', costPerMin: 0.001 },
-    { provider: 'anthropic', value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', description: 'Previous Sonnet', costPerMin: 0.024 },
+    { provider: 'anthropic', value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', description: 'Older Sonnet', costPerMin: 0.024 },
     { provider: 'google', value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', description: 'Latest Gemini', costPerMin: 0.014 },
     { provider: 'google', value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash', description: 'Fast Gemini', costPerMin: 0.014 },
     { provider: 'google', value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', description: 'Cheapest Gemini', costPerMin: 0.002 },

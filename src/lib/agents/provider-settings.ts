@@ -6,8 +6,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Agent, VoiceProvider } from '@/types';
 import { updateRetellAgent, ensureRetellDraft, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, resolveRetellVoiceModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
-import { getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiSystemPrompt } from '@/lib/providers/vapi';
-import { DEFAULT_MODELS, vapiModelProvider } from '@/lib/constants/config';
+import { getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiModel, withVapiSystemPrompt } from '@/lib/providers/vapi';
+import { DEFAULT_MODELS } from '@/lib/constants/config';
+import { vapiVoice } from '@/lib/constants/vapi-voices';
 import { getBlandPathway, updateBlandPathway } from '@/lib/providers/bland';
 import { getElevenLabsAgent, updateElevenLabsAgent } from '@/lib/providers/elevenlabs';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
@@ -284,32 +285,33 @@ export async function updateProviderSettings(supabase: SupabaseClient, agencyId:
                 const newPrompt = body.prompt !== undefined ? body.prompt : currentPrompt;
                 const modelName = body.model !== undefined ? body.model : (vapiAssistant.model?.model || DEFAULT_MODELS.vapi.llm);
 
-                updateData.model = {
-                    // Vapi rejects a provider/model mismatch, so derive provider from the model
-                    provider: vapiModelProvider(modelName),
-                    model: modelName,
-                    // Always write messages: Vapi removed model.systemPrompt, so legacy
-                    // assistants are migrated to the messages format on first edit
-                    messages: withVapiSystemPrompt(vapiAssistant.model?.messages, newPrompt),
-                    ...(vapiAssistant.model?.temperature !== undefined ? { temperature: vapiAssistant.model.temperature } : {}),
-                };
+                // Always write messages: Vapi removed model.systemPrompt, so legacy
+                // assistants are migrated to the messages format on first edit
+                updateData.model = withVapiModel(vapiAssistant.model, modelName, withVapiSystemPrompt(vapiAssistant.model?.messages, newPrompt));
             }
 
             // Update voice config
-            if (body.voice_id !== undefined || body.voice_provider !== undefined) {
+            const oldVoice = vapiAssistant.voice;
+            const voiceId = body.voice_id ?? oldVoice?.voiceId;
+            const voiceProvider = body.voice_provider || oldVoice?.provider;
+            // An empty ID means a provider was picked but no voice yet, so keep the old voice
+            if (voiceId && voiceProvider && (voiceId !== oldVoice?.voiceId || voiceProvider !== oldVoice?.provider)) {
+                const sameProvider = voiceProvider === oldVoice?.provider;
                 updateData.voice = {
-                    provider: body.voice_provider !== undefined ? body.voice_provider : (vapiAssistant.voice?.provider || 'openai'),
-                    voiceId: body.voice_id !== undefined ? body.voice_id : (vapiAssistant.voice?.voiceId || ''),
-                    ...(vapiAssistant.voice?.speed !== undefined ? { speed: vapiAssistant.voice.speed } : {}),
-                    ...(vapiAssistant.voice?.stability !== undefined ? { stability: vapiAssistant.voice.stability } : {}),
+                    ...(voiceProvider === 'vapi' ? vapiVoice(voiceId) : {}),
+                    provider: voiceProvider,
+                    voiceId,
+                    // Ranges differ between voice providers, so only carry these over within one
+                    ...(sameProvider && oldVoice?.speed !== undefined ? { speed: oldVoice.speed } : {}),
+                    ...(sameProvider && oldVoice?.stability !== undefined ? { stability: oldVoice.stability } : {}),
                 };
             }
 
-            // Update transcriber language
-            if (body.language !== undefined) {
+            // Update transcriber language ('en' is what readProviderSettings shows when none is set)
+            if (body.language !== undefined && body.language !== (vapiAssistant.transcriber?.language || 'en')) {
                 updateData.transcriber = {
-                    provider: vapiAssistant.transcriber?.provider || 'deepgram',
-                    model: vapiAssistant.transcriber?.model,
+                    provider: 'deepgram',
+                    ...vapiAssistant.transcriber,
                     language: body.language,
                 };
             }
@@ -325,8 +327,8 @@ export async function updateProviderSettings(supabase: SupabaseClient, agencyId:
                 ...agent.config,
                 agent_name: body.agent_name !== undefined ? body.agent_name : agent.config?.agent_name,
                 prompt: body.prompt !== undefined ? body.prompt : agent.config?.prompt,
-                voice_id: body.voice_id !== undefined ? body.voice_id : agent.config?.voice_id,
-                voice_provider: body.voice_provider !== undefined ? body.voice_provider : agent.config?.voice_provider,
+                voice_id: updateData.voice?.voiceId ?? vapiAssistant.voice?.voiceId ?? agent.config?.voice_id,
+                voice_provider: updateData.voice?.provider ?? vapiAssistant.voice?.provider ?? agent.config?.voice_provider,
                 language: body.language !== undefined ? body.language : agent.config?.language,
                 model_provider: body.model_provider !== undefined ? body.model_provider : agent.config?.model_provider,
                 model: body.model !== undefined ? body.model : agent.config?.model,
