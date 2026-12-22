@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 
 import { Suspense } from 'react';
 import { requireAgencyAdmin } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createAuthClient, createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { SettingsForm } from '@/components/dashboard/SettingsForm';
 import { ClientPermissionsEditor } from '@/components/dashboard/ClientPermissionsEditor';
 import { CustomDomainSettings } from '@/components/dashboard/CustomDomainSettings';
+import { ConnectedAssistants } from '@/components/dashboard/ConnectedAssistants';
 import { DeleteAccountSection } from '@/components/dashboard/DeleteAccountSection';
 import { DEFAULT_CLIENT_PERMISSIONS } from '@/types/database';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +18,8 @@ import { getTierFromPriceId } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
 import { IntegrationsPage } from '@/components/dashboard/IntegrationsPage';
 import { decrypt } from '@/lib/crypto';
+import { appName } from '@/lib/assistants/consent';
+import { mcpUrl } from '@/lib/mcp/urls';
 
 function BillingSkeleton() {
     return (
@@ -73,6 +76,25 @@ async function AIUsageCard({ agencyId }: { agencyId: string }) {
                 </p>
             </CardContent>
         </Card>
+    );
+}
+
+/** Nothing shows until Supabase's OAuth server is on, because nothing can connect before then. */
+async function AssistantsCard() {
+    const supabase = await createAuthClient();
+    const { data, error } = await supabase.auth.oauth.listGrants();
+    if (error?.code === 'feature_disabled') return null;
+    if (error) console.error('Assistant list failed:', error.code ?? error.status ?? 'no response');
+
+    return (
+        <ConnectedAssistants
+            serverUrl={mcpUrl()}
+            initial={data?.map(({ client, granted_at }) => ({
+                id: client.id,
+                name: appName(client.name),
+                connectedAt: granted_at,
+            })) ?? null}
+        />
     );
 }
 
@@ -245,6 +267,13 @@ export default async function SettingsPage() {
                             </CardContent>
                         </Card>
                     </TierGate>
+                )}
+
+                {/* Connections belong to the person's own login, so hide them while impersonating */}
+                {!user.isImpersonating && (
+                    <Suspense fallback={null}>
+                        <AssistantsCard />
+                    </Suspense>
                 )}
 
                 {/* Danger Zone — account deletion (agency admins only) */}

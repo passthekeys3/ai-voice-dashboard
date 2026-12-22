@@ -37,7 +37,11 @@ describe('proxy: routes that external services call without a session', () => {
         expect(res.body).toBe('1'); // NextResponse.next(): handed on to the route handler
     });
 
-    it.each(['/api/kpis', '/api/clients', '/api/settings'])('still blocks %s without a session', async (path) => {
+    it.each(['/api/mcp', '/.well-known/oauth-protected-resource/api/mcp', '/oauth/consent?authorization_id=abc'])('lets %s do its own sign-in', async (path) => {
+        expect((await status(path, 'GET')).body).toBe('1');
+    });
+
+    it.each(['/api/kpis', '/api/clients', '/api/settings', '/api/assistants/consent'])('still blocks %s without a session', async (path) => {
         expect((await status(path, 'GET')).status).toBe(401);
     });
 });

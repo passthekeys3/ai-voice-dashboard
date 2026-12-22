@@ -32,6 +32,7 @@ const publicRoutes = [
     '/manifest',      // PWA manifest
     '/llms.txt',      // AI-friendly content
     '/llms-full.txt', // AI-friendly full reference
+    '/oauth/consent', // Approve an AI assistant (does its own sign-in redirect, which keeps the request ID)
     '/api/mcp',       // AI assistants (own bearer-token check)
     '/.well-known/oauth-protected-resource', // Tells AI assistants where to sign in
 ];
