@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 const EXAMPLES = [
     'Which of my clients had the most calls this month?',
-    'Show me last month’s report for Bright Smiles Dental.',
+    'Show me last month’s report for Cedar Ridge Heating & Air.',
     'Read the last five calls for the front desk agent. What do callers keep asking that it can’t answer?',
     'Draft a receptionist for a florist that’s open 9 to 5, takes messages and never quotes prices.',
     'Change the front desk agent’s greeting to mention our holiday hours.',
