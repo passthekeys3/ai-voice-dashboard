@@ -1,11 +1,13 @@
 import { NextRequest } from 'next/server';
 import { createClient as createSupabaseAdmin, type SupabaseClient } from '@supabase/supabase-js';
-import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import type Stripe from 'stripe';
+import { getCurrentUser, isBillingAdmin } from '@/lib/auth';
 import {
     unauthorized,
     forbidden,
     badRequest,
     databaseError,
+    externalServiceError,
     apiSuccess,
     withErrorHandling,
 } from '@/lib/api/response';
@@ -26,18 +28,34 @@ function getSupabaseAdmin() {
 }
 
 /**
+ * Cancel a subscription, treating one that is already gone or canceled as done.
+ * Throws if it may still be billing.
+ */
+async function cancelSubscription(id: string, options?: Stripe.RequestOptions) {
+    const stripe = getStripe();
+    try {
+        // Request options (stripeAccount) go in the third argument; the second is API params
+        await stripe.subscriptions.cancel(id, {}, options);
+    } catch (err) {
+        if ((err as { code?: string }).code === 'resource_missing') return;
+        const current = await stripe.subscriptions.retrieve(id, {}, options);
+        if (current.status !== 'canceled' && current.status !== 'incomplete_expired') throw err;
+    }
+}
+
+/**
  * DELETE /api/account
  *
  * Permanently deletes the current user's agency and all associated data.
- * Requires agency_admin role and explicit confirmation body: { confirmation: "DELETE" }.
+ * Requires the agency owner (agency_admin) and explicit confirmation body: { confirmation: "DELETE" }.
  *
  * Cleanup order:
  * 1. Cancel Stripe subscription (agency-level)
  * 2. Cancel all client Stripe subscriptions (Connect)
- * 3. Delete all auth users except current user
- * 4. Delete agency record (CASCADE handles: clients, agents, calls, phone_numbers,
- *    workflows, experiments, scheduled_calls, feedback, trigger logs)
- * 5. Delete current user's auth account
+ *    A failure in 1 or 2 stops here, before any data is deleted.
+ * 3. Delete agency record (CASCADE handles: profiles, clients, agents, calls,
+ *    phone_numbers, workflows, experiments, scheduled_calls, feedback, trigger logs)
+ * 4. Delete the team's auth users, current user last
  */
 export const DELETE = withErrorHandling(async (request: NextRequest) => {
     const user = await getCurrentUser();
@@ -45,7 +63,8 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
         return unauthorized();
     }
 
-    if (!isAgencyAdmin(user)) {
+    // Owner only: team members must not be able to delete the agency
+    if (!isBillingAdmin(user)) {
         return forbidden();
     }
 
@@ -57,69 +76,60 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
 
     const agencyId = user.agency.id;
 
-    // ─── 1. Cancel agency Stripe subscription ───
-    if (user.agency.subscription_id && process.env.STRIPE_SECRET_KEY) {
-        try {
-            const stripe = getStripe();
-            await stripe.subscriptions.cancel(user.agency.subscription_id);
-            console.info(`[ACCOUNT DELETE] Canceled agency subscription ${user.agency.subscription_id}`);
-        } catch (stripeErr) {
-            console.error(`[ACCOUNT DELETE] Failed to cancel agency subscription:`,
-                stripeErr instanceof Error ? stripeErr.message : stripeErr);
-            // Continue — subscription can be manually cleaned up in Stripe dashboard
-        }
+    // Read the team now: deleting the agency removes their profile rows
+    const { data: profiles, error: profilesError } = await getSupabaseAdmin()
+        .from('profiles')
+        .select('id')
+        .eq('agency_id', agencyId);
+
+    if (profilesError) {
+        return databaseError(profilesError);
     }
 
-    // ─── 2. Cancel all client Stripe subscriptions (Connect) ───
-    if (user.agency.stripe_connect_account_id && process.env.STRIPE_SECRET_KEY) {
-        try {
-            const { data: clientsWithSubs } = await getSupabaseAdmin()
+    // ─── 1 & 2. Cancel Stripe subscriptions ───
+    try {
+        if (user.agency.subscription_id) {
+            await cancelSubscription(user.agency.subscription_id);
+            console.info(`[ACCOUNT DELETE] Canceled agency subscription ${user.agency.subscription_id}`);
+        }
+
+        if (user.agency.stripe_connect_account_id) {
+            const { data: clientsWithSubs, error: clientsError } = await getSupabaseAdmin()
                 .from('clients')
                 .select('id, stripe_subscription_id')
                 .eq('agency_id', agencyId)
                 .not('stripe_subscription_id', 'is', null);
 
-            if (clientsWithSubs && clientsWithSubs.length > 0) {
-                const stripe = getStripe();
-
-                for (const client of clientsWithSubs) {
-                    try {
-                        // Request options (stripeAccount) go in the third argument; the second is API params
-                        await stripe.subscriptions.cancel(client.stripe_subscription_id!, {}, {
-                            stripeAccount: user.agency.stripe_connect_account_id!,
-                        });
-                    } catch (err) {
-                        console.error(`[ACCOUNT DELETE] Failed to cancel client subscription ${client.stripe_subscription_id}:`,
-                            err instanceof Error ? err.message : err);
-                    }
-                }
-                console.info(`[ACCOUNT DELETE] Processed ${clientsWithSubs.length} client subscription(s)`);
+            if (clientsError) {
+                return databaseError(clientsError);
             }
-        } catch (err) {
-            console.error(`[ACCOUNT DELETE] Error fetching client subscriptions:`,
-                err instanceof Error ? err.message : err);
+
+            for (const client of clientsWithSubs ?? []) {
+                await cancelSubscription(client.stripe_subscription_id!, {
+                    stripeAccount: user.agency.stripe_connect_account_id,
+                });
+            }
         }
+    } catch (err) {
+        console.error(`[ACCOUNT DELETE] Failed to cancel a subscription:`,
+            err instanceof Error ? err.message : err);
+        return externalServiceError(
+            'Stripe',
+            'We could not cancel a Stripe subscription, so nothing was deleted. Please try again or contact support.'
+        );
     }
 
-    // ─── 3. Delete all auth users for this agency (except current user) ───
-    const { data: profiles } = await getSupabaseAdmin()
-        .from('profiles')
-        .select('id')
+    // ─── 3. Delete agency record (cascades all related data) ───
+    // api_trigger_log has no ON DELETE CASCADE, so its rows would block the delete
+    const { error: logError } = await getSupabaseAdmin()
+        .from('api_trigger_log')
+        .delete()
         .eq('agency_id', agencyId);
 
-    if (profiles && profiles.length > 0) {
-        for (const profile of profiles) {
-            if (profile.id === user.id) continue; // Delete current user last
-
-            const { error: authError } = await getSupabaseAdmin().auth.admin.deleteUser(profile.id);
-            if (authError) {
-                console.error(`[ACCOUNT DELETE] Failed to delete auth user ${profile.id}:`, authError.message);
-            }
-        }
-        console.info(`[ACCOUNT DELETE] Deleted ${profiles.length - 1} auth user(s)`);
+    if (logError) {
+        return databaseError(logError);
     }
 
-    // ─── 4. Delete agency record (cascades all related data) ───
     const { error } = await getSupabaseAdmin()
         .from('agencies')
         .delete()
@@ -131,11 +141,14 @@ export const DELETE = withErrorHandling(async (request: NextRequest) => {
 
     console.info(`[ACCOUNT DELETE] Deleted agency ${agencyId}`);
 
-    // ─── 5. Delete current user's auth account ───
-    const { error: selfDeleteError } = await getSupabaseAdmin().auth.admin.deleteUser(user.id);
-    if (selfDeleteError) {
-        console.error(`[ACCOUNT DELETE] Failed to delete own auth user:`, selfDeleteError.message);
-        // Agency is already gone — this is best-effort
+    // ─── 4. Delete the team's auth users (current user last) ───
+    // The agency is already gone, so failures here are logged and not returned
+    const teamIds = (profiles ?? []).map(p => p.id).filter(id => id !== user.id);
+    for (const id of [...teamIds, user.id]) {
+        const { error: authError } = await getSupabaseAdmin().auth.admin.deleteUser(id);
+        if (authError) {
+            console.error(`[ACCOUNT DELETE] Failed to delete auth user ${id}:`, authError.message);
+        }
     }
 
     return apiSuccess({ message: 'Account deleted' });
