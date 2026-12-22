@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { isPlatformAdmin } from '@/lib/admin';
 
 /**
  * Auth-only client — always returns a cookie-based anon-key client.
@@ -36,43 +37,25 @@ export async function createAuthClient() {
 /**
  * Primary Supabase client used by all pages and API routes.
  *
- * During admin impersonation (httpOnly `admin_impersonate` cookie set),
- * returns a service-role client that bypasses RLS — pages and routes
- * still scope data via `user.agency.id` from `getCurrentUser()`.
+ * During admin impersonation (`admin_impersonate` cookie set by a signed-in
+ * platform admin), returns a service-role client that bypasses RLS — pages and
+ * routes still scope data via `user.agency.id` from `getCurrentUser()`.
  *
- * Outside impersonation, returns a normal cookie-based anon-key client.
+ * For everyone else, returns a normal cookie-based anon-key client. The cookie
+ * alone proves nothing: any visitor can set it by hand.
  */
 export async function createClient() {
     const cookieStore = await cookies();
-    const impersonateTarget = cookieStore.get('admin_impersonate')?.value;
+    const authClient = await createAuthClient();
 
-    if (impersonateTarget) {
-        // Return service client to bypass RLS during impersonation.
-        // Security: getCurrentUser() independently verifies the admin email.
-        return createServiceClient();
+    if (cookieStore.get('admin_impersonate')?.value) {
+        const { data: { user } } = await authClient.auth.getUser();
+        if (user?.email && isPlatformAdmin(user.email)) {
+            return createServiceClient();
+        }
     }
 
-    return createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll();
-                },
-                setAll(cookiesToSet) {
-                    try {
-                        cookiesToSet.forEach(({ name, value, options }) =>
-                            cookieStore.set(name, value, options)
-                        );
-                    } catch {
-                        // The `setAll` method was called from a Server Component.
-                        // This can be ignored if you have middleware refreshing sessions.
-                    }
-                },
-            },
-        }
-    );
+    return authClient;
 }
 
 // Admin client with service role key - use for webhooks and server-side operations

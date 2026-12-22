@@ -89,11 +89,9 @@ export default async function DashboardPage() {
         .from('calls')
         .select('*, agents(name, provider)')
         .order('started_at', { ascending: false })
+        // No agents means no calls: always filter, never fall back to an unscoped query
+        .in('agent_id', agentIds)
         .limit(5);
-
-    if (agentIds.length > 0) {
-        callsQuery = callsQuery.in('agent_id', agentIds);
-    }
 
     if (clientId) {
         callsQuery = callsQuery.eq('client_id', clientId);
