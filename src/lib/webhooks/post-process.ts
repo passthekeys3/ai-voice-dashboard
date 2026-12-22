@@ -13,7 +13,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { broadcastCallUpdate, broadcastTranscriptUpdate } from '@/lib/realtime/broadcast';
 import { forwardToWebhook } from '@/lib/webhooks/forward';
-import { accumulateUsage } from '@/lib/billing/usage';
+import { accumulateUsage, UsageAccumulationError } from '@/lib/billing/usage';
 import { analyzeCallTranscript, shouldAnalyzeCall } from '@/lib/analysis/call-analyzer';
 import { resolveIntegrations, createTokenRefreshCallback } from '@/lib/integrations/resolve';
 import { executeWorkflows } from '@/lib/workflows/executor';
@@ -318,27 +318,61 @@ async function forwardToApiWebhook(
     }
 }
 
+// ── Billing retries ──────────────────────────────────────
+
+const RETRY_DELAYS_MS = [500, 2000];
+
+/** Run `fn` up to three times with a short backoff, stopping early if `canRetry` says no. */
+async function withRetry<T>(fn: () => Promise<T>, canRetry: (err: unknown) => boolean = () => true): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await fn();
+        } catch (err) {
+            if (attempt >= RETRY_DELAYS_MS.length || !canRetry(err)) throw err;
+            await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+        }
+    }
+}
+
+/** The one log line to search for when minutes need billing by hand. No phone numbers or keys. */
+function logUnbilled(what: string, call: ProcessedCall, err: unknown): void {
+    console.error(
+        `BILLING FAILED: ${what} for ${call.provider} call ${call.callId} ` +
+        `(agency ${call.agencyId}, ${call.durationSeconds} seconds):`,
+        err instanceof Error ? err.message : 'Unknown error'
+    );
+}
+
 // ── Client Per-Minute Billing ────────────────────────────
 
 async function accumulateClientBilling(supabase: SupabaseClient, call: ProcessedCall): Promise<void> {
     try {
-        const { data: client } = await supabase
-            .from('clients')
-            .select('billing_type, billing_amount_cents')
-            .eq('id', call.clientId)
-            .single();
+        const client = await withRetry(async () => {
+            const { data, error } = await supabase
+                .from('clients')
+                .select('billing_type, billing_amount_cents')
+                .eq('id', call.clientId)
+                .single();
+            // PGRST116 is "no such client"
+            if (error && error.code !== 'PGRST116') throw new Error(`Client lookup failed (${error.code})`);
+            return data;
+        });
 
         if (client?.billing_type === 'per_minute' && client.billing_amount_cents != null) {
             const minutes = call.durationSeconds / 60;
             const billableCostCents = Math.ceil(minutes * (client.billing_amount_cents || 0));
-            await accumulateUsage(supabase, {
-                clientId: call.clientId!,
-                durationSeconds: call.durationSeconds,
-                costCents: billableCostCents,
-            });
+            // The increment is not idempotent: only repeat it when it definitely did not apply
+            await withRetry(
+                () => accumulateUsage(supabase, {
+                    clientId: call.clientId!,
+                    durationSeconds: call.durationSeconds,
+                    costCents: billableCostCents,
+                }),
+                err => err instanceof UsageAccumulationError && err.notApplied,
+            );
         }
     } catch (err) {
-        console.error(`Failed to accumulate usage for ${call.provider} call:`, err instanceof Error ? err.message : 'Unknown error');
+        logUnbilled('client usage not recorded', call, err);
     }
 }
 
@@ -346,19 +380,33 @@ async function accumulateClientBilling(supabase: SupabaseClient, call: Processed
 
 async function reportPlatformUsage(supabase: SupabaseClient, call: ProcessedCall): Promise<void> {
     try {
-        const { data: agencyRow } = await supabase
-            .from('agencies')
-            .select('stripe_customer_id')
-            .eq('id', call.agencyId)
-            .single();
+        const agencyRow = await withRetry(async () => {
+            const { data, error } = await supabase
+                .from('agencies')
+                .select('stripe_customer_id')
+                .eq('id', call.agencyId)
+                .single();
+            if (error && error.code !== 'PGRST116') throw new Error(`Agency lookup failed (${error.code})`);
+            return data;
+        });
 
         if (agencyRow?.stripe_customer_id) {
             const { reportMeteredUsage } = await import('@/lib/billing/metered');
-            await reportMeteredUsage({
-                stripeCustomerId: agencyRow.stripe_customer_id,
+            const usage = {
+                stripeCustomerId: agencyRow.stripe_customer_id as string,
                 minutes: call.durationSeconds / 60,
                 timestamp: Math.floor(new Date(call.endedAt || Date.now()).getTime() / 1000),
+                // Same on every attempt, so Stripe counts the call once
                 identifier: `${call.provider}_call_${call.callId}`,
+            };
+            await withRetry(async () => {
+                try {
+                    await reportMeteredUsage(usage);
+                } catch (err) {
+                    // An earlier attempt got through but its response was lost
+                    if (err instanceof Error && /already exists with identifier/i.test(err.message)) return;
+                    throw err;
+                }
             });
         } else {
             console.error(
@@ -367,7 +415,7 @@ async function reportPlatformUsage(supabase: SupabaseClient, call: ProcessedCall
             );
         }
     } catch (err) {
-        console.error(`Failed to report metered usage for ${call.provider} call:`, err instanceof Error ? err.message : 'Unknown error');
+        logUnbilled('Stripe metered usage not reported', call, err);
     }
 }
 

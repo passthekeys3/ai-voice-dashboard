@@ -13,6 +13,13 @@ interface AccumulateUsageParams {
     costCents: number; // Agency-billed cost (at their per-minute rate), NOT provider cost
 }
 
+/** `notApplied` is true only when the database answered with an error, so retrying cannot double count. */
+export class UsageAccumulationError extends Error {
+    constructor(readonly code: string, readonly notApplied: boolean) {
+        super(`Usage accumulation failed (${code || 'no response'})`);
+    }
+}
+
 /**
  * Get the first and last day of the current month as DATE strings (YYYY-MM-DD)
  */
@@ -42,7 +49,7 @@ export async function accumulateUsage(
     const { periodStart, periodEnd } = getCurrentPeriod();
     const minutes = Math.round((durationSeconds / 60) * 100) / 100; // 2 decimal places
 
-    const { error } = await supabase.rpc('increment_usage', {
+    const { error, status } = await supabase.rpc('increment_usage', {
         p_client_id: clientId,
         p_period_start: periodStart,
         p_period_end: periodEnd,
@@ -52,8 +59,8 @@ export async function accumulateUsage(
     });
 
     if (error) {
-        console.error('Failed to accumulate usage:', error.code);
-        throw new Error('Usage accumulation failed');
+        // Network failures and gateway timeouts have no status or no database code
+        throw new UsageAccumulationError(error.code, status !== 0 && !!error.code);
     }
 }
 
