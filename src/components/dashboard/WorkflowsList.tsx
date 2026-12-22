@@ -44,6 +44,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { Workflow } from '@/types';
+import { actionTypeLabel } from '@/lib/workflows/action-labels';
 
 interface WorkflowsListProps {
     workflows: Workflow[];
@@ -76,41 +77,18 @@ const actionTypeIcons: Record<string, React.ReactNode> = {
     hubspot_cancel_appointment: <span className="text-xs font-bold text-red-600">HS</span>,
     hubspot_trigger_workflow: <span className="text-xs font-bold text-orange-600">HS</span>,
     hubspot_update_contact_field: <span className="text-xs font-bold text-orange-600">HS</span>,
-    // Other
-    email: <span className="text-xs">✉️</span>,
-    slack: <span className="text-xs">💬</span>,
-};
-
-const actionTypeLabels: Record<string, string> = {
-    webhook: 'Webhook',
-    // GHL
-    ghl_log_call: 'Log to GHL',
-    ghl_create_contact: 'Create GHL Contact',
-    ghl_upsert_contact: 'Upsert GHL Contact',
-    ghl_add_tags: 'Auto-Tag (GHL)',
-    ghl_add_call_note: 'Call Note (GHL)',
-    ghl_update_pipeline: 'Pipeline (GHL)',
-    ghl_lead_score: 'Lead Score (GHL)',
-    ghl_book_appointment: 'Book Appt (GHL)',
-    ghl_cancel_appointment: 'Cancel Appt (GHL)',
-    ghl_trigger_workflow: 'Trigger Workflow (GHL)',
-    ghl_update_contact_field: 'Update Field (GHL)',
-    // HubSpot
-    hubspot_log_call: 'Log to HubSpot',
-    hubspot_create_contact: 'Create HS Contact',
-    hubspot_update_contact: 'Update HS Contact',
-    hubspot_upsert_contact: 'Upsert HS Contact',
-    hubspot_add_tags: 'Auto-Tag (HS)',
-    hubspot_add_call_note: 'Call Note (HS)',
-    hubspot_update_pipeline: 'Pipeline (HS)',
-    hubspot_lead_score: 'Lead Score (HS)',
-    hubspot_book_appointment: 'Book Appt (HS)',
-    hubspot_cancel_appointment: 'Cancel Appt (HS)',
-    hubspot_trigger_workflow: 'Trigger Workflow (HS)',
-    hubspot_update_contact_field: 'Update Field (HS)',
-    // Other
-    email: 'Send Email',
-    slack: 'Slack Message',
+    // Google Calendar
+    gcal_book_event: <span className="text-xs font-bold text-blue-600">GCal</span>,
+    gcal_cancel_event: <span className="text-xs font-bold text-red-600">GCal</span>,
+    gcal_check_availability: <span className="text-xs font-bold text-blue-600">GCal</span>,
+    // Calendly
+    calendly_check_availability: <span className="text-xs font-bold text-blue-600">CAL</span>,
+    calendly_create_booking_link: <span className="text-xs font-bold text-blue-600">CAL</span>,
+    calendly_cancel_event: <span className="text-xs font-bold text-red-600">CAL</span>,
+    // Messaging
+    send_sms: <span className="text-xs">📱</span>,
+    send_email: <span className="text-xs">✉️</span>,
+    send_slack: <span className="text-xs">💬</span>,
 };
 
 const triggerLabels: Record<string, string> = {
@@ -280,7 +258,7 @@ export function WorkflowsList({ workflows }: WorkflowsListProps) {
                                 {workflow.actions.map((action, i) => (
                                     <Badge key={i} variant="secondary" className="flex items-center gap-1 text-xs">
                                         {actionTypeIcons[action.type]}
-                                        {actionTypeLabels[action.type]}
+                                        {actionTypeLabel(action.type)}
                                     </Badge>
                                 ))}
                             </div>
@@ -341,7 +319,7 @@ export function WorkflowsList({ workflows }: WorkflowsListProps) {
                                                     className="flex items-center gap-1"
                                                 >
                                                     {actionTypeIcons[action.type]}
-                                                    {actionTypeLabels[action.type]}
+                                                    {actionTypeLabel(action.type)}
                                                 </Badge>
                                             ))}
                                         </div>
