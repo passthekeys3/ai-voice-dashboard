@@ -9,7 +9,7 @@ The login goes only in each store's private reviewer field. Never put it, or any
 1. Create an empty Retell workspace and a Vapi account just for the demo, and make a private API key in each. Keep little credit in them.
 2. Sign up at buildvoiceai.com/signup with the agency name `Demo Agency`, an email you can open, and a new password. Confirm the email.
 3. In a terminal, run `node scripts/demo-agency/create-agents.mjs` and paste each key when asked. This makes the six agents.
-4. Signed in as the demo, add the same two keys in Settings, then press Sync on the Agents page. Six agents should appear.
+4. Signed in as the demo, add the same two keys in Settings, plus Vapi's public key (browser test calls need it), then press Sync on the Agents page. Six agents should appear.
 5. Put the demo's email on the line marked `LOGIN` in a copy of `seed.sql` and run it in Supabase's SQL editor.
 
 The seed makes the login a team member, so a reviewer can use everything but can't delete the account or open billing.

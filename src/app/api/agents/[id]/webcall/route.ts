@@ -88,17 +88,18 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
                 return NextResponse.json({ error: 'No Vapi API key configured' }, { status: 400 });
             }
 
-            // Vapi public key is not part of resolve-keys; fetch from agency directly
-            const { data: agency } = await supabase
-                .from('agencies')
-                .select('vapi_public_key')
-                .eq('id', user.agency.id)
-                .single();
+            // The public key must be from the same Vapi account as the private one
+            const usesClientAccount = resolvedKeys.source.vapi === 'client';
+            const { data: owner } = usesClientAccount
+                ? await supabase.from('clients').select('vapi_public_key').eq('id', agent.client_id).eq('agency_id', user.agency.id).single()
+                : await supabase.from('agencies').select('vapi_public_key').eq('id', user.agency.id).single();
 
-            const vapiPublicKey = decrypt(agency?.vapi_public_key) ?? agency?.vapi_public_key;
+            const vapiPublicKey = decrypt(owner?.vapi_public_key) ?? owner?.vapi_public_key;
             if (!vapiPublicKey) {
                 return NextResponse.json({
-                    error: 'Vapi Public Key is required for test calls. Add it in Settings under "Vapi Public Key".'
+                    error: usesClientAccount
+                        ? 'This client has its own Vapi account, so test calls need its public key. Add it on the client\'s page under "Vapi Public Key".'
+                        : 'Vapi Public Key is required for test calls. Add it in Settings under "Vapi Public Key".'
                 }, { status: 400 });
             }
 
