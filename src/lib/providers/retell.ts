@@ -310,6 +310,32 @@ export async function publishRetellAgent(
     return true;
 }
 
+/**
+ * Make sure the agent's latest version is an editable draft and return it.
+ *
+ * Retell treats a published version as read-only: update-agent and
+ * update-retell-llm answer 422 ("Cannot find requested asset under given api
+ * key") when the latest version is published. When it is, create a new draft
+ * from it with POST /create-agent-version/{agent_id}, which also drafts the
+ * agent's Retell LLM under the same version number. A draft that already
+ * exists is returned as is, so an agency's unpublished edits are kept.
+ */
+export async function ensureRetellDraft(
+    apiKey: string,
+    agentId: string,
+    latest?: RetellAgent,
+): Promise<RetellAgent> {
+    const current = latest ?? await getRetellAgent(apiKey, agentId);
+    if (current.is_published !== true) return current;
+    if (typeof current.version !== 'number') {
+        throw new Error('Retell create-agent-version failed: latest version unknown');
+    }
+    return retellFetch<RetellAgent>(apiKey, `/create-agent-version/${encodeURIComponent(agentId)}`, {
+        method: 'POST',
+        body: JSON.stringify({ base_version: current.version }),
+    });
+}
+
 /** True when the agent already asks Retell for every event the app needs. */
 export function hasRequiredWebhookEvents(agent: Pick<RetellAgent, 'webhook_events'>): boolean {
     const events = agent.webhook_events ?? [];
@@ -338,6 +364,8 @@ export async function ensureAgentWebhookConfig(
 
     // Keep any events the agency added itself; add the ones we need.
     const events = Array.from(new Set([...(agent.webhook_events ?? []), ...REQUIRED_WEBHOOK_EVENTS]));
+    // A published version can't be edited; start a draft from it first
+    await ensureRetellDraft(apiKey, agent.agent_id, agent);
     await updateRetellAgent(apiKey, agent.agent_id, { webhook_events: events });
 
     if (agent.is_published !== true) {
@@ -377,6 +405,7 @@ export async function setRetellAgentKnowledgeBase(
         ? (current.includes(kbId) ? current : [...current, kbId])
         : current.filter(id => id !== kbId);
     if (next.length === current.length) return false;
+    await ensureRetellDraft(apiKey, agentId, agent);
     await updateRetellLLM(apiKey, llmId, { knowledge_base_ids: next });
     try {
         await publishRetellAgent(apiKey, agentId);
@@ -404,6 +433,7 @@ export async function setRetellBookingTools(
     const llm = await getRetellLLM(apiKey, llmId);
     const kept = ((llm.general_tools || []) as Array<Record<string, unknown>>)
         .filter(t => typeof t.name !== 'string' || !bookingToolNames.includes(t.name));
+    await ensureRetellDraft(apiKey, agentId, agent);
     await updateRetellLLM(apiKey, llmId, { general_tools: [...kept, ...tools] });
     try {
         await publishRetellAgent(apiKey, agentId);

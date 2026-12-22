@@ -20,7 +20,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 function agent(over: Partial<RetellAgent> = {}): RetellAgent {
     return {
         agent_id: 'agent_1', agent_name: 'Front desk', voice_id: '11labs-Adrian',
-        created_at: '', last_modification_timestamp: 0, ...over,
+        version: 3, created_at: '', last_modification_timestamp: 0, ...over,
     } as RetellAgent;
 }
 
@@ -50,8 +50,12 @@ describe('ensureAgentWebhookConfig', () => {
     it('adds missing events, keeps the agency\'s own, and publishes when the latest version was published', async () => {
         const changed = await ensureAgentWebhookConfig('key', agent({ webhook_events: ['call_started', 'custom_event'], is_published: true }));
         expect(changed).toBe(true);
-        expect(seen.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH /update-agent/agent_1', 'GET /get-agent/agent_1', 'POST /publish-agent-version/agent_1']);
-        const sent = (seen[0].body as { webhook_events: string[] }).webhook_events;
+        // A published version is read-only on Retell, so a draft comes first
+        expect(seen.map(c => `${c.method} ${c.path}`)).toEqual([
+            'POST /create-agent-version/agent_1', 'PATCH /update-agent/agent_1', 'GET /get-agent/agent_1', 'POST /publish-agent-version/agent_1',
+        ]);
+        expect(seen[0].body).toEqual({ base_version: 3 });
+        const sent = (seen[1].body as { webhook_events: string[] }).webhook_events;
         expect(sent).toContain('custom_event');
         for (const e of REQUIRED_WEBHOOK_EVENTS) expect(sent).toContain(e);
     });

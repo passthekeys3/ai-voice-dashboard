@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { updateRetellAgent, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, resolveRetellVoiceModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
+import { updateRetellAgent, ensureRetellDraft, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, resolveRetellVoiceModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
 import { getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiSystemPrompt } from '@/lib/providers/vapi';
 import { DEFAULT_MODELS, vapiModelProvider } from '@/lib/constants/config';
 import { getBlandPathway, updateBlandPathway } from '@/lib/providers/bland';
@@ -228,20 +228,27 @@ export async function PATCH(
                 if (body.safety_guardrails_categories !== undefined) updateData.safety_guardrails_categories = body.safety_guardrails_categories;
 
                 let changedOnRetell = false;
+                const llmUpdate: UpdateRetellLLMParams = {};
+                if (retellAgent.response_engine?.llm_id) {
+                    if (body.prompt !== undefined) llmUpdate.general_prompt = body.prompt;
+                    if (body.llm_model !== undefined) Object.assign(llmUpdate, retellModelFields(body.llm_model));
+                }
+
+                // A published version is read-only on Retell; start a draft from it
+                // before editing (an existing draft is used as is)
+                if (Object.keys(updateData).length > 0 || Object.keys(llmUpdate).length > 0) {
+                    await ensureRetellDraft(apiKey, agent.external_id, retellAgent);
+                }
+
                 if (Object.keys(updateData).length > 0) {
                     await updateRetellAgent(apiKey, agent.external_id, updateData);
                     changedOnRetell = true;
                 }
 
                 // Update LLM prompt and/or model if provided
-                if (retellAgent.response_engine?.llm_id) {
-                    const llmUpdate: UpdateRetellLLMParams = {};
-                    if (body.prompt !== undefined) llmUpdate.general_prompt = body.prompt;
-                    if (body.llm_model !== undefined) Object.assign(llmUpdate, retellModelFields(body.llm_model));
-                    if (Object.keys(llmUpdate).length > 0) {
-                        await updateRetellLLM(apiKey, retellAgent.response_engine.llm_id, llmUpdate);
-                        changedOnRetell = true;
-                    }
+                if (retellAgent.response_engine?.llm_id && Object.keys(llmUpdate).length > 0) {
+                    await updateRetellLLM(apiKey, retellAgent.response_engine.llm_id, llmUpdate);
+                    changedOnRetell = true;
                 }
 
                 // Retell's update calls only change the draft; live calls use the

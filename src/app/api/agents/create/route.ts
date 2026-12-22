@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel } from '@/lib/providers/retell';
+import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import { resolveProviderApiKeys, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
 import type { VoiceProvider } from '@/types';
 import { createVapiAssistant } from '@/lib/providers/vapi';
@@ -163,7 +163,7 @@ export async function POST(request: NextRequest) {
                     },
                     enable_backchannel: true,
                     webhook_url: `${appUrl}/api/webhooks/retell`,
-                    webhook_events: ['call_started', 'call_ended', 'call_analyzed', 'transcript_updated'],
+                    webhook_events: [...REQUIRED_WEBHOOK_EVENTS],
                 }),
                 signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
             });

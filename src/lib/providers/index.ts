@@ -124,6 +124,7 @@ function createRetellClient(apiKey: string): VoiceProviderClient {
             return normalizeAgent(agent);
         },
         async updateAgent(agentId, config) {
+            await retell.ensureRetellDraft(apiKey, agentId);
             const agent = await retell.updateRetellAgent(apiKey, agentId, {
                 agent_name: config.name,
                 voice_id: config.voiceId,

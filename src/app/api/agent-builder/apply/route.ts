@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { getTemplateById, getTemplateActions } from '@/lib/agent-builder/templates';
-import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel } from '@/lib/providers/retell';
+import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import { createElevenLabsAgent } from '@/lib/providers/elevenlabs';
 import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import { createBlandPathway } from '@/lib/providers/bland';
@@ -200,7 +200,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
                     enable_backchannel: true,
                     language: toRetellLanguage(safeLanguage),
                     webhook_url: `${process.env.NEXT_PUBLIC_APP_URL || `https://${process.env.VERCEL_URL}`}/api/webhooks/retell`,
-                    webhook_events: ['call_started', 'call_ended', 'call_analyzed', 'transcript_updated'],
+                    webhook_events: [...REQUIRED_WEBHOOK_EVENTS],
                 }),
                 signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
             });
