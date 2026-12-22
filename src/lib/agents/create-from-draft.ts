@@ -208,11 +208,14 @@ export async function createAgentFromDraft(
         const retellAgent = await retellResponse.json();
         externalId = retellAgent.agent_id;
 
-        // Publish so webhook config takes effect on live calls
-        try {
-            await publishRetellAgent(apiKey, retellAgent.agent_id);
-        } catch (pubErr) {
-            console.error('Failed to publish agent after creation:', pubErr);
+        // Publish so webhook config takes effect on live calls. An inactive agent stays an
+        // unpublished draft on Retell until someone saves it in the agent editor.
+        if (isActive) {
+            try {
+                await publishRetellAgent(apiKey, retellAgent.agent_id);
+            } catch (pubErr) {
+                console.error('Failed to publish agent after creation:', pubErr);
+            }
         }
     } else if (provider === 'vapi') {
         // Vapi agent creation

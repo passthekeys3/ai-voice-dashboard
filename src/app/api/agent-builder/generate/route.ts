@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { generateAgentConfigStream } from '@/lib/agent-builder/llm';
-import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
+import { checkBuilderLimit } from '@/lib/agent-builder/limits';
 import { withErrorHandling } from '@/lib/api/response';
 import { MAX_PROMPT_LENGTH } from '@/lib/constants/config';
 
@@ -9,10 +9,6 @@ const MAX_MESSAGE_LENGTH = 5000;
 const MAX_HISTORY_MESSAGES = 20;
 const MAX_HISTORY_CONTENT_LENGTH = 4000;
 const MAX_TOTAL_INPUT_CHARS = 60000; // ~15k tokens — caps the total context sent to Claude
-
-// Per-agency rate limits (layered on top of middleware IP-based limits)
-const AGENCY_BURST_LIMIT = { windowMs: 60 * 1000, maxRequests: 10 };      // 10 req/min
-const AGENCY_DAILY_LIMIT = { windowMs: 24 * 60 * 60 * 1000, maxRequests: 200 }; // 200/day
 
 // POST /api/agent-builder/generate - Stream agent config generation via Claude
 export const POST = withErrorHandling(async (request: NextRequest) => {
@@ -33,23 +29,11 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
             );
         }
 
-        // Per-agency burst rate limit (10 req/min)
-        const burstKey = `agent-builder:burst:${user.agency.id}`;
-        const burstResult = await checkSharedRateLimit(burstKey, AGENCY_BURST_LIMIT);
-        if (!burstResult.allowed) {
+        const limit = await checkBuilderLimit(user.agency.id);
+        if (limit) {
             return NextResponse.json(
-                { error: 'Slow down — too many requests. Please wait a moment.' },
-                { status: 429, headers: { 'Retry-After': '60' } }
-            );
-        }
-
-        // Per-agency daily cap (200 req/day)
-        const dailyKey = `agent-builder:daily:${user.agency.id}`;
-        const dailyResult = await checkSharedRateLimit(dailyKey, AGENCY_DAILY_LIMIT);
-        if (!dailyResult.allowed) {
-            return NextResponse.json(
-                { error: 'Daily AI usage limit reached. Limits reset every 24 hours.' },
-                { status: 429, headers: { 'Retry-After': '3600' } }
+                { error: limit.message },
+                { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
             );
         }
 
