@@ -5,6 +5,7 @@ import { checkRateLimit, getRateLimitKey, RATE_LIMITS } from '@/lib/rate-limit';
 // Routes that don't require authentication
 const publicRoutes = [
     '/login', '/signup', '/callback', '/confirm', '/forgot-password', '/reset-password', '/complete-signup',
+    '/confirm-email-change',      // Finish or stop a login email change (signed link from an email)
     '/api/webhooks', '/api/auth', '/api/cron', '/api/health',
     '/api/ghl/trigger-call',
     '/api/ghl/platform-webhook',   // HighLevel events (own Ed25519 signature check)

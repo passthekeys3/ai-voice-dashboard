@@ -25,6 +25,7 @@ import {
     Building2,
     BookOpen,
     Mail,
+    UserRound,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -133,6 +134,10 @@ function SidebarContent({
     // Add Integrations to portal navigation when client has permission
     if (!isAgencyAdmin && permissions?.can_manage_integrations) {
         filteredNavigation.push({ name: 'Integrations', href: '/integrations', icon: Plug });
+    }
+
+    if (basePath === '/portal') {
+        filteredNavigation.push({ name: 'Account', href: '/account', icon: UserRound });
     }
 
     const combinedNavigation = isAgencyAdmin

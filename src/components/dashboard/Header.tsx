@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { BookOpen, Search } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -44,6 +44,8 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
     const searchRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
+    // Clients see their agency's brand: no links to our docs or setup guide
+    const inPortal = usePathname()?.startsWith('/portal') ?? false;
 
     const handleSync = async () => {
         if (onSync) {
@@ -255,6 +257,7 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
                 )}
 
                 {/* Help menu */}
+                {!inPortal && (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button
@@ -281,6 +284,7 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
+                )}
 
                 {/* Dark mode toggle */}
                 <Button
@@ -314,17 +318,19 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
-                            <Link href="/settings" className="flex items-center cursor-pointer">
+                            <Link href={inPortal ? '/portal/account' : '/settings'} className="flex items-center cursor-pointer">
                                 <Settings className="mr-2 h-4 w-4" />
-                                Settings
+                                {inPortal ? 'Account' : 'Settings'}
                             </Link>
                         </DropdownMenuItem>
+                        {!inPortal && (
                         <DropdownMenuItem asChild>
                             <a href="https://docs.buildvoiceai.com" target="_blank" rel="noopener noreferrer" className="flex items-center cursor-pointer">
                                 <BookOpen className="mr-2 h-4 w-4" />
                                 Documentation
                             </a>
                         </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                             className="text-red-600 dark:text-red-400 cursor-pointer"

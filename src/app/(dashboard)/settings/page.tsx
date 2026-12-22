@@ -8,6 +8,7 @@ import { SettingsForm } from '@/components/dashboard/SettingsForm';
 import { ClientPermissionsEditor } from '@/components/dashboard/ClientPermissionsEditor';
 import { CustomDomainSettings } from '@/components/dashboard/CustomDomainSettings';
 import { ConnectedAssistants } from '@/components/dashboard/ConnectedAssistants';
+import { LoginEmailSection } from '@/components/dashboard/LoginEmailSection';
 import { DeleteAccountSection } from '@/components/dashboard/DeleteAccountSection';
 import { DEFAULT_CLIENT_PERMISSIONS } from '@/types/database';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -269,7 +270,12 @@ export default async function SettingsPage() {
                     </TierGate>
                 )}
 
-                {/* Connections belong to the person's own login, so hide them while impersonating */}
+                {/* These belong to the person's own login, so hide them while impersonating */}
+                {!user.isImpersonating && (
+                    <Suspense fallback={null}>
+                        <LoginEmailSection />
+                    </Suspense>
+                )}
                 {!user.isImpersonating && (
                     <Suspense fallback={null}>
                         <AssistantsCard />
