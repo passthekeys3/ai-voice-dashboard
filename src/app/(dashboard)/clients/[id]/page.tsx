@@ -23,7 +23,7 @@ import { CopyableId } from '@/components/dashboard/CopyableId';
 import { ArrowLeft, Users, Bot, Phone, ArrowRight, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { checkFeatureAccess, getTierFromPriceId } from '@/lib/billing/tiers';
+import { checkFeatureAccess, getAgencyTier } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
 import { isValidUuid } from '@/lib/validation';
 import type { Profile, Client, Agent, Call } from '@/types';
@@ -43,8 +43,7 @@ export default async function ClientDetailPage({
         notFound();
     }
     const user = await requireAgencyAdmin();
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
-    const currentTier = tierInfo?.tier ?? null;
+    const currentTier = getAgencyTier(user.agency);
     const supabase = await createClient();
 
     const { data: client, error } = await supabase

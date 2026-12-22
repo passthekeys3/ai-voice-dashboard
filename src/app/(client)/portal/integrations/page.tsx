@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { Header } from '@/components/dashboard/Header';
 import { getUserPermissions } from '@/lib/permissions';
 import { ClientIntegrationsEditor } from '@/components/dashboard/ClientIntegrationsEditor';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { getAgencyTier } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
 
 export const metadata: Metadata = { title: 'Integrations' };
@@ -26,8 +26,7 @@ export default async function PortalIntegrationsPage() {
         redirect('/portal');
     }
 
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
-    const currentTier = tierInfo?.tier ?? null;
+    const currentTier = getAgencyTier(user.agency);
 
     return (
         <div className="flex flex-col h-full">

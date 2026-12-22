@@ -5,7 +5,7 @@ import { requireAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { TierGate } from '@/components/ui/tier-gate';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { getAgencyTier } from '@/lib/billing/tiers';
 import { NewCampaignDialog } from '@/components/dashboard/NewCampaignDialog';
 import { CampaignStatusBadge } from '@/components/dashboard/CampaignStatusBadge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -19,8 +19,7 @@ export const metadata: Metadata = { title: 'Campaigns' };
 export default async function CampaignsPage() {
     const user = await requireAgencyAdmin();
     const supabase = await createClient();
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
-    const currentTier = tierInfo?.tier ?? null;
+    const currentTier = getAgencyTier(user.agency);
 
     const [{ data: campaigns }, { data: agents }, { data: phoneNumbers }] = await Promise.all([
         supabase

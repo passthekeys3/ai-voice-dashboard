@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { TestSuitesList } from '@/components/dashboard/TestSuitesList';
 import { TierGate } from '@/components/ui/tier-gate';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { getAgencyTier } from '@/lib/billing/tiers';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -17,8 +17,7 @@ export default async function TestingPage() {
     const supabase = await createClient();
 
     // Resolve current tier for feature gating
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
-    const currentTier = tierInfo?.tier ?? null;
+    const currentTier = getAgencyTier(user.agency);
 
     // Fetch test suites with case count and latest run
     const { data: suites } = await supabase

@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { PlanTier, PlanType } from '@/types/database';
 import { formatDuration } from '@/lib/utils';
 import { maxAgentsDisplay } from '@/lib/billing/format-limit';
+import { getTrialStatus, trialHeadline } from '@/lib/billing/trial';
 
 type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'unpaid' | 'incomplete' | 'incomplete_expired' | 'paused' | 'expired' | null;
 
@@ -177,9 +178,18 @@ export function BillingSection() {
     const hasActiveSubscription = billingData?.subscription.status === 'active' ||
         billingData?.subscription.status === 'trialing';
 
-    const planName = billingData?.subscription.plan_name;
-    const planType = billingData?.subscription.plan_type;
-    const limits = billingData?.subscription.limits;
+    const trial = billingData
+        ? getTrialStatus({
+            subscription_status: billingData.subscription.status,
+            subscription_id: billingData.subscription.subscription_id,
+            subscription_current_period_end: billingData.subscription.current_period_end,
+            is_beta: billingData.subscription.is_beta,
+        })
+        : null;
+    // A trial borrows the Agency plan's features, but nothing has been bought yet
+    const planName = trial ? null : billingData?.subscription.plan_name;
+    const planType = trial ? null : billingData?.subscription.plan_type;
+    const limits = trial ? null : billingData?.subscription.limits;
     const perMinuteRate = billingData?.subscription.per_minute_rate;
 
     return (
@@ -225,14 +235,26 @@ export function BillingSection() {
                                         </p>
                                     </div>
                                 )}
-                                <div className="grid gap-4 md:grid-cols-2">
+                                {trial && (
+                                    <div className="p-4 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-900/50">
+                                        <p className="font-medium text-blue-700 dark:text-blue-400">{trialHeadline(trial)}</p>
+                                        <p className="text-sm text-blue-600 dark:text-blue-500 mt-1">
+                                            {trial.daysLeft > 0
+                                                ? `Every Agency feature is included until ${formatDate(trial.endsAt)}. Choose a plan before then to keep them.`
+                                                : `It ended on ${formatDate(trial.endsAt)}. Choose a plan to unlock campaigns, integrations and the rest.`}
+                                        </p>
+                                    </div>
+                                )}
+                                {!trial && <div className="grid gap-4 md:grid-cols-2">
                                     <div className="min-w-0">
                                         <p className="text-sm text-muted-foreground">
                                             {billingData.subscription.is_beta ? 'Beta Period' : 'Current Period'}
                                         </p>
                                         <p className="font-medium text-sm sm:text-base break-words">
-                                            {formatDate(billingData.subscription.current_period_start)} –{' '}
-                                            {formatDate(billingData.subscription.current_period_end)}
+                                            {[billingData.subscription.current_period_start, billingData.subscription.current_period_end]
+                                                .filter(Boolean)
+                                                .map(formatDate)
+                                                .join(' – ') || 'No end date'}
                                         </p>
                                     </div>
                                     {billingData.subscription.cancel_at_period_end && (
@@ -243,7 +265,7 @@ export function BillingSection() {
                                             </p>
                                         </div>
                                     )}
-                                </div>
+                                </div>}
 
                                 {/* Plan Limits */}
                                 {limits && (
@@ -313,19 +335,21 @@ export function BillingSection() {
                                 {/* Actions */}
                                 <div className="space-y-3">
                                     <div className="flex flex-wrap gap-3">
+                                        {!trial && (
+                                            <Button
+                                                onClick={handleManageBilling}
+                                                disabled={actionLoading}
+                                                className="w-full sm:w-auto"
+                                            >
+                                                {actionLoading ? 'Loading...' : 'Manage Subscription'}
+                                            </Button>
+                                        )}
                                         <Button
-                                            onClick={handleManageBilling}
-                                            disabled={actionLoading}
-                                            className="w-full sm:w-auto"
-                                        >
-                                            {actionLoading ? 'Loading...' : 'Manage Subscription'}
-                                        </Button>
-                                        <Button
-                                            variant="outline"
+                                            variant={trial ? 'default' : 'outline'}
                                             onClick={() => router.push('/billing/upgrade')}
                                             className="w-full sm:w-auto"
                                         >
-                                            Change Plan
+                                            {trial ? 'Choose a plan' : 'Change Plan'}
                                         </Button>
                                     </div>
                                 </div>

@@ -108,9 +108,9 @@ export function isSubscriptionActive(
  * Validates both the subscription tier AND the subscription status
  * (blocks past_due, canceled, incomplete, etc.).
  *
- * For beta agencies (`subscription_price_id === 'beta_agency'`),
- * also checks that `betaEndsAt` hasn't passed. Expired betas
- * are denied access to all tier-gated features.
+ * For beta and free-trial agencies (`subscription_price_id` is
+ * 'beta_agency' or 'trial_agency'), also checks that `betaEndsAt` hasn't
+ * passed. Once it has, all tier-gated features are denied.
  *
  * @returns `null` if access is granted, or an error message string if denied.
  */
@@ -120,11 +120,11 @@ export function checkFeatureAccess(
     feature: TierFeature,
     betaEndsAt?: string | null,
 ): string | null {
-    // Beta expiry check — deny access if trial period has ended
-    if (subscriptionPriceId === BETA_PRICE_ID && betaEndsAt) {
-        if (new Date(betaEndsAt) < new Date()) {
-            return 'Your beta trial has expired. Please subscribe to a paid plan to continue using this feature.';
-        }
+    // Beta and trial expiry check: deny access once the period has ended
+    if (hasEnded(subscriptionPriceId, betaEndsAt)) {
+        return subscriptionPriceId === BETA_PRICE_ID
+            ? 'Your beta trial has expired. Please subscribe to a paid plan to continue using this feature.'
+            : 'Your free trial has ended. Choose a plan to keep using this feature.';
     }
 
     const tierInfo = getTierFromPriceId(subscriptionPriceId || '');
@@ -442,16 +442,40 @@ export function getPerMinuteRate(): number {
 export const BETA_PRICE_ID = 'beta_agency';
 
 /**
+ * Synthetic price ID for a standard free trial: full Agency-tier access until
+ * the agency's `beta_ends_at`. Replaced by the real Stripe price on checkout.
+ * Unlike a beta, an ended trial only loses the tier-gated features; it isn't
+ * locked out of the app. Trials from before December 2026 have no price ID.
+ */
+export const TRIAL_PRICE_ID = 'trial_agency';
+
+/** Whether a beta or free trial has run past its end date. */
+function hasEnded(priceId: string | null | undefined, endsAt: string | null | undefined): boolean {
+    return (priceId === BETA_PRICE_ID || priceId === TRIAL_PRICE_ID) && !!endsAt && new Date(endsAt) < new Date();
+}
+
+/**
+ * The plan tier whose features an agency can use right now, for showing or
+ * locking parts of a page. Null when there is no plan or the trial has ended.
+ */
+export function getAgencyTier(
+    agency: { subscription_price_id?: string | null; beta_ends_at?: string | null },
+): PlanTier | null {
+    if (hasEnded(agency.subscription_price_id, agency.beta_ends_at)) return null;
+    return getTierFromPriceId(agency.subscription_price_id || '')?.tier ?? null;
+}
+
+/**
  * Reverse-lookup: map a Stripe price_id back to tier + plan type.
  * Checks new env vars first, then legacy env vars for backward compatibility.
  */
 export function getTierFromPriceId(priceId: string): { tier: PlanTier; planType: PlanType } | null {
     if (!priceId) return null;
 
-    // Beta trial agencies get full Agency-tier access.
+    // Beta and free-trial agencies get full Agency-tier access.
     // planType defaults to self_service; the agency's actual plan_type column
     // is the source of truth and should be checked separately when needed.
-    if (priceId === BETA_PRICE_ID) {
+    if (priceId === BETA_PRICE_ID || priceId === TRIAL_PRICE_ID) {
         return { tier: 'agency', planType: 'self_service' };
     }
 

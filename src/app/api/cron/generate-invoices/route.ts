@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createServiceClient } from '@/lib/supabase/server';
-import { getTierFromPriceId, getTierConfig } from '@/lib/billing/tiers';
+import { getTierFromPriceId, getTierConfig, TRIAL_PRICE_ID } from '@/lib/billing/tiers';
 import { getStripe } from '@/lib/stripe';
 
 /**
@@ -249,6 +249,8 @@ export async function POST(request: NextRequest) {
                     if (!agency.stripe_customer_id || !agency.subscription_price_id) {
                         continue;
                     }
+                    // Free trials are never charged, even after an abandoned checkout
+                    if (agency.subscription_price_id === TRIAL_PRICE_ID) continue;
 
                     // Determine tier and plan type from price ID
                     const tierInfo = getTierFromPriceId(agency.subscription_price_id);

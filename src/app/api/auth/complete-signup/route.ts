@@ -4,7 +4,7 @@ import { waitUntil } from '@vercel/functions';
 import { sendEmail } from '@/lib/email/send';
 import { welcomeEmail } from '@/lib/email/templates';
 import { safeParseJson } from '@/lib/validation';
-import { BETA_PRICE_ID } from '@/lib/billing/tiers';
+import { BETA_PRICE_ID, TRIAL_PRICE_ID } from '@/lib/billing/tiers';
 
 /**
  * POST /api/auth/complete-signup
@@ -98,13 +98,11 @@ export async function POST(request: NextRequest) {
             },
             subscription_status: 'trialing',
             subscription_current_period_end: trialEnd.toISOString(),
+            // Full Agency access until the trial (or beta) ends
+            subscription_price_id: isBeta ? BETA_PRICE_ID : TRIAL_PRICE_ID,
+            beta_ends_at: trialEnd.toISOString(),
+            ...(isBeta ? { is_beta: true } : {}),
         };
-
-        if (isBeta) {
-            agencyInsert.is_beta = true;
-            agencyInsert.beta_ends_at = trialEnd.toISOString();
-            agencyInsert.subscription_price_id = BETA_PRICE_ID;
-        }
 
         // Retry with new slug on unique constraint violation
         let agency: Record<string, unknown> | null = null;

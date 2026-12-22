@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Brain, Plug } from 'lucide-react';
 import type { Agency, AgencyIntegrations } from '@/types';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { getAgencyTier } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
 import { IntegrationsPage } from '@/components/dashboard/IntegrationsPage';
 import { decrypt } from '@/lib/crypto';
@@ -188,8 +188,7 @@ export default async function SettingsPage() {
     const supabase = await createClient();
 
     // Resolve current tier for feature gating
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
-    const currentTier = tierInfo?.tier ?? null;
+    const currentTier = getAgencyTier(user.agency);
 
     // Fetch agents for integration defaults (API default agent selector)
     const { data: agents } = await supabase

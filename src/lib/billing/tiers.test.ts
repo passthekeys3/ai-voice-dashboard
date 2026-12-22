@@ -171,6 +171,39 @@ describe('billing/tiers', () => {
 
     // ---- getTierFromPriceId ----
 
+    describe('free trials', () => {
+        const future = new Date(Date.now() + 3 * 86_400_000).toISOString();
+        const past = new Date(Date.now() - 86_400_000).toISOString();
+
+        it('unlock every Agency feature while in date', async () => {
+            const { checkFeatureAccess, getAgencyTier, TRIAL_PRICE_ID } = await import('./tiers');
+            for (const feature of ['white_label', 'crm_integrations', 'outbound_campaigns', 'agent_testing', 'api_access'] as const) {
+                expect(checkFeatureAccess(TRIAL_PRICE_ID, 'trialing', feature, future)).toBeNull();
+            }
+            expect(getAgencyTier({ subscription_price_id: TRIAL_PRICE_ID, beta_ends_at: future })).toBe('agency');
+        });
+
+        it('lose the paid features when they end, without locking the account out', async () => {
+            const { checkFeatureAccess, getAgencyTier, isSubscriptionActive, TRIAL_PRICE_ID } = await import('./tiers');
+            expect(checkFeatureAccess(TRIAL_PRICE_ID, 'trialing', 'outbound_campaigns', past)).toMatch(/free trial has ended/);
+            expect(getAgencyTier({ subscription_price_id: TRIAL_PRICE_ID, beta_ends_at: past })).toBeNull();
+            expect(isSubscriptionActive('trialing', TRIAL_PRICE_ID, past)).toBeNull();
+        });
+
+        it('leave older trials with no price ID as they were', async () => {
+            const { checkFeatureAccess, getAgencyTier, isSubscriptionActive } = await import('./tiers');
+            expect(checkFeatureAccess(null, 'trialing', 'outbound_campaigns', null)).not.toBeNull();
+            expect(getAgencyTier({ subscription_price_id: null })).toBeNull();
+            expect(isSubscriptionActive('trialing', null, null)).toBeNull();
+        });
+
+        it('keep a paid tier regardless of an old trial end date', async () => {
+            const { checkFeatureAccess, getAgencyTier } = await import('./tiers');
+            expect(checkFeatureAccess('price_ss_growth_mo', 'active', 'outbound_campaigns', past)).toBeNull();
+            expect(getAgencyTier({ subscription_price_id: 'price_ss_growth_mo', beta_ends_at: past })).toBe('growth');
+        });
+    });
+
     describe('getTierFromPriceId', () => {
         it('maps beta_agency to agency/self_service', async () => {
             const { getTierFromPriceId } = await import('./tiers');

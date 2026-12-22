@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isValidUuid } from '@/lib/validation';
 import { Header } from '@/components/dashboard/Header';
 import { TierGate } from '@/components/ui/tier-gate';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { getAgencyTier } from '@/lib/billing/tiers';
 import { CampaignActions } from '@/components/dashboard/CampaignActions';
 import { CampaignStatusBadge } from '@/components/dashboard/CampaignStatusBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -35,7 +35,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
     if (!isValidUuid(id)) notFound();
 
     const supabase = await createClient();
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
+    const currentTier = getAgencyTier(user.agency);
 
     const { data: campaign } = await supabase
         .from('call_campaigns')
@@ -71,7 +71,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                 userAvatar={user.profile.avatar_url}
             />
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
-                <TierGate currentTier={tierInfo?.tier ?? null} requiredFeature="outbound_campaigns" label="Outbound Campaigns">
+                <TierGate currentTier={currentTier} requiredFeature="outbound_campaigns" label="Outbound Campaigns">
                     <Link href="/campaigns" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
                         <ArrowLeft className="mr-1 h-4 w-4" /> All campaigns
                     </Link>

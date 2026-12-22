@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { TestSuiteEditor } from '@/components/dashboard/TestSuiteEditor';
 import { TierGate } from '@/components/ui/tier-gate';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { getAgencyTier } from '@/lib/billing/tiers';
 import { notFound } from 'next/navigation';
 import { isValidUuid } from '@/lib/validation';
 
@@ -24,8 +24,7 @@ export default async function TestSuiteDetailPage({ params }: PageProps) {
     const supabase = await createClient();
 
     // Resolve current tier for feature gating
-    const tierInfo = getTierFromPriceId(user.agency.subscription_price_id || '');
-    const currentTier = tierInfo?.tier ?? null;
+    const currentTier = getAgencyTier(user.agency);
 
     // Fetch suite with cases, personas, and recent runs
     const { data: suite } = await supabase

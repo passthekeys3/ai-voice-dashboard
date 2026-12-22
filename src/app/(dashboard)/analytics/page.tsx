@@ -11,7 +11,7 @@ import { KpiManager } from '@/components/dashboard/KpiManager';
 import { TierGate } from '@/components/ui/tier-gate';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getUserPermissions } from '@/lib/permissions';
-import { checkFeatureAccess, getTierFromPriceId } from '@/lib/billing/tiers';
+import { checkFeatureAccess, getAgencyTier } from '@/lib/billing/tiers';
 import { isValidUuid } from '@/lib/validation';
 import { loadKpisForView } from '@/lib/kpis/load';
 import { redirect } from 'next/navigation';
@@ -181,7 +181,7 @@ export default async function AnalyticsPage({ searchParams }: Props) {
         'custom_kpis',
         user.agency.beta_ends_at,
     ) === null;
-    const kpiTier = getTierFromPriceId(user.agency.subscription_price_id || '')?.tier ?? null;
+    const kpiTier = getAgencyTier(user.agency);
     const { allKpis, results: kpiResults, truncated: kpisTruncated } = await loadKpisForView({
         supabase,
         agencyId: user.agency.id,

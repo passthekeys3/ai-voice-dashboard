@@ -9,7 +9,7 @@ import { StripeConnectSection } from '@/components/dashboard/StripeConnectSectio
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUserPermissions } from '@/lib/permissions';
-import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { getAgencyTier } from '@/lib/billing/tiers';
 import { redirect } from 'next/navigation';
 import { formatDuration } from '@/lib/utils';
 
@@ -126,7 +126,7 @@ export default async function BillingPage() {
                 {/* Stripe Connect — Client Billing */}
                 {isAdmin && (
                     <Suspense fallback={<SectionSkeleton />}>
-                        <StripeConnectSection currentTier={getTierFromPriceId(user.agency.subscription_price_id || '')?.tier ?? null} />
+                        <StripeConnectSection currentTier={getAgencyTier(user.agency)} />
                     </Suspense>
                 )}
             </div>
