@@ -95,30 +95,19 @@ export const POST = withErrorHandling(async (
     const stripeAccountOptions = { stripeAccount: agency.stripe_connect_account_id };
 
     try {
-        // Create invoice item
-        await stripe.invoiceItems.create(
-            {
-                customer: client.stripe_customer_id,
-                amount: amountCents,
-                currency: 'usd',
-                description,
-            },
-            stripeAccountOptions
-        );
-
         // Calculate platform fee
         const feePercent = agency.platform_fee_percent || 0;
         const applicationFeeAmount = feePercent > 0
             ? Math.round(amountCents * (feePercent / 100))
             : undefined;
 
-        // Create and auto-advance invoice
+        // Draft first, then attach the item to it. If a step fails, all that is left is a draft
+        // that never sends, so trying again can't charge the client twice.
         const invoice = await stripe.invoices.create(
             {
                 customer: client.stripe_customer_id,
-                // Without this the invoice item above is left off and the total is $0
-                pending_invoice_items_behavior: 'include',
-                auto_advance: true,
+                pending_invoice_items_behavior: 'exclude',
+                auto_advance: false,
                 collection_method: 'send_invoice',
                 days_until_due: 30,
                 ...(applicationFeeAmount && { application_fee_amount: applicationFeeAmount }),
@@ -126,10 +115,21 @@ export const POST = withErrorHandling(async (
             stripeAccountOptions
         );
 
+        await stripe.invoiceItems.create(
+            {
+                customer: client.stripe_customer_id,
+                invoice: invoice.id,
+                amount: amountCents,
+                currency: 'usd',
+                description,
+            },
+            stripeAccountOptions
+        );
+
         // Finalize the invoice so it gets a hosted URL
         const finalizedInvoice = await stripe.invoices.finalizeInvoice(
             invoice.id,
-            {},
+            { auto_advance: true },
             stripeAccountOptions
         );
 
