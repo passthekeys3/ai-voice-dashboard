@@ -36,6 +36,7 @@ import {
 import { toast } from '@/lib/toast';
 import type { ConnectionStatus as ConnectionStatusType } from '@/types/realtime';
 import { createClient } from '@/lib/supabase/client';
+import { createPoller } from '@/lib/realtime/poller';
 
 
 interface TranscriptLine {
@@ -89,7 +90,8 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
     const lastActivityRef = useRef<number>(mountedAt);
     const isActiveRef = useRef(false);
     const loadedRef = useRef(false);
-    const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const pollerRef = useRef<ReturnType<typeof createPoller> | null>(null);
+    const connectedRef = useRef(false);
     const newLineTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const supabaseRef = useRef(createClient());
     const lastUpdateSourceRef = useRef<'realtime' | 'poll' | 'initial'>('initial');
@@ -144,18 +146,10 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
         setError(null);
     }, []);
 
-    // AbortController ref for cancelling in-flight fetch requests on unmount
-    const abortControllerRef = useRef<AbortController | null>(null);
-
-    const fetchCall = useCallback(async () => {
-        // Cancel any previous in-flight request
-        abortControllerRef.current?.abort();
-        const controller = new AbortController();
-        abortControllerRef.current = controller;
-
+    const fetchCall = useCallback(async (signal: AbortSignal) => {
         try {
             const response = await fetch(`/api/calls/${callId}/live?provider=${providerProp}`, {
-                signal: controller.signal,
+                signal,
             });
             if (!response.ok) {
                 if (response.status === 404) {
@@ -180,7 +174,18 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
         // Initial fetch
         loadedRef.current = false;
         let loadRetries = 0;
-        fetchCall();
+        const poller = createPoller({
+            load: fetchCall,
+            isConnected: () => connectedRef.current,
+            // A failed first load is retried too: there is no channel to wake us until one succeeds
+            shouldPoll: () => {
+                if (!isActiveRef.current && (loadedRef.current || loadRetries++ >= MAX_LOAD_RETRIES)) return false;
+                lastUpdateSourceRef.current = 'poll';
+                return true;
+            },
+        });
+        pollerRef.current = poller;
+        poller.refresh();
 
         // Update duration every second if call is active
         const durationInterval = setInterval(() => {
@@ -203,26 +208,14 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
             }
         }, 1000);
 
-        // Fallback polling every 2 seconds (in case Realtime misses an update)
-        pollIntervalRef.current = setInterval(() => {
-            // A failed first load is retried too: there is no channel to wake us until one succeeds
-            if (isActiveRef.current || (!loadedRef.current && loadRetries++ < MAX_LOAD_RETRIES)) {
-                lastUpdateSourceRef.current = 'poll';
-                fetchCall();
-            }
-        }, 2000);
-
         return () => {
             clearInterval(durationInterval);
             clearInterval(typingInterval);
-            if (pollIntervalRef.current) {
-                clearInterval(pollIntervalRef.current);
-            }
             if (newLineTimeoutRef.current) {
                 clearTimeout(newLineTimeoutRef.current);
             }
-            // Abort any in-flight fetch to prevent state updates after unmount
-            abortControllerRef.current?.abort();
+            // Also aborts any in-flight fetch to prevent state updates after unmount
+            poller.stop();
         };
     }, [callId, fetchCall]);
 
@@ -242,10 +235,12 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
                 () => {
                     // Transcript updated — re-fetch to get parsed data
                     lastUpdateSourceRef.current = 'realtime';
-                    fetchCall();
+                    pollerRef.current?.refresh();
                 }
             )
             .subscribe((status) => {
+                connectedRef.current = status === 'SUBSCRIBED';
+                pollerRef.current?.reschedule();
                 if (status === 'SUBSCRIBED') {
                     setConnectionStatus({ connected: true, lastConnected: new Date(), reconnecting: false });
                 } else if (status === 'CLOSED') {
@@ -256,9 +251,10 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
             });
 
         return () => {
+            connectedRef.current = false;
             supabase.removeChannel(channel);
         };
-    }, [channelName, fetchCall]);
+    }, [channelName]);
 
     // Auto-scroll to bottom when new transcript arrives
     useEffect(() => {
