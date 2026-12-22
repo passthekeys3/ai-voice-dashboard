@@ -12,16 +12,25 @@ function createMockSupabase() {
     };
 }
 
+/** Runs the backoff between retries on fake time instead of waiting for it */
+async function forward(...args: Parameters<typeof forwardToWebhook>) {
+    const result = forwardToWebhook(...args);
+    await vi.runAllTimersAsync();
+    return result;
+}
+
 describe('forwardToWebhook', () => {
     let mockFetch: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
+        vi.useFakeTimers();
         mockFetch = vi.fn();
         vi.stubGlobal('fetch', mockFetch);
     });
 
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.useRealTimers();
     });
 
     const baseOptions = {
@@ -36,7 +45,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValueOnce({ status: 200, ok: true });
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, baseOptions);
+        const result = await forward(client as never, baseOptions);
 
         expect(result.success).toBe(true);
         expect(result.statusCode).toBe(200);
@@ -47,7 +56,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValueOnce({ status: 200, ok: true });
         const { client } = createMockSupabase();
 
-        await forwardToWebhook(client as never, baseOptions);
+        await forward(client as never, baseOptions);
 
         const [url, fetchOpts] = mockFetch.mock.calls[0];
         expect(url).toBe('https://hook.example.com/webhook');
@@ -61,7 +70,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValueOnce({ status: 200, ok: true });
         const { client } = createMockSupabase();
 
-        await forwardToWebhook(client as never, {
+        await forward(client as never, {
             ...baseOptions,
             signingSecret: 'my-secret',
         });
@@ -77,7 +86,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValueOnce({ status: 200, ok: true });
         const { client } = createMockSupabase();
 
-        await forwardToWebhook(client as never, baseOptions);
+        await forward(client as never, baseOptions);
 
         const [, fetchOpts] = mockFetch.mock.calls[0];
         expect(fetchOpts.headers['X-Prosody-Signature']).toBeUndefined();
@@ -87,7 +96,7 @@ describe('forwardToWebhook', () => {
     it('blocks SSRF: private IPs are rejected without fetching', async () => {
         const { client, insertFn } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, {
+        const result = await forward(client as never, {
             ...baseOptions,
             webhookUrl: 'https://192.168.1.1/webhook',
         });
@@ -102,7 +111,7 @@ describe('forwardToWebhook', () => {
     it('blocks SSRF: localhost rejected', async () => {
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, {
+        const result = await forward(client as never, {
             ...baseOptions,
             webhookUrl: 'https://localhost/webhook',
         });
@@ -115,7 +124,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValue({ status: 400, ok: false });
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, baseOptions);
+        const result = await forward(client as never, baseOptions);
 
         expect(result.success).toBe(false);
         expect(result.statusCode).toBe(400);
@@ -126,7 +135,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValue({ status: 404, ok: false });
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, baseOptions);
+        const result = await forward(client as never, baseOptions);
 
         expect(result.success).toBe(false);
         expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -136,7 +145,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValue({ status: 500, ok: false });
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, baseOptions);
+        const result = await forward(client as never, baseOptions);
 
         expect(result.success).toBe(false);
         expect(result.statusCode).toBe(500);
@@ -147,7 +156,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValue({ status: 429, ok: false });
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, baseOptions);
+        const result = await forward(client as never, baseOptions);
 
         expect(result.success).toBe(false);
         expect(mockFetch).toHaveBeenCalledTimes(3);
@@ -159,7 +168,7 @@ describe('forwardToWebhook', () => {
             .mockResolvedValueOnce({ status: 200, ok: true });
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, baseOptions);
+        const result = await forward(client as never, baseOptions);
 
         expect(result.success).toBe(true);
         expect(mockFetch).toHaveBeenCalledTimes(2);
@@ -172,7 +181,7 @@ describe('forwardToWebhook', () => {
             .mockResolvedValueOnce({ status: 500, ok: false });
         const { client, insertFn } = createMockSupabase();
 
-        await forwardToWebhook(client as never, baseOptions);
+        await forward(client as never, baseOptions);
 
         // 3 attempts = 3 log entries
         expect(insertFn).toHaveBeenCalledTimes(3);
@@ -182,7 +191,7 @@ describe('forwardToWebhook', () => {
         mockFetch.mockResolvedValueOnce({ status: 201, ok: true });
         const { client } = createMockSupabase();
 
-        const result = await forwardToWebhook(client as never, baseOptions);
+        const result = await forward(client as never, baseOptions);
 
         expect(result.success).toBe(true);
         expect(result.statusCode).toBe(201);
