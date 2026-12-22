@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ArrowLeft } from 'lucide-react';
 import { campaignDisplayStatus, emptyCounts, type CampaignCounts } from '@/lib/campaigns/contacts';
+import { LocalTime } from '@/components/ui/local-time';
 
 export const metadata: Metadata = { title: 'Campaign' };
 
@@ -81,7 +82,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                                 <CampaignStatusBadge status={display} />
                             </div>
                             <p className="text-sm text-muted-foreground">
-                                {campaign.agent?.name ?? 'Agent'} · {campaign.calls_per_batch} calls every 5 minutes · started {new Date(campaign.starts_at).toLocaleString()}
+                                {campaign.agent?.name ?? 'Agent'} · {campaign.calls_per_batch} calls every 5 minutes · started <LocalTime iso={campaign.starts_at} />
                             </p>
                         </div>
                         <CampaignActions campaignId={campaign.id} status={campaign.status} hasOpenCalls={open > 0} />
@@ -119,7 +120,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                                             <TableRow key={call.id}>
                                                 <TableCell>{call.contact_name || '—'}</TableCell>
                                                 <TableCell className="font-mono text-xs">{call.to_number}</TableCell>
-                                                <TableCell className="text-xs">{new Date(call.scheduled_at).toLocaleString()}</TableCell>
+                                                <TableCell className="text-xs"><LocalTime iso={call.scheduled_at} /></TableCell>
                                                 <TableCell>
                                                     <Badge variant={s.variant}>{s.label}</Badge>
                                                     {call.status === 'failed' && call.error_message && (

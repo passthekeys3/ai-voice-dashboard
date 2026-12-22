@@ -29,6 +29,7 @@ import { isValidUuid } from '@/lib/validation';
 import type { Profile, Client, Agent, Call } from '@/types';
 import { getClientPermissions } from '@/lib/permissions';
 import { maskClientApiKeys } from '@/lib/clients/mask-keys';
+import { LocalTime } from '@/components/ui/local-time';
 
 export const metadata: Metadata = { title: 'Client Details' };
 
@@ -156,7 +157,7 @@ export default async function ClientDetailPage({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <CopyableId label="Client ID" value={id} />
                     <span className="hidden sm:inline text-border">|</span>
-                    <span>Created {new Date(client.created_at).toLocaleDateString()}</span>
+                    <span>Created <LocalTime iso={client.created_at} dateOnly /></span>
                     {client.stripe_customer_id && (
                         <>
                             <span className="hidden sm:inline text-border">|</span>

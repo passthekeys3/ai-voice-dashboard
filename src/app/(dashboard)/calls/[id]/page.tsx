@@ -12,6 +12,7 @@ import { ArrowLeft, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isValidUuid } from '@/lib/validation';
+import { LocalTime } from '@/components/ui/local-time';
 
 export const metadata: Metadata = { title: 'Call Details' };
 
@@ -136,7 +137,7 @@ export default async function CallDetailPage({
                             <div>
                                 <p className="text-sm text-muted-foreground">Started</p>
                                 <p className="font-medium">
-                                    {new Date(call.started_at).toLocaleString()}
+                                    <LocalTime iso={call.started_at} />
                                 </p>
                             </div>
                             {call.sentiment && (
