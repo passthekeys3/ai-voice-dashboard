@@ -280,6 +280,8 @@ export interface AgentConfig {
     /** A list when a Retell agent speaks several */
     language?: string | string[];
     knowledge_base_id?: string;
+    /** When a sync found the agent deleted at its provider. It is kept for its history */
+    deleted_at_provider?: string;
     webhook_url?: string;
     metadata?: Record<string, unknown>;
     // Retell-specific fields

@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { RefreshCw } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
 export function SyncButton() {
     const [syncing, setSyncing] = useState(false);
+    const router = useRouter();
     const [result, setResult] = useState<string | null>(null);
 
     const handleSync = async () => {
@@ -30,9 +32,16 @@ export function SyncButton() {
                 setResult(`Error: Could not reach ${failed || 'your provider'}. Check the API key.`);
                 return;
             }
-            const message = `Synced ${data.results.agents.synced} agents, ${data.results.calls.synced} calls`;
+            const { synced, removed = [], kept = [] } = data.results.agents;
+            const count = (n: number) => `${n} ${n === 1 ? 'agent' : 'agents'}`;
+            const message = [
+                `Synced ${count(synced)}, ${data.results.calls.synced} calls`,
+                removed.length > 0 && `Removed ${count(removed.length)} deleted at the provider`,
+                kept.length > 0 && `Kept ${count(kept.length)} deleted at the provider, for the history`,
+            ].filter(Boolean).join('. ');
             setResult(message);
             toast.success(message);
+            router.refresh();
         } catch (_err) {
             setResult('Failed to sync');
         } finally {

@@ -331,6 +331,7 @@ export function AgentEditor({
         : LANGUAGES;
 
     const providerName = PROVIDER_LABELS[provider];
+    const deletedAtProvider = !!(config as { deleted_at_provider?: string }).deleted_at_provider;
 
     // Hard navigate to ensure clean server render (router.refresh can cause
     // blank page if RSC stream encounters errors during layout re-render)
@@ -427,9 +428,13 @@ export function AgentEditor({
             {loadFailed && (
                 <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Couldn&apos;t load this agent&apos;s settings from {providerName}</AlertTitle>
+                    <AlertTitle>
+                        {deletedAtProvider ? `This agent was deleted in ${providerName}` : `Couldn't load this agent's settings from ${providerName}`}
+                    </AlertTitle>
                     <AlertDescription>
-                        Its voice and prompt are hidden and its name is locked, so nothing gets overwritten. Refresh the page to try again.
+                        {deletedAtProvider
+                            ? 'It can no longer make or take calls. It is kept here for its history, and you can delete it on the Agents page.'
+                            : 'Its voice and prompt are hidden and its name is locked, so nothing gets overwritten. Refresh the page to try again.'}
                     </AlertDescription>
                 </Alert>
             )}

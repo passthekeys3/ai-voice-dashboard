@@ -59,6 +59,7 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
     };
 
     const providerDisplayName = agent.provider === 'bland' ? 'Bland.ai' : agent.provider === 'elevenlabs' ? 'ElevenLabs' : agent.provider.charAt(0).toUpperCase() + agent.provider.slice(1);
+    const deletedAtProvider = !!agent.config?.deleted_at_provider;
 
     const handleDelete = async () => {
         setDeleting(true);
@@ -113,6 +114,11 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
                     </div>
                 </div>
                 <div className="flex items-center gap-1.5">
+                    {deletedAtProvider && (
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-amber-700 border-amber-300 dark:text-amber-400 dark:border-amber-700">
+                            Deleted in {providerDisplayName}
+                        </Badge>
+                    )}
                     {agent.config?.key_source === 'platform' && (
                         <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-blue-600 border-blue-300 dark:text-blue-400 dark:border-blue-700">
                             Platform
@@ -176,22 +182,24 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
                                     <AlertDialogHeader>
                                         <AlertDialogTitle>Delete Agent</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            Are you sure you want to delete &quot;{agent.name}&quot;? This will remove the agent from your dashboard.
+                                            Are you sure you want to delete &quot;{agent.name}&quot;? This removes it from your dashboard along with its calls, transcripts, workflows and campaigns. This can&apos;t be undone.
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
-                                    <div className="flex items-center gap-3 py-2">
-                                        <Checkbox
-                                            id={`delete-provider-${agent.id}`}
-                                            checked={deleteFromProvider}
-                                            onCheckedChange={(checked) => setDeleteFromProvider(checked === true)}
-                                        />
-                                        <label
-                                            htmlFor={`delete-provider-${agent.id}`}
-                                            className="text-sm text-muted-foreground cursor-pointer select-none"
-                                        >
-                                            Also delete from {providerDisplayName}
-                                        </label>
-                                    </div>
+                                    {!deletedAtProvider && (
+                                        <div className="flex items-center gap-3 py-2">
+                                            <Checkbox
+                                                id={`delete-provider-${agent.id}`}
+                                                checked={deleteFromProvider}
+                                                onCheckedChange={(checked) => setDeleteFromProvider(checked === true)}
+                                            />
+                                            <label
+                                                htmlFor={`delete-provider-${agent.id}`}
+                                                className="text-sm text-muted-foreground cursor-pointer select-none"
+                                            >
+                                                Also delete from {providerDisplayName}
+                                            </label>
+                                        </div>
+                                    )}
                                     <AlertDialogFooter>
                                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                                         <AlertDialogAction

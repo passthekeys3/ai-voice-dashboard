@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createServiceClient } from '@/lib/supabase/server';
+import { ListedAgents, syncedConfig } from '@/lib/agents/sync';
 import { getProviderClient, type NormalizedAgent } from '@/lib/providers';
 import { listRetellAgents, listRetellPhoneNumbers, ensureAgentWebhookConfig, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import { listVapiAssistants, updateVapiAssistant } from '@/lib/providers/vapi';
@@ -130,6 +131,8 @@ export async function POST(request: NextRequest) {
 
                 if (syncEntries.length === 0) return;
 
+                const listed = new ListedAgents();
+
                 // Sync agents, webhook configs, and phone numbers from each workspace
                 for (const entry of syncEntries) {
                     const { provider, apiKey, clientId, label } = entry;
@@ -139,17 +142,20 @@ export async function POST(request: NextRequest) {
 
                         // ─── Sync Agents ───
                         const externalAgents: NormalizedAgent[] = await providerClient.listAgents();
+                        listed.add(provider, externalAgents.map((agent) => agent.externalId));
 
                         // Skip agents that were assigned via platform admin (key_source: 'platform')
                         // to prevent sync from overwriting their agency/client assignment
-                        const { data: platformAgents } = await supabase
+                        const { data: savedAgents, error: savedError } = await supabase
                             .from('agents')
-                            .select('external_id')
+                            .select('external_id, config')
                             .eq('agency_id', agency.id)
-                            .eq('provider', provider)
-                            .filter('config->>key_source', 'eq', 'platform');
+                            .eq('provider', provider);
+                        // Without them, the upsert below would drop settings only we store
+                        if (savedError) throw new Error(`Could not load saved agents (${savedError.code})`);
 
-                        const platformExternalIds = new Set((platformAgents || []).map(a => a.external_id));
+                        const savedConfigs = new Map((savedAgents || []).map(a => [a.external_id, a.config]));
+                        const platformExternalIds = new Set((savedAgents || []).filter(a => a.config?.key_source === 'platform').map(a => a.external_id));
 
                         const agentsToUpsert = externalAgents
                             .filter(extAgent => !platformExternalIds.has(extAgent.externalId))
@@ -159,7 +165,7 @@ export async function POST(request: NextRequest) {
                                 name: extAgent.name,
                                 provider,
                                 external_id: extAgent.externalId,
-                                config: extAgent.config,
+                                config: syncedConfig(extAgent.config, savedConfigs.get(extAgent.externalId)),
                                 updated_at: new Date().toISOString(),
                             }));
 
@@ -337,9 +343,15 @@ export async function POST(request: NextRequest) {
                             }
                         }
                     } catch (providerErr) {
+                        listed.fail(provider);
                         console.error(`[CRON SYNC] ${label}: ${provider} sync error:`, providerErr instanceof Error ? providerErr.message : 'Unknown error');
                         results.errors.push(`${label}: ${provider} sync failed`);
                     }
+                }
+
+                const { removed, kept } = await listed.handleDeleted(supabase, agency.id);
+                if (removed.length + kept.length > 0) {
+                    console.info(`[CRON SYNC] agency ${agency.id}: removed ${removed.length} agents deleted at their provider, kept ${kept.length} with history`);
                 }
 
                 results.agencies_synced++;

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { ListedAgents, syncedConfig } from '@/lib/agents/sync';
 import { getProviderClient, type NormalizedAgent, type NormalizedCall } from '@/lib/providers';
 import { listRetellAgents, ensureAgentWebhookConfig, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import type { VoiceProvider } from '@/types';
@@ -92,9 +93,11 @@ export async function POST() {
         }
 
         const results = {
-            agents: { synced: 0, errors: 0, failedProviders: [] as string[] },
+            agents: { synced: 0, errors: 0, failedProviders: [] as string[], removed: [] as string[], kept: [] as string[] },
             calls: { synced: 0, errors: 0, errorDetails: '' },
         };
+
+        const listed = new ListedAgents();
 
         // Sync agents & calls from each workspace
         for (const entry of syncEntries) {
@@ -116,6 +119,7 @@ export async function POST() {
                     return true;
                 });
 
+                listed.add(provider, externalAgents.map((agent) => agent.externalId));
                 console.info(`[SYNC] ${label}: syncing ${externalAgents.length} unique ${provider} agents (${rawAgents.length} raw)`);
 
                 // Fetch existing agents for this agency/provider
@@ -165,7 +169,7 @@ export async function POST() {
                         name: extAgent.name,
                         provider,
                         external_id: extAgent.externalId,
-                        config: extAgent.config,
+                        config: syncedConfig(extAgent.config, existing?.config),
                         updated_at: new Date().toISOString(),
                     };
                 });
@@ -214,6 +218,7 @@ export async function POST() {
                 }
             } catch (err) {
                 console.error(`[SYNC] ${label}: error syncing ${provider} agents:`, err instanceof Error ? err.message : 'Unknown error');
+                listed.fail(provider);
                 // Surface provider failures (bad or revoked API key) instead of reporting a clean sync
                 results.agents.errors += 1;
                 if (!results.agents.failedProviders.includes(provider)) results.agents.failedProviders.push(provider);
@@ -301,6 +306,10 @@ export async function POST() {
                 console.error(`[SYNC] ${label}: error syncing ${provider} calls:`, err instanceof Error ? err.message : 'Unknown error');
             }
         }
+
+        const { removed, kept } = await listed.handleDeleted(supabase, user.agency.id);
+        results.agents.removed = removed;
+        results.agents.kept = kept;
 
         return NextResponse.json({
             message: 'Sync completed',
