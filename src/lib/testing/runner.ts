@@ -10,11 +10,10 @@ import { simulateConversation } from './simulator';
 import { evaluateConversation, determinePassFail } from './evaluator';
 import type { TestCase, TestPersona, TestProgressUpdate } from '@/types';
 
-// Claude pricing (per million tokens) — for cost estimation
-// Simulator uses Haiku, Evaluator uses Sonnet — blended rate approximation
+// Claude pricing in dollars per million tokens, for cost estimation
 // https://docs.anthropic.com/en/docs/about-claude/models
-const BLENDED_INPUT_PRICE_PER_M = 2.0;   // ~70% Haiku ($1) + ~30% Sonnet ($3)
-const BLENDED_OUTPUT_PRICE_PER_M = 10.0;  // ~70% Haiku ($5) + ~30% Sonnet ($15)
+const SIMULATOR_PRICE = { input: 0.10, output: 0.50 }; // Haiku 5.5
+const EVALUATOR_PRICE = { input: 2, output: 10 };      // Sonnet 5.6
 
 const MAX_CONCURRENCY = 3;
 const PER_CASE_TIMEOUT_MS = 60_000; // 60 seconds per test case
@@ -76,6 +75,7 @@ export async function executeTestRun(params: RunParams): Promise<void> {
     let scoredCount = 0;
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
+    let totalCostDollars = 0;
     let completedCount = 0;
 
     // Execute test cases with concurrency control
@@ -133,6 +133,12 @@ export async function executeTestRun(params: RunParams): Promise<void> {
             const caseOutputTokens = simulation.totalOutputTokens + (evaluation?.outputTokens || 0);
             totalInputTokens += caseInputTokens;
             totalOutputTokens += caseOutputTokens;
+            totalCostDollars += (
+                simulation.totalInputTokens * SIMULATOR_PRICE.input +
+                simulation.totalOutputTokens * SIMULATOR_PRICE.output +
+                (evaluation?.inputTokens || 0) * EVALUATOR_PRICE.input +
+                (evaluation?.outputTokens || 0) * EVALUATOR_PRICE.output
+            ) / 1_000_000;
 
             // 3. Determine status
             let resultStatus: 'passed' | 'failed' | 'errored' = 'failed';
@@ -207,10 +213,7 @@ export async function executeTestRun(params: RunParams): Promise<void> {
 
     // Compute aggregate stats
     const avgScore = scoredCount > 0 ? Math.round((totalScore / scoredCount) * 100) / 100 : null;
-    const estimatedCostCents = Math.ceil(
-        (totalInputTokens * BLENDED_INPUT_PRICE_PER_M / 1_000_000 +
-         totalOutputTokens * BLENDED_OUTPUT_PRICE_PER_M / 1_000_000) * 100
-    );
+    const estimatedCostCents = Math.ceil(totalCostDollars * 100);
     const durationMs = Date.now() - startTime;
 
     // Update run record
