@@ -4,9 +4,8 @@ import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { purchaseBlandInboundNumber } from '@/lib/providers/bland';
 import { safeParseJson } from '@/lib/validation';
 import { withErrorHandling } from '@/lib/api/response';
-import { decryptAgencyKeys, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
+import { resolveProviderApiKeys, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
 import type { VoiceProvider } from '@/types';
-import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
 
 const PROVIDER_API_TIMEOUT = 15_000;
 
@@ -105,21 +104,21 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
             }
         }
 
-        // Get API keys for all providers
-        const { data: agency } = await supabase
-            .from('agencies')
-            .select(PROVIDER_KEY_SELECT)
-            .eq('id', user.agency.id)
-            .single() as { data: ProviderKeyRow | null };
-
-        // Decrypt API keys and auto-select provider
-        const resolvedKeys = decryptAgencyKeys(agency ?? {});
+        const resolvedKeys = await resolveProviderApiKeys(supabase, user.agency.id);
         const autoSelected = autoSelectProvider(resolvedKeys);
         const provider = requestedProvider || autoSelected?.provider || null;
 
         const apiKey = provider
             ? (requestedProvider ? getProviderKey(resolvedKeys, requestedProvider as VoiceProvider) : autoSelected?.apiKey || null)
             : null;
+
+        // A number bought with our key would be charged to our card every month
+        if (apiKey && resolvedKeys.source[provider as VoiceProvider] === 'platform') {
+            return NextResponse.json(
+                { error: 'We set up phone numbers for your plan. Contact support to add one.' },
+                { status: 400 },
+            );
+        }
 
         if (provider === 'retell' && apiKey) {
             // Resolve agent external_id for Retell assignment

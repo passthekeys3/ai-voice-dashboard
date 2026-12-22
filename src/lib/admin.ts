@@ -10,14 +10,15 @@
  * or waiting for Vercel to recycle the serverless instance.
  */
 
+/** The platform admins' addresses, lowercased. */
+export function platformAdminEmails(): string[] {
+    return (process.env.ADMIN_EMAILS || '').split(',')
+        .map(e => e.trim().toLowerCase())
+        .filter(Boolean);
+}
+
 /** Check if the given email is in the ADMIN_EMAILS allowlist. */
 export function isPlatformAdmin(email: string): boolean {
     if (!email) return false;
-    const raw = process.env.ADMIN_EMAILS || '';
-    const adminEmails = new Set(
-        raw.split(',')
-            .map(e => e.trim().toLowerCase())
-            .filter(Boolean)
-    );
-    return adminEmails.has(email.toLowerCase());
+    return platformAdminEmails().includes(email.toLowerCase());
 }

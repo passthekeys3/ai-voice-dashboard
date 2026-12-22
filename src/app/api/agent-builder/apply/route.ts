@@ -6,7 +6,7 @@ import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel, REQUIRE
 import { createElevenLabsAgent } from '@/lib/providers/elevenlabs';
 import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import { createBlandPathway } from '@/lib/providers/bland';
-import { resolveProviderApiKeys, autoSelectProvider } from '@/lib/providers/resolve-keys';
+import { resolveKeysForNewAgent, noKeyMessage, autoSelectProvider } from '@/lib/providers/resolve-keys';
 import { isValidUuid } from '@/lib/validation';
 import { withErrorHandling } from '@/lib/api/response';
 import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel } from '@/lib/constants/config';
@@ -114,7 +114,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         }
 
         // Resolve provider API keys (client key takes precedence over agency key)
-        const resolvedKeys = await resolveProviderApiKeys(supabase, user.agency.id, client_id);
+        const resolvedKeys = await resolveKeysForNewAgent(supabase, user.agency.id, client_id);
 
         // Use the provider from draft if specified and valid, otherwise auto-select
         const requestedProvider = draft.provider as string | undefined;
@@ -141,7 +141,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
         if (!provider || !apiKey) {
             return NextResponse.json(
-                { error: 'No voice provider API key configured. Add a Retell, Vapi, Bland, or ElevenLabs key in Settings.' },
+                { error: noKeyMessage(user.agency.plan_type) },
                 { status: 400 }
             );
         }

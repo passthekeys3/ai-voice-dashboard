@@ -1,3 +1,4 @@
+import { getPoolKey } from '@/lib/providers/retell-pool';
 import type { Metadata } from 'next';
 
 import { redirect } from 'next/navigation';
@@ -28,7 +29,10 @@ export default async function DashboardPage() {
     const isAdmin = isAgencyAdmin(user);
     const permissions = getUserPermissions(user);
 
-    const hasApiKey = !!(user.agency.retell_api_key || user.agency.vapi_api_key || user.agency.bland_api_key || user.agency.elevenlabs_api_key);
+    // Managed customers never add a key: we provide their workspace
+    const hasApiKey = user.agency.plan_type === 'managed'
+        || !!(user.agency.retell_api_key || user.agency.vapi_api_key || user.agency.bland_api_key || user.agency.elevenlabs_api_key)
+        || !!(await getPoolKey(user.agency.id));
 
     // Load agents first: agencies on client-level or platform keys have agents but no agency key
     const { data: agents, error: agentsError } = await supabase

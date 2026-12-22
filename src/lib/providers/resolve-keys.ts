@@ -1,14 +1,17 @@
 /**
- * Per-client voice provider API key resolution.
+ * Voice provider API key resolution.
  *
- * When an agent belongs to a client that has their own provider workspace,
- * the client's API key takes precedence over the agency's key.
- * If the client has no key set (null), the agency key is used as fallback.
+ * Self-service: client key > agency key > platform key.
+ * Managed:      platform key > client key > agency key.
+ *
+ * A platform key is the agency's own workspace from our Retell pool, or else the shared
+ * PLATFORM_*_API_KEY env var. Calls made with one are billed per minute.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { VoiceProvider } from '@/types';
 import { decrypt } from '@/lib/crypto';
+import { ensureWorkspace, getPoolKey } from '@/lib/providers/retell-pool';
 
 export type KeySource = 'client' | 'agency' | 'platform' | null;
 
@@ -26,60 +29,30 @@ export interface ResolvedApiKeys {
     };
 }
 
+type KeyRow = Partial<Record<`${VoiceProvider}_api_key`, string | null>>;
+
 /**
- * Resolve voice provider API keys with client-level override.
- *
- * Priority: client key > agency key > null
+ * Resolve the voice provider API keys to use for an agency, or one of its clients.
  *
  * @param supabase  Supabase client (user-scoped or service)
  * @param agencyId  The agency ID (always required)
- * @param clientId  Optional client ID — when null/undefined, returns agency keys only
+ * @param clientId  Optional client ID; without it, client keys are not considered
+ * @param options.sharedKeys  Pass false when listing everything in a workspace: the env keys
+ *                            belong to an account that several agencies share
  */
 export async function resolveProviderApiKeys(
     supabase: SupabaseClient,
     agencyId: string,
     clientId?: string | null,
+    { sharedKeys = true }: { sharedKeys?: boolean } = {},
 ): Promise<ResolvedApiKeys> {
-    // Fetch agency keys + plan_type to determine key resolution strategy
     const { data: agency } = await supabase
         .from('agencies')
         .select('retell_api_key, vapi_api_key, bland_api_key, elevenlabs_api_key, plan_type')
         .eq('id', agencyId)
         .single();
 
-    const isManaged = agency?.plan_type === 'managed';
-
-    // Platform keys (env vars) — metered billing applies when used
-    const platformRetellKey = process.env.PLATFORM_RETELL_API_KEY || null;
-    const platformVapiKey = process.env.PLATFORM_VAPI_API_KEY || null;
-    const platformBlandKey = process.env.PLATFORM_BLAND_API_KEY || null;
-    const platformElevenlabsKey = process.env.PLATFORM_ELEVENLABS_API_KEY || null;
-
-    // Managed agencies always use platform keys to ensure consistent metered billing.
-    // Skip client/agency key lookups entirely — all calls route through our platform account.
-    if (isManaged) {
-        return {
-            retell_api_key: platformRetellKey,
-            vapi_api_key: platformVapiKey,
-            bland_api_key: platformBlandKey,
-            elevenlabs_api_key: platformElevenlabsKey,
-            source: {
-                retell: platformRetellKey ? 'platform' : null,
-                vapi: platformVapiKey ? 'platform' : null,
-                bland: platformBlandKey ? 'platform' : null,
-                elevenlabs: platformElevenlabsKey ? 'platform' : null,
-            },
-        };
-    }
-
-    // Fetch client keys only when a client is specified (self-service path)
-    let clientKeys: {
-        retell_api_key?: string | null;
-        vapi_api_key?: string | null;
-        bland_api_key?: string | null;
-        elevenlabs_api_key?: string | null;
-    } | null = null;
-
+    let clientKeys: KeyRow | null = null;
     if (clientId) {
         const { data: client } = await supabase
             .from('clients')
@@ -90,22 +63,33 @@ export async function resolveProviderApiKeys(
         clientKeys = client;
     }
 
-    const resolve = (
-        clientKey: string | null | undefined,
-        agencyKey: string | null | undefined,
-        platformKey: string | null,
-    ): { key: string | null; source: KeySource } => {
+    const isManaged = agency?.plan_type === 'managed';
+    const env = (key: string | undefined) => (sharedKeys && key) || null;
+
+    const resolve = async (
+        provider: VoiceProvider,
+        platformKey: () => string | null | Promise<string | null>,
+    ): Promise<{ key: string | null; source: KeySource }> => {
+        const platform = async () => {
+            const key = await platformKey();
+            return key ? { key, source: 'platform' as const } : null;
+        };
         // Decrypt handles both encrypted ("enc:...") and legacy plaintext values
-        if (clientKey) return { key: decrypt(clientKey), source: 'client' };
-        if (agencyKey) return { key: decrypt(agencyKey), source: 'agency' };
-        if (platformKey) return { key: platformKey, source: 'platform' };
-        return { key: null, source: null };
+        const own = () => {
+            const clientKey = clientKeys?.[`${provider}_api_key`];
+            if (clientKey) return { key: decrypt(clientKey), source: 'client' as const };
+            const agencyKey = (agency as KeyRow | null)?.[`${provider}_api_key`];
+            if (agencyKey) return { key: decrypt(agencyKey), source: 'agency' as const };
+            return null;
+        };
+        return (isManaged ? await platform() ?? own() : own() ?? await platform())
+            ?? { key: null, source: null };
     };
 
-    const retell = resolve(clientKeys?.retell_api_key, agency?.retell_api_key, platformRetellKey);
-    const vapi = resolve(clientKeys?.vapi_api_key, agency?.vapi_api_key, platformVapiKey);
-    const bland = resolve(clientKeys?.bland_api_key, agency?.bland_api_key, platformBlandKey);
-    const elevenlabs = resolve(clientKeys?.elevenlabs_api_key, agency?.elevenlabs_api_key, platformElevenlabsKey);
+    const retell = await resolve('retell', async () => await getPoolKey(agencyId) ?? env(process.env.PLATFORM_RETELL_API_KEY));
+    const vapi = await resolve('vapi', () => env(process.env.PLATFORM_VAPI_API_KEY));
+    const bland = await resolve('bland', () => env(process.env.PLATFORM_BLAND_API_KEY));
+    const elevenlabs = await resolve('elevenlabs', () => env(process.env.PLATFORM_ELEVENLABS_API_KEY));
 
     return {
         retell_api_key: retell.key,
@@ -119,6 +103,32 @@ export async function resolveProviderApiKeys(
             elevenlabs: elevenlabs.source,
         },
     };
+}
+
+/**
+ * Keys for creating an agent. A managed customer without any key gets a workspace from the
+ * pool now, in case the assignment at checkout did not happen.
+ */
+export async function resolveKeysForNewAgent(
+    supabase: SupabaseClient,
+    agencyId: string,
+    clientId?: string | null,
+): Promise<ResolvedApiKeys> {
+    const keys = await resolveProviderApiKeys(supabase, agencyId, clientId);
+    if (autoSelectProvider(keys)) return keys;
+    try {
+        if ((await ensureWorkspace(agencyId)).assigned) return await resolveProviderApiKeys(supabase, agencyId, clientId);
+    } catch (err) {
+        console.error(`Could not assign a workspace to agency ${agencyId}:`, err instanceof Error ? err.message : 'Unknown error');
+    }
+    return keys;
+}
+
+/** What to tell someone who tries to create an agent without a key. */
+export function noKeyMessage(planType: string | null | undefined): string {
+    return planType === 'managed'
+        ? 'Your voice workspace is not ready yet. Please try again later or contact support.'
+        : 'No voice provider API key configured. Add a Retell, Vapi, Bland, or ElevenLabs key in Settings.';
 }
 
 /**
@@ -148,28 +158,4 @@ export function autoSelectProvider(
     if (keys.bland_api_key) return { provider: 'bland', apiKey: keys.bland_api_key };
     if (keys.elevenlabs_api_key) return { provider: 'elevenlabs', apiKey: keys.elevenlabs_api_key };
     return null;
-}
-
-/**
- * Build a ResolvedApiKeys object from raw agency DB fields, decrypting as needed.
- * Use this in fallback paths that bypass resolveProviderApiKeys().
- */
-export function decryptAgencyKeys(agency: {
-    retell_api_key?: string | null;
-    vapi_api_key?: string | null;
-    bland_api_key?: string | null;
-    elevenlabs_api_key?: string | null;
-}): ResolvedApiKeys {
-    return {
-        retell_api_key: decrypt(agency.retell_api_key) ?? null,
-        vapi_api_key: decrypt(agency.vapi_api_key) ?? null,
-        bland_api_key: decrypt(agency.bland_api_key) ?? null,
-        elevenlabs_api_key: decrypt(agency.elevenlabs_api_key) ?? null,
-        source: {
-            retell: agency.retell_api_key ? 'agency' : null,
-            vapi: agency.vapi_api_key ? 'agency' : null,
-            bland: agency.bland_api_key ? 'agency' : null,
-            elevenlabs: agency.elevenlabs_api_key ? 'agency' : null,
-        },
-    };
 }

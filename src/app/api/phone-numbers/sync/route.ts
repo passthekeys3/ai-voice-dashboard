@@ -4,9 +4,8 @@ import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { listVapiPhoneNumbers } from '@/lib/providers/vapi';
 import { listRetellPhoneNumbers } from '@/lib/providers/retell';
 import { listBlandPhoneNumbers } from '@/lib/providers/bland';
-import { decrypt } from '@/lib/crypto';
 import { withErrorHandling } from '@/lib/api/response';
-import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
+import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
 
 // POST /api/phone-numbers/sync - Sync phone numbers from Retell, Vapi, Bland, and ElevenLabs
@@ -23,22 +22,9 @@ export const POST = withErrorHandling(async (_request: NextRequest) => {
 
         const supabase = await createClient();
 
-        // Get API keys for all providers
-        const { data: agency } = await supabase
-            .from('agencies')
-            .select(PROVIDER_KEY_SELECT)
-            .eq('id', user.agency.id)
-            .single() as { data: ProviderKeyRow | null };
+        const agency = await resolveProviderApiKeys(supabase, user.agency.id, null, { sharedKeys: false });
 
-        // Decrypt API keys from DB
-        if (agency) {
-            agency.retell_api_key = decrypt(agency.retell_api_key) ?? agency.retell_api_key;
-            agency.vapi_api_key = decrypt(agency.vapi_api_key) ?? agency.vapi_api_key;
-            agency.bland_api_key = decrypt(agency.bland_api_key) ?? agency.bland_api_key;
-            agency.elevenlabs_api_key = decrypt(agency.elevenlabs_api_key) ?? agency.elevenlabs_api_key;
-        }
-
-        if (!agency?.retell_api_key && !agency?.vapi_api_key && !agency?.bland_api_key && !agency?.elevenlabs_api_key) {
+        if (!agency.retell_api_key && !agency.vapi_api_key && !agency.bland_api_key && !agency.elevenlabs_api_key) {
             return NextResponse.json({ error: 'No API keys configured' }, { status: 400 });
         }
 

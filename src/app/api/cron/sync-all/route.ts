@@ -8,6 +8,7 @@ import { getElevenLabsAgent, setElevenLabsAgentPostCallWebhook } from '@/lib/pro
 import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import type { VoiceProvider } from '@/types';
 import { decrypt } from '@/lib/crypto';
+import { getPoolKeys } from '@/lib/providers/retell-pool';
 import { upsertAgencyPhoneNumbers } from '@/lib/phone-numbers/upsert';
 import { retellPhoneRow, vapiPhoneRow, blandPhoneRow } from '@/lib/phone-numbers/rows';
 import { PROVIDER_KEY_MAP, PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
@@ -80,6 +81,8 @@ export async function POST(request: NextRequest) {
 
         const successfulAgencyIds: string[] = [];
 
+        const poolKeys = await getPoolKeys(agencies.map((a) => a.id));
+
         // Process agencies in parallel batches of 5 to avoid Vercel timeout
         const BATCH_SIZE = 5;
         for (let i = 0; i < agencies.length; i += BATCH_SIZE) {
@@ -97,6 +100,13 @@ export async function POST(request: NextRequest) {
                         syncEntries.push({ provider, apiKey: key, clientId: null, label: `agency ${agency.id}` });
                         seenApiKeys.add(key);
                     }
+                }
+
+                // The workspace we gave them, if any
+                const poolKey = poolKeys.get(agency.id);
+                if (poolKey && !seenApiKeys.has(poolKey)) {
+                    syncEntries.push({ provider: 'retell', apiKey: poolKey, clientId: null, label: `agency ${agency.id}` });
+                    seenApiKeys.add(poolKey);
                 }
 
                 // Client-level keys (skip duplicates of agency keys)

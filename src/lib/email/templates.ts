@@ -300,3 +300,15 @@ export function paymentFailedEmail(params: {
         text: `Hi ${userName}, your payment of ${amount} for the ${planName} plan was declined.\n\nUpdate your payment method: ${APP_URL}/billing\n\nWe'll retry in a few days. Reply to this email if you need help.`,
     };
 }
+
+/** Internal notice to the platform admins about the Retell workspace pool. */
+export function workspacePoolEmail(subject: string, lines: string[]): { subject: string; html: string } {
+    const paragraphs = lines
+        .map((line) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">${escapeHtml(line)}</p>`)
+        .join('');
+    return {
+        subject,
+        html: layout(`<h2 style="margin:0 0 16px;font-size:18px;color:#0f172a;">${escapeHtml(subject)}</h2>${paragraphs}
+            <p style="margin:0;font-size:15px;"><a href="${APP_URL}/admin/workspaces">Open Retell workspaces</a></p>`),
+    };
+}

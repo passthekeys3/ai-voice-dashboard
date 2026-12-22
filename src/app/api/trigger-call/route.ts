@@ -14,7 +14,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { validateApiTriggerPayload } from './validate';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
-import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
 import { handleTriggerCall, type TriggerContext } from '@/lib/triggers/handler';
 
 export async function OPTIONS() {
@@ -65,16 +64,16 @@ export async function POST(request: NextRequest) {
         // Look up agency by API key
         const { data: agencies, error: agencyError } = await supabase
             .from('agencies')
-            .select(`id, integrations, calling_window, ${PROVIDER_KEY_SELECT}, subscription_price_id, subscription_status, beta_ends_at`)
+            .select(`id, integrations, calling_window, subscription_price_id, subscription_status, beta_ends_at`)
             .filter('integrations->api->>api_key', 'eq', apiKey) as {
-                data: (ProviderKeyRow & {
+                data: {
                     id: string;
                     integrations: { api?: { enabled?: boolean; api_key?: string; default_agent_id?: string } } | null;
                     calling_window: { enabled?: boolean; start_hour: number; end_hour: number; days_of_week: number[] } | null;
                     subscription_price_id: string | null;
                     subscription_status: string | null;
                     beta_ends_at: string | null;
-                })[] | null;
+                }[] | null;
                 error: { code: string } | null;
             };
 
@@ -120,12 +119,6 @@ export async function POST(request: NextRequest) {
             scheduledAt: data.scheduled_at,
             metadata: data.metadata,
             logTable: 'api_trigger_log',
-            agencyKeys: {
-                retell_api_key: agency.retell_api_key ?? null,
-                vapi_api_key: agency.vapi_api_key ?? null,
-                bland_api_key: agency.bland_api_key ?? null,
-                elevenlabs_api_key: agency.elevenlabs_api_key ?? null,
-            },
             requestPayload: data as unknown as Record<string, unknown>,
         };
 

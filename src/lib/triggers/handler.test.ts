@@ -10,7 +10,6 @@ let dnc: { data?: unknown; error?: unknown };
 vi.mock('@/lib/calls/initiate', () => ({ initiateCall: (...a: unknown[]) => initiateCall(...a) }));
 vi.mock('@/lib/providers/resolve-keys', () => ({
     resolveProviderApiKeys: async () => ({}),
-    decryptAgencyKeys: () => ({}),
     getProviderKey: () => 'provider-key',
 }));
 vi.mock('@/lib/experiments/apply', () => ({
@@ -38,7 +37,6 @@ function ctx(fake: ReturnType<typeof makeFake>, overrides: Partial<TriggerContex
         phoneNumber: '+14155550100',
         agentId: AGENT_ID,
         logTable: 'api_trigger_log',
-        agencyKeys: { retell_api_key: null, vapi_api_key: null, bland_api_key: null, elevenlabs_api_key: null },
         requestPayload: {},
         ...overrides,
     };

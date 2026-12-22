@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
-import { resolveProviderApiKeys, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
+import { resolveKeysForNewAgent, noKeyMessage, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
 import type { VoiceProvider } from '@/types';
 import { createVapiAssistant } from '@/lib/providers/vapi';
 import { createBlandPathway } from '@/lib/providers/bland';
@@ -83,9 +83,8 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // Resolve API keys using the shared key resolution logic.
-        // Managed agencies are always routed to platform keys (enforced in resolveProviderApiKeys).
-        const resolvedKeys = await resolveProviderApiKeys(supabase, user.agency.id);
+        // Same keys the agent will be run with, so it is created in the right workspace
+        const resolvedKeys = await resolveKeysForNewAgent(supabase, user.agency.id, client_id);
 
         // Determine which provider to use (requested > auto-select: retell → vapi → bland → elevenlabs)
         const autoSelected = autoSelectProvider(resolvedKeys);
@@ -97,7 +96,7 @@ export async function POST(request: NextRequest) {
 
         if (!provider || !apiKey) {
             return NextResponse.json({
-                error: 'No voice provider API key configured. Add a Retell, Vapi, Bland, or ElevenLabs key in Settings.'
+                error: noKeyMessage(user.agency.plan_type)
             }, { status: 400 });
         }
 

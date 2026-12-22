@@ -3,9 +3,8 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { listBlandActiveCalls } from '@/lib/providers/bland';
 import { listVapiCalls } from '@/lib/providers/vapi';
-import { decrypt } from '@/lib/crypto';
 import { listRetellCalls } from '@/lib/providers/retell';
-import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
+import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
 const PROVIDER_API_TIMEOUT = 15_000;
 
@@ -25,21 +24,9 @@ export async function GET(_request: NextRequest) {
         // Service client: reads the agency's provider keys, which client logins can't read directly
         const supabase = createServiceClient();
 
-        // Get agency's API keys for all providers (decrypt from DB)
-        const { data: agencyRaw } = await supabase
-            .from('agencies')
-            .select(PROVIDER_KEY_SELECT)
-            .eq('id', user.agency.id)
-            .single() as { data: ProviderKeyRow | null };
+        const agency = await resolveProviderApiKeys(supabase, user.agency.id);
 
-        const agency = agencyRaw ? {
-            retell_api_key: decrypt(agencyRaw.retell_api_key) ?? agencyRaw.retell_api_key,
-            vapi_api_key: decrypt(agencyRaw.vapi_api_key) ?? agencyRaw.vapi_api_key,
-            bland_api_key: decrypt(agencyRaw.bland_api_key) ?? agencyRaw.bland_api_key,
-            elevenlabs_api_key: decrypt(agencyRaw.elevenlabs_api_key) ?? agencyRaw.elevenlabs_api_key,
-        } : null;
-
-        if (!agency?.retell_api_key && !agency?.vapi_api_key && !agency?.bland_api_key && !agency?.elevenlabs_api_key) {
+        if (!agency.retell_api_key && !agency.vapi_api_key && !agency.bland_api_key && !agency.elevenlabs_api_key) {
             return NextResponse.json({ data: [] });
         }
 

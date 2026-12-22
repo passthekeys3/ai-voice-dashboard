@@ -17,7 +17,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { initiateCall, type CallInitiationParams } from '@/lib/calls/initiate';
 import { detectTimezone, isWithinCallingWindow, getNextValidCallTime } from '@/lib/timezone/detector';
 import { applyExperiment } from '@/lib/experiments/apply';
-import { resolveProviderApiKeys, getProviderKey, decryptAgencyKeys } from '@/lib/providers/resolve-keys';
+import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
 export interface TriggerContext {
@@ -39,13 +39,6 @@ export interface TriggerContext {
     logTable: string; // e.g., 'api_trigger_log', 'ghl_trigger_log', 'hubspot_trigger_log'
     // Extra metadata fields to include in call initiation (e.g., ghl_location_id, hubspot_portal_id)
     extraCallMetadata?: Record<string, unknown>;
-    // Agency key resolution
-    agencyKeys: {
-        retell_api_key: string | null;
-        vapi_api_key: string | null;
-        bland_api_key: string | null;
-        elevenlabs_api_key: string | null;
-    };
     // Original request payload for logging
     requestPayload: Record<string, unknown>;
 }
@@ -211,9 +204,7 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
     }
 
     // ---- 5. Provider API key resolution ----
-    const resolvedKeys = agentRecord.client_id
-        ? await resolveProviderApiKeys(supabase, agencyId, agentRecord.client_id)
-        : decryptAgencyKeys(ctx.agencyKeys);
+    const resolvedKeys = await resolveProviderApiKeys(supabase, agencyId, agentRecord.client_id);
     const providerApiKey = getProviderKey(resolvedKeys, agentRecord.provider as VoiceProvider);
 
     if (!providerApiKey) {

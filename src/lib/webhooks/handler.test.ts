@@ -49,6 +49,7 @@ vi.mock('@/lib/providers/resolve-keys', () => ({
     resolveProviderApiKeys: async () => ({ retell_api_key: 'key_test', source: { retell: 'agency' } }),
     getProviderKey: () => 'key_test',
 }));
+vi.mock('@/lib/providers/retell-pool', () => ({ getPoolKey: async () => null }));
 vi.mock('@/lib/webhooks/post-process', () => ({ runPostProcessingPipeline: vi.fn() }));
 const { broadcast } = vi.hoisted(() => ({
     broadcast: vi.fn(async (_update: { callId: string; transcript: string }) => {}),

@@ -95,12 +95,6 @@ export async function POST(request: NextRequest) {
                 hubspot_contact_id: data.contact_id,
                 hubspot_portal_id: data.portal_id,
             },
-            agencyKeys: {
-                retell_api_key: agency.retell_api_key ?? null,
-                vapi_api_key: agency.vapi_api_key ?? null,
-                bland_api_key: agency.bland_api_key ?? null,
-                elevenlabs_api_key: agency.elevenlabs_api_key ?? null,
-            },
             requestPayload: data as unknown as Record<string, unknown>,
         };
 

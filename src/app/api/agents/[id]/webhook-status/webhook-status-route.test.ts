@@ -11,11 +11,12 @@ vi.mock('@/lib/supabase/server', () => {
         select: () => query,
         eq: () => query,
         single: async () => ({
-            data: { external_id: 'a1', provider: 'retell', name: 'A', agencies: { retell_api_key: 'k' } },
+            data: { external_id: 'a1', provider: 'retell', name: 'A', client_id: null, retell_api_key: 'k' },
         }),
     };
     return { createClient: async () => ({ from: () => query }) };
 });
+vi.mock('@/lib/providers/retell-pool', () => ({ getPoolKey: async () => null }));
 
 import { GET } from './route';
 

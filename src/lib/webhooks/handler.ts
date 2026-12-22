@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceClient } from '@/lib/supabase/server';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
+import { getPoolKey } from '@/lib/providers/retell-pool';
 import { runPostProcessingPipeline, processCallAnalyzed, type ProcessedCall } from '@/lib/webhooks/post-process';
 import { broadcastTranscriptUpdate } from '@/lib/realtime/broadcast';
 import { waitUntil } from '@vercel/functions';
@@ -67,11 +68,18 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
 
         // Step 8: Verify signature. Await even sync verifiers: an un-awaited async
         // verifier returns a Promise, which is truthy and would accept every request.
+        const keySource = { ...resolvedKeys.source };
         if (!(await verifySignature(apiKey))) {
-            console.warn(
-                `[webhook] Signature verification failed for provider=${event.provider} call=${event.externalCallId}`
-            );
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            // The agent may be in the workspace we gave the agency although its client has
+            // a key of its own. Those minutes are on our account, so they must be billed.
+            const poolKey = event.provider === 'retell' ? await getPoolKey(typedAgent.agency_id) : null;
+            if (!poolKey || poolKey === apiKey || !(await verifySignature(poolKey))) {
+                console.warn(
+                    `[webhook] Signature verification failed for provider=${event.provider} call=${event.externalCallId}`
+                );
+                return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            }
+            keySource.retell = 'platform';
         }
 
         // Step 9: Deduplication
@@ -189,7 +197,7 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
             metadata: event.metadata,
             isVoicemail: event.isVoicemail,
             agentWebhookUrl: typedAgent.webhook_url || undefined,
-            resolvedKeySource: resolvedKeys.source as Record<string, string>,
+            resolvedKeySource: keySource as Record<string, string>,
         };
 
         await runPostProcessingPipeline(supabase, processedCall);

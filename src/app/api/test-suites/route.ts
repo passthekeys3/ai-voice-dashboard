@@ -3,10 +3,9 @@ import type { VoiceProvider } from '@/types';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
-import { decrypt } from '@/lib/crypto';
 import { getAgentPrompt } from '@/lib/testing/get-agent-prompt';
 import { safeParseJson } from '@/lib/validation';
-import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
+import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 
 // GET /api/test-suites - List all test suites
 export async function GET(request: NextRequest) {
@@ -123,22 +122,8 @@ export async function POST(request: NextRequest) {
         // Snapshot the agent's current prompt
         let promptSnapshot: string | null = null;
         try {
-            // Get provider credentials
-            const { data: agency } = await supabase
-                .from('agencies')
-                .select(PROVIDER_KEY_SELECT)
-                .eq('id', user.agency.id)
-                .single() as { data: ProviderKeyRow | null };
-
-            const apiKey = decrypt(
-                agent.provider === 'retell'
-                    ? agency?.retell_api_key
-                    : agent.provider === 'bland'
-                    ? agency?.bland_api_key
-                    : agent.provider === 'elevenlabs'
-                    ? agency?.elevenlabs_api_key
-                    : agency?.vapi_api_key
-            );
+            const keys = await resolveProviderApiKeys(supabase, user.agency.id);
+            const apiKey = getProviderKey(keys, agent.provider as VoiceProvider);
 
             if (apiKey && agent.config?.external_id) {
                 const result = await getAgentPrompt({

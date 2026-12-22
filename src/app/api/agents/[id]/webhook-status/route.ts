@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { getRetellAgent, getRetellAgentVersions, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import { isValidUuid } from '@/lib/validation';
+import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -30,7 +31,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         // Get our agent record to find external_id
         const { data: agent } = await supabase
             .from('agents')
-            .select('external_id, provider, name, agency_id, agencies(retell_api_key)')
+            .select('external_id, provider, name, client_id')
             .eq('id', agentId)
             .eq('agency_id', user.agency.id)
             .single();
@@ -43,11 +44,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: 'Only Retell agents supported' }, { status: 400 });
         }
 
-        type AgentWithAgency = typeof agent & {
-            agencies: { retell_api_key: string | null } | null;
-        };
-        const agentWithAgency = agent as AgentWithAgency;
-        const apiKey = agentWithAgency.agencies?.retell_api_key;
+        const { retell_api_key: apiKey } = await resolveProviderApiKeys(supabase, user.agency.id, agent.client_id);
 
         if (!apiKey) {
             return NextResponse.json({ error: 'Retell API key not configured' }, { status: 400 });

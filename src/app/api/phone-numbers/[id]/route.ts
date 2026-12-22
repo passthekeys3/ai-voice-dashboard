@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { safeParseJson, isValidUuid } from '@/lib/validation';
-import { decrypt } from '@/lib/crypto';
-import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
+import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -132,19 +131,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
         // Sync agent assignment to the provider
         if (existing.external_id && existing.provider) {
-            const { data: agency } = await supabase
-                .from('agencies')
-                .select(PROVIDER_KEY_SELECT)
-                .eq('id', user.agency.id)
-                .single() as { data: ProviderKeyRow | null };
-
-            // Decrypt API keys from DB
-            if (agency) {
-                agency.retell_api_key = decrypt(agency.retell_api_key) ?? agency.retell_api_key;
-                agency.vapi_api_key = decrypt(agency.vapi_api_key) ?? agency.vapi_api_key;
-                agency.bland_api_key = decrypt(agency.bland_api_key) ?? agency.bland_api_key;
-                agency.elevenlabs_api_key = decrypt(agency.elevenlabs_api_key) ?? agency.elevenlabs_api_key;
-            }
+            const agency = await resolveProviderApiKeys(supabase, user.agency.id);
 
             // Helper: resolve agent's external_id by our internal ID
             const resolveAgentExternalId = async (agentId: string | null | undefined): Promise<string | null> => {
@@ -159,7 +146,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
             };
 
             try {
-                if (existing.provider === 'retell' && agency?.retell_api_key) {
+                if (existing.provider === 'retell' && agency.retell_api_key) {
                     // Use weighted agent lists (Retell deprecated single-agent fields March 2026)
                     const retellUpdate: Record<string, unknown> = {};
 
@@ -189,7 +176,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
                             return NextResponse.json({ error: 'Failed to update phone number with provider' }, { status: 502 });
                         }
                     }
-                } else if (existing.provider === 'vapi' && agency?.vapi_api_key) {
+                } else if (existing.provider === 'vapi' && agency.vapi_api_key) {
                     // Vapi uses assistantId for inbound routing
                     if (body.inbound_agent_id !== undefined || body.agent_id !== undefined) {
                         const agentId = body.inbound_agent_id ?? body.agent_id;
@@ -206,7 +193,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
                             return NextResponse.json({ error: 'Failed to update phone number with provider' }, { status: 502 });
                         }
                     }
-                } else if (existing.provider === 'bland' && agency?.bland_api_key) {
+                } else if (existing.provider === 'bland' && agency.bland_api_key) {
                     // Bland inbound routing update
                     if (body.inbound_agent_id !== undefined || body.agent_id !== undefined) {
                         const agentId = body.inbound_agent_id ?? body.agent_id;
@@ -286,37 +273,26 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: 'Phone number not found' }, { status: 404 });
         }
 
-        // Get API keys and release from the appropriate provider
-        const { data: agency } = await supabase
-            .from('agencies')
-            .select(PROVIDER_KEY_SELECT)
-            .eq('id', user.agency.id)
-            .single() as { data: ProviderKeyRow | null };
-
-        // Decrypt API keys from DB
-        if (agency) {
-            agency.retell_api_key = decrypt(agency.retell_api_key) ?? agency.retell_api_key;
-            agency.vapi_api_key = decrypt(agency.vapi_api_key) ?? agency.vapi_api_key;
-            agency.bland_api_key = decrypt(agency.bland_api_key) ?? agency.bland_api_key;
-        }
+        // Release from the appropriate provider
+        const agency = await resolveProviderApiKeys(supabase, user.agency.id);
 
         if (phoneNumber.external_id) {
             try {
-                if (phoneNumber.provider === 'retell' && agency?.retell_api_key) {
+                if (phoneNumber.provider === 'retell' && agency.retell_api_key) {
                     const deleteRes = await fetch(`https://api.retellai.com/v2/delete-phone-number/${encodeURIComponent(phoneNumber.external_id)}`, {
                         method: 'DELETE',
                         headers: { 'Authorization': `Bearer ${agency.retell_api_key}` },
                         signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
                     });
                     if (!deleteRes.ok) console.error('Retell phone delete failed:', deleteRes.status);
-                } else if (phoneNumber.provider === 'vapi' && agency?.vapi_api_key) {
+                } else if (phoneNumber.provider === 'vapi' && agency.vapi_api_key) {
                     const deleteRes = await fetch(`https://api.vapi.ai/phone-number/${encodeURIComponent(phoneNumber.external_id)}`, {
                         method: 'DELETE',
                         headers: { 'Authorization': `Bearer ${agency.vapi_api_key}` },
                         signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
                     });
                     if (!deleteRes.ok) console.error('Vapi phone delete failed:', deleteRes.status);
-                } else if (phoneNumber.provider === 'bland' && agency?.bland_api_key) {
+                } else if (phoneNumber.provider === 'bland' && agency.bland_api_key) {
                     const deleteRes = await fetch(`https://api.bland.ai/v1/inbound/${encodeURIComponent(phoneNumber.phone_number)}`, {
                         method: 'DELETE',
                         headers: { 'Authorization': agency.bland_api_key, 'Content-Type': 'application/json' },

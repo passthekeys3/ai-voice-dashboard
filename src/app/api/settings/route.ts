@@ -11,6 +11,7 @@ import {
     API_KEY_MAX_LENGTH,
 } from '@/lib/integrations/validate-integrations';
 import { encrypt } from '@/lib/crypto';
+import { getPoolKey } from '@/lib/providers/retell-pool';
 import crypto from 'crypto';
 import { withErrorHandling } from '@/lib/api/response';
 import { encryptIntegrationTokens } from '@/lib/integrations/token-crypto';
@@ -31,6 +32,13 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
             }
             if (!API_KEY_PATTERN.test(retell_api_key)) {
                 return NextResponse.json({ error: 'Invalid Retell API key format' }, { status: 400 });
+            }
+            // Their agents and numbers live in our workspace, where this key would not reach them
+            if (await getPoolKey(user.agency.id)) {
+                return NextResponse.json(
+                    { error: 'Your calls run on a Retell workspace we provide. Contact support to switch to your own.' },
+                    { status: 409 },
+                );
             }
         }
 

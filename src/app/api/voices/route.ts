@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser } from '@/lib/auth';
-import { decrypt } from '@/lib/crypto';
 import { listBlandVoices } from '@/lib/providers/bland';
-import { PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
+import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
 const PROVIDER_API_TIMEOUT = 15_000;
 
@@ -56,18 +55,12 @@ export async function GET(request: NextRequest) {
 
         const supabase = createServiceClient();
 
-        // Get API keys for all providers
-        const { data: agency } = await supabase
-            .from('agencies')
-            .select(PROVIDER_KEY_SELECT)
-            .eq('id', user.agency.id)
-            .single() as { data: ProviderKeyRow | null };
-
-        // Decrypt API keys (stored encrypted in DB)
-        const retellKey = agency?.retell_api_key ? decrypt(agency.retell_api_key) : null;
-        const vapiKey = agency?.vapi_api_key ? decrypt(agency.vapi_api_key) : null;
-        const blandKey = agency?.bland_api_key ? decrypt(agency.bland_api_key) : null;
-        const elevenlabsKey = agency?.elevenlabs_api_key ? decrypt(agency.elevenlabs_api_key) : null;
+        const {
+            retell_api_key: retellKey,
+            vapi_api_key: vapiKey,
+            bland_api_key: blandKey,
+            elevenlabs_api_key: elevenlabsKey,
+        } = await resolveProviderApiKeys(supabase, user.agency.id);
 
         // Check for provider query param to fetch a specific provider's voices
         const providerParam = request.nextUrl.searchParams.get('provider');

@@ -5,6 +5,7 @@ import { getProviderClient, type NormalizedAgent, type NormalizedCall } from '@/
 import { listRetellAgents, ensureAgentWebhookConfig, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import type { VoiceProvider } from '@/types';
 import { decrypt } from '@/lib/crypto';
+import { getPoolKey } from '@/lib/providers/retell-pool';
 import { PROVIDER_KEY_MAP, PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
 
 /** One workspace to sync: a provider + API key + optional client scope */
@@ -56,6 +57,13 @@ export async function POST() {
                 syncEntries.push({ provider, apiKey: key, clientId: null, label: 'agency' });
                 seenApiKeys.add(key);
             }
+        }
+
+        // The workspace we gave them, if any
+        const poolKey = await getPoolKey(user.agency.id);
+        if (poolKey && !seenApiKeys.has(poolKey)) {
+            syncEntries.push({ provider: 'retell', apiKey: poolKey, clientId: null, label: 'agency' });
+            seenApiKeys.add(poolKey);
         }
 
         // Client-level keys (different workspaces only)

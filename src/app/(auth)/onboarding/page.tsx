@@ -1,5 +1,6 @@
 import { requireAuth, isAgencyAdmin } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import { getPoolKey } from '@/lib/providers/retell-pool';
 import { OnboardingWizard } from '@/components/dashboard/OnboardingWizard';
 
 export default async function OnboardingPage() {
@@ -10,8 +11,9 @@ export default async function OnboardingPage() {
         redirect('/');
     }
 
-    // Check if agency is already set up (has API key)
-    const isOnboarded = !!user.agency.retell_api_key || !!user.agency.vapi_api_key || !!user.agency.bland_api_key || !!user.agency.elevenlabs_api_key;
+    // Set up already if they have an API key, or if we provide the workspace
+    const isOnboarded = user.agency.plan_type === 'managed' || !!user.agency.retell_api_key || !!user.agency.vapi_api_key || !!user.agency.bland_api_key || !!user.agency.elevenlabs_api_key
+        || !!(await getPoolKey(user.agency.id));
 
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
