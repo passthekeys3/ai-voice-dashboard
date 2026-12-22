@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/email/send';
 import { paymentReceivedEmail, paymentFailedEmail } from '@/lib/email/templates';
 import { getTierFromPriceId } from '@/lib/billing/tiers';
 import { getStripe } from '@/lib/stripe';
+import { syncWorkspaceWithSubscription } from '@/lib/providers/retell-pool';
 import { processStripeEvent, type AfterRecorded } from '@/lib/billing/process-stripe-event';
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -43,7 +44,7 @@ function isStaleSubscription(
         DEAD_STATUSES.has(incoming.status);
 }
 
-async function handleSubscriptionChange(eventSubscription: Stripe.Subscription) {
+async function handleSubscriptionChange(eventSubscription: Stripe.Subscription): Promise<AfterRecorded | void> {
     // Events can arrive out of order, so store what Stripe says now, not what the event said
     const subscription = await getStripe().subscriptions.retrieve(eventSubscription.id);
     const supabase = createServiceClient();
@@ -124,7 +125,7 @@ async function handleSubscriptionChange(eventSubscription: Stripe.Subscription) 
 
         if (updateError) throw new Error(`Error updating agency subscription: ${updateError.code}`);
         console.info(`Updated subscription for agency ${agencyId}: ${subscription.status}`);
-        return;
+        return () => syncWorkspaceWithSubscription(agencyId);
     }
 
     if (isStaleSubscription(agency, subscription)) {
@@ -148,9 +149,10 @@ async function handleSubscriptionChange(eventSubscription: Stripe.Subscription) 
 
     if (updateError) throw new Error(`Error updating agency subscription: ${updateError.code}`);
     console.info(`Updated subscription for agency ${agency.id}: ${subscription.status}`);
+    return () => syncWorkspaceWithSubscription(agency.id);
 }
 
-async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
+async function handleSubscriptionDeleted(subscription: Stripe.Subscription): Promise<AfterRecorded | void> {
     const supabase = createServiceClient();
     const customerId = subscription.customer as string;
 
@@ -192,6 +194,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
     if (updateError) throw new Error(`Error clearing agency subscription: ${updateError.code}`);
     console.info(`Subscription deleted for agency ${agency.id}`);
+    return () => syncWorkspaceWithSubscription(agency.id);
 }
 
 async function handleInvoicePaid(invoice: Stripe.Invoice): Promise<AfterRecorded | void> {
@@ -364,14 +367,12 @@ export async function POST(request: NextRequest) {
                 case 'customer.subscription.created':
                 case 'customer.subscription.updated': {
                     const subscription = event.data.object as Stripe.Subscription;
-                    await handleSubscriptionChange(subscription);
-                    return;
+                    return handleSubscriptionChange(subscription);
                 }
 
                 case 'customer.subscription.deleted': {
                     const subscription = event.data.object as Stripe.Subscription;
-                    await handleSubscriptionDeleted(subscription);
-                    return;
+                    return handleSubscriptionDeleted(subscription);
                 }
 
                 case 'invoice.paid': {
