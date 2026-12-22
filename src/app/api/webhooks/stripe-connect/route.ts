@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import Stripe from 'stripe';
-import { waitUntil } from '@vercel/functions';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getStripe } from '@/lib/stripe';
+import { processStripeEvent } from '@/lib/billing/process-stripe-event';
 
 const webhookSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
 
@@ -38,17 +38,20 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
         }
 
-        // Deduplicate — atomic INSERT rejects duplicates via primary key constraint
-        const dedupSupabase = createServiceClient();
-        const { error: dedupError } = await dedupSupabase
-            .from('webhook_events')
-            .insert({ event_id: event.id });
+        // Acknowledge but do not process other event types
+        const HANDLED_EVENTS = new Set([
+            'account.updated',
+            'account.application.deauthorized',
+            'invoice.paid',
+            'invoice.payment_failed',
+        ]);
 
-        if (dedupError?.code === '23505') {
+        if (!HANDLED_EVENTS.has(event.type)) {
+            console.info(`Unhandled Stripe Connect event type: ${event.type}`);
             return NextResponse.json({ received: true });
         }
 
-        const handleEvent = async () => {
+        return await processStripeEvent(event.id, async () => {
             const supabase = createServiceClient();
 
             switch (event.type) {
@@ -66,12 +69,9 @@ export async function POST(request: NextRequest) {
                         })
                         .eq('stripe_connect_account_id', account.id);
 
-                    if (error) {
-                        console.error(`Failed to update Connect status for account ${account.id}:`, error.code);
-                    } else {
-                        console.info(`Connect account ${account.id} updated: charges=${account.charges_enabled}, payouts=${account.payouts_enabled}`);
-                    }
-                    break;
+                    if (error) throw new Error(`Failed to update Connect status for account ${account.id}: ${error.code}`);
+                    console.info(`Connect account ${account.id} updated: charges=${account.charges_enabled}, payouts=${account.payouts_enabled}`);
+                    return;
                 }
 
                 case 'account.application.deauthorized': {
@@ -79,15 +79,27 @@ export async function POST(request: NextRequest) {
                     const account = event.account as string;
 
                     // Look up the agency
-                    const { data: agency } = await supabase
+                    const { data: agency, error: lookupError } = await supabase
                         .from('agencies')
                         .select('id')
                         .eq('stripe_connect_account_id', account)
-                        .single();
+                        .maybeSingle();
+
+                    if (lookupError) throw new Error(`Agency lookup failed: ${lookupError.code}`);
 
                     if (agency) {
+                        // Clear client Stripe customer IDs (those customers no longer exist).
+                        // Done first: a retry finds the agency by the account ID cleared below.
+                        const { error: clientsError } = await supabase
+                            .from('clients')
+                            .update({ stripe_customer_id: null })
+                            .eq('agency_id', agency.id)
+                            .not('stripe_customer_id', 'is', null);
+
+                        if (clientsError) throw new Error(`Failed to clear client customer IDs: ${clientsError.code}`);
+
                         // Clear Connect fields
-                        await supabase
+                        const { error: agencyError } = await supabase
                             .from('agencies')
                             .update({
                                 stripe_connect_account_id: null,
@@ -98,16 +110,11 @@ export async function POST(request: NextRequest) {
                             })
                             .eq('id', agency.id);
 
-                        // Clear client Stripe customer IDs (those customers no longer exist)
-                        await supabase
-                            .from('clients')
-                            .update({ stripe_customer_id: null })
-                            .eq('agency_id', agency.id)
-                            .not('stripe_customer_id', 'is', null);
+                        if (agencyError) throw new Error(`Failed to clear Connect fields: ${agencyError.code}`);
 
                         console.info(`Connect account ${account} deauthorized for agency ${agency.id}`);
                     }
-                    break;
+                    return;
                 }
 
                 case 'invoice.paid': {
@@ -118,13 +125,16 @@ export async function POST(request: NextRequest) {
 
                     // Optionally send Slack notification
                     if (connectedAccountId) {
-                        const { data: agency } = await supabase
+                        const { data: agency, error: lookupError } = await supabase
                             .from('agencies')
                             .select('id, name, integrations')
                             .eq('stripe_connect_account_id', connectedAccountId)
-                            .single();
+                            .maybeSingle();
 
-                        if (agency) {
+                        if (lookupError) throw new Error(`Agency lookup failed: ${lookupError.code}`);
+
+                        // Sent only after the event is recorded, so a retry can't notify twice
+                        if (agency) return async () => {
                             const slackConfig = (agency.integrations as Record<string, unknown> | null)?.slack as { enabled?: boolean; webhook_url?: string } | undefined;
                             if (slackConfig?.enabled && slackConfig.webhook_url) {
                                 try {
@@ -145,9 +155,9 @@ export async function POST(request: NextRequest) {
                                     console.error('Failed to send Slack notification for Connect invoice:', err instanceof Error ? err.message : 'Unknown error');
                                 }
                             }
-                        }
+                        };
                     }
-                    break;
+                    return;
                 }
 
                 case 'invoice.payment_failed': {
@@ -158,13 +168,16 @@ export async function POST(request: NextRequest) {
 
                     // Send Slack notification
                     if (connectedAccountId) {
-                        const { data: agency } = await supabase
+                        const { data: agency, error: lookupError } = await supabase
                             .from('agencies')
                             .select('id, name, integrations')
                             .eq('stripe_connect_account_id', connectedAccountId)
-                            .single();
+                            .maybeSingle();
 
-                        if (agency) {
+                        if (lookupError) throw new Error(`Agency lookup failed: ${lookupError.code}`);
+
+                        // Sent only after the event is recorded, so a retry can't notify twice
+                        if (agency) return async () => {
                             const slackConfig = (agency.integrations as Record<string, unknown> | null)?.slack as { enabled?: boolean; webhook_url?: string } | undefined;
                             if (slackConfig?.enabled && slackConfig.webhook_url) {
                                 try {
@@ -179,23 +192,15 @@ export async function POST(request: NextRequest) {
                                     console.error('Failed to send Slack notification for Connect payment failure:', err instanceof Error ? err.message : 'Unknown error');
                                 }
                             }
-                        }
+                        };
                     }
-                    break;
+                    return;
                 }
-
-                default:
-                    console.info(`Unhandled Stripe Connect event type: ${event.type}`);
             }
-        };
-
-        waitUntil(handleEvent().catch(err => {
-            console.error(`Error handling Stripe Connect event ${event.type}:`, err instanceof Error ? err.message : 'Unknown error');
-        }));
-
-        return NextResponse.json({ received: true });
+        });
     } catch (error) {
         console.error('Stripe Connect webhook error:', error instanceof Error ? error.message : 'Unknown error');
-        return NextResponse.json({ received: true }, { status: 200 });
+        // A non-2xx makes Stripe deliver the event again
+        return NextResponse.json({ error: 'Processing error' }, { status: 500 });
     }
 }
