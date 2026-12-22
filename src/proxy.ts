@@ -32,6 +32,8 @@ const publicRoutes = [
     '/manifest',      // PWA manifest
     '/llms.txt',      // AI-friendly content
     '/llms-full.txt', // AI-friendly full reference
+    '/api/mcp',       // AI assistants (own bearer-token check)
+    '/.well-known/oauth-protected-resource', // Tells AI assistants where to sign in
 ];
 
 // Platform domains that should NOT be treated as custom domains
@@ -90,6 +92,8 @@ export async function proxy(request: NextRequest) {
         // Use appropriate limit per endpoint category
         const rateLimitConfig = pathname.startsWith('/api/webhooks')
             ? RATE_LIMITS.webhook
+            : pathname === '/api/mcp'
+            ? RATE_LIMITS.mcp
             : pathname.startsWith('/api/auth')
             ? RATE_LIMITS.auth
             : RATE_LIMITS.api;

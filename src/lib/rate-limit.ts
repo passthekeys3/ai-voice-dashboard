@@ -72,6 +72,11 @@ export const RATE_LIMITS = {
         windowMs: 60 * 1000, // 1 minute
         maxRequests: 200,
     },
+    // AI assistants: many users share the assistant's few addresses. The route also limits each user.
+    mcp: {
+        windowMs: 60 * 1000, // 1 minute
+        maxRequests: 1200,
+    },
 };
 
 // ============================================================================

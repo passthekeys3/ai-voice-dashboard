@@ -88,8 +88,15 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     }
 
     // ── Normal (non-impersonating) flow ────────────────────────────────
+    return withAgency(user.id, user.email, profile as Profile);
+}
+
+/** The full user for a verified login. Null when the role is invalid or the agency is gone. */
+export async function withAgency(id: string, email: string, profile: Profile): Promise<AuthUser | null> {
+    if (!VALID_ROLES.has(profile.role)) return null;
+
     // Read with the service client: these rows hold provider keys, so client logins can't
-    // read them directly. The ids come from the profile verified above.
+    // read them directly. The ids come from the profile the caller verified.
     const serviceSupabase = createServiceClient();
     const { data: agency } = await serviceSupabase
         .from('agencies')
@@ -114,9 +121,9 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     }
 
     return {
-        id: user.id,
-        email: user.email,
-        profile: profile as Profile,
+        id,
+        email,
+        profile,
         agency: agency as Agency,
         client,
     };

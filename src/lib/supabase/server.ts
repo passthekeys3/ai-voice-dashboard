@@ -58,6 +58,21 @@ export async function createClient() {
     return authClient;
 }
 
+/**
+ * Client for a request that carries an access token instead of cookies (AI assistants).
+ * Row-level security applies as that user. Never reads cookies, so impersonation can't leak in.
+ */
+export function createTokenClient(accessToken: string) {
+    return createSupabaseClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+            global: { headers: { Authorization: `Bearer ${accessToken}` } },
+            auth: { autoRefreshToken: false, persistSession: false },
+        }
+    );
+}
+
 // Admin client with service role key - use for webhooks and server-side operations
 export async function createAdminClient() {
     const cookieStore = await cookies();
