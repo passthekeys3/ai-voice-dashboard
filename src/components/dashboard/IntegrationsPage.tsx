@@ -29,7 +29,7 @@ function HubSpotLogo() {
     );
 }
 
-function GoogleWorkspaceLogo() {
+function GoogleLogo() {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -110,19 +110,18 @@ const integrations: Integration[] = [
         ],
     },
     {
-        name: 'Google Workspace',
-        description: 'Calendar, Contacts, and Sheets — all in one connection',
-        logo: <GoogleWorkspaceLogo />,
+        name: 'Google Calendar',
+        description: 'Check availability and book appointments',
+        logo: <GoogleLogo />,
         bgClassName: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
         comingSoon: false,
         requiredFeature: 'crm_integrations',
         oauthUrl: '/api/auth/google-calendar',
         connectionKey: 'google_calendar',
         features: [
-            'Check availability & book calendar events',
-            'Look up Google Contacts for caller context',
-            'Export call logs & analytics to Sheets',
-            'Read lead lists from Sheets for outbound',
+            'Check availability',
+            'Book calendar events',
+            'Cancel events',
         ],
     },
     {
