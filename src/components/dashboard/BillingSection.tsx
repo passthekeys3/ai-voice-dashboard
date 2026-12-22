@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PlanTier, PlanType } from '@/types/database';
 import { formatDuration } from '@/lib/utils';
+import { maxAgentsDisplay } from '@/lib/billing/format-limit';
 
 type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'unpaid' | 'incomplete' | 'incomplete_expired' | 'paused' | 'expired' | null;
 
@@ -24,8 +25,9 @@ interface BillingData {
         plan_type?: PlanType | null;
         plan_name: string | null;
         limits: {
-            maxAgents: number;
-            maxCallMinutesPerMonth: number;
+            // null means unlimited (Infinity does not survive JSON)
+            maxAgents: number | null;
+            maxCallMinutesPerMonth: number | null;
             maxClients: number;
             additionalClientPrice?: number;
         } | null;
@@ -252,10 +254,10 @@ export function BillingSection() {
                                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
                                                 <div className="p-3 sm:p-4 bg-muted/50 rounded-lg">
                                                     <p className="text-xl sm:text-2xl font-bold">
-                                                        {!isFinite(limits.maxAgents) ? '∞' : limits.maxAgents}
+                                                        {maxAgentsDisplay(limits.maxAgents).value}
                                                     </p>
                                                     <p className="text-xs sm:text-sm text-muted-foreground">
-                                                        {!isFinite(limits.maxAgents) ? 'Unlimited Agents' : 'Max Agents'}
+                                                        {maxAgentsDisplay(limits.maxAgents).label}
                                                     </p>
                                                 </div>
                                                 <div className="p-3 sm:p-4 bg-muted/50 rounded-lg">
