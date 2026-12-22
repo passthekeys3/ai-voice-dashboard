@@ -217,6 +217,11 @@ export function parseRetellWebhook(rawBody: string, headers: Headers): WebhookAd
 
 // ── Custom Handlers ─────────────────────────────────────
 
+/** A 500 makes the handler drop the dedup row so the provider's retry is processed. */
+function saveFailedResponse(): NextResponse {
+    return NextResponse.json({ error: 'Save failed' }, { status: 500 });
+}
+
 async function handleTranscriptUpdated(
     supabase: ReturnType<typeof createServiceClient>,
     payload: RetellWebhookPayload,
@@ -257,6 +262,7 @@ async function handleTranscriptUpdated(
         .select('id');
 
     if (updateError) console.error('Error updating transcript:', updateError.code);
+    let saveFailed = !!updateError;
 
     if (!updated?.length) {
         // Insert only if the call has no row yet; an existing (finished) row is left alone
@@ -275,7 +281,10 @@ async function handleTranscriptUpdated(
                 started_at: new Date(payload.call.start_timestamp).toISOString(),
             }, { onConflict: 'external_id', ignoreDuplicates: true });
 
-        if (error) console.error('Error inserting transcript:', error.code);
+        if (error) {
+            console.error('Error inserting transcript:', error.code);
+            saveFailed = true;
+        }
     }
 
     waitUntil(
@@ -285,7 +294,7 @@ async function handleTranscriptUpdated(
         }).catch(err => console.error('Failed to broadcast transcript update:', err instanceof Error ? err.message : 'Unknown error'))
     );
 
-    return NextResponse.json({ received: true });
+    return saveFailed ? saveFailedResponse() : NextResponse.json({ received: true });
 }
 
 async function handleCallAnalyzed(
@@ -303,11 +312,15 @@ async function handleCallAnalyzed(
     // merged into existing metadata so other keys (e.g. transfers) are kept.
     const extracted = sanitizeExtractedData(payload.call.call_analysis?.custom_analysis_data);
     if (Object.keys(extracted).length > 0) {
-        const { data: existing } = await supabase
+        const { data: existing, error } = await supabase
             .from('calls')
             .select('metadata')
             .eq('external_id', payload.call.call_id)
             .maybeSingle();
+        if (error) {
+            console.error('Error reading call_analyzed metadata:', error.code);
+            return saveFailedResponse();
+        }
         const currentMetadata = (existing?.metadata as Record<string, unknown> | null) || {};
         updateFields.metadata = { ...currentMetadata, extracted };
     }
@@ -318,7 +331,10 @@ async function handleCallAnalyzed(
             .update(updateFields)
             .eq('external_id', payload.call.call_id);
 
-        if (error) console.error('Error updating call_analyzed:', error.code);
+        if (error) {
+            console.error('Error updating call_analyzed:', error.code);
+            return saveFailedResponse();
+        }
     }
 
     // Run "After call analysis" workflows without delaying the webhook response.
@@ -337,11 +353,17 @@ async function handleTransferEvent(
 
     console.info(`[RETELL ADAPTER] Transfer event: ${transferEvent}, call=${callId}, to=${payload.call.transfer_to || 'unknown'}`);
 
-    const { data: existingCall } = await supabase
+    const { data: existingCall, error: lookupError } = await supabase
         .from('calls')
         .select('metadata')
         .eq('external_id', callId)
         .single();
+
+    // PGRST116 is "no row yet"
+    if (lookupError && lookupError.code !== 'PGRST116') {
+        console.error('Error reading transfer metadata:', lookupError.code);
+        return saveFailedResponse();
+    }
 
     const currentMetadata = (existingCall?.metadata as Record<string, unknown>) || {};
     const transfers = (currentMetadata.transfers as Array<Record<string, unknown>>) || [];
@@ -376,7 +398,10 @@ async function handleTransferEvent(
         })
         .eq('external_id', callId);
 
-    if (error) console.error('Error updating transfer event:', error.code);
+    if (error) {
+        console.error('Error updating transfer event:', error.code);
+        return saveFailedResponse();
+    }
 
     return NextResponse.json({ received: true });
 }

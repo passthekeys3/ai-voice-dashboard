@@ -276,20 +276,26 @@ async function handleTranscriptEvent(
             p_max_length: MAX_TRANSCRIPT_LENGTH,
         }) as { data: { transcript: string }[] | null; error: Error | null };
 
+    let saveFailed = false;
+
     // Fallback if RPC unavailable or call record doesn't exist yet
     if (updateError) {
         try {
-            const { data: existingCall } = await supabase
+            const { data: existingCall, error: lookupError } = await supabase
                 .from('calls')
                 .select('transcript')
                 .eq('external_id', call.id)
                 .single();
+            // Carrying on would replace the stored transcript with this one line
+            if (lookupError && lookupError.code !== 'PGRST116') {
+                throw new Error(`Transcript lookup failed: ${lookupError.code}`);
+            }
 
             const merged = existingCall?.transcript
                 ? `${existingCall.transcript}\n${newLine}`
                 : newLine;
 
-            await supabase
+            const { error: upsertError } = await supabase
                 .from('calls')
                 .upsert({
                     agent_id: agent.id,
@@ -301,7 +307,9 @@ async function handleTranscriptEvent(
                     transcript: merged.slice(0, MAX_TRANSCRIPT_LENGTH),
                     started_at: call.startedAt || new Date().toISOString(),
                 }, { onConflict: 'external_id' });
+            if (upsertError) throw new Error(`Transcript save failed: ${upsertError.code}`);
         } catch (fallbackErr) {
+            saveFailed = true;
             console.error('Vapi transcript fallback failed:', fallbackErr instanceof Error ? fallbackErr.message : 'Unknown error');
         }
     }
@@ -314,5 +322,6 @@ async function handleTranscriptEvent(
         }).catch(err => console.error('Failed to broadcast Vapi transcript:', err instanceof Error ? err.message : 'Unknown error'))
     );
 
+    if (saveFailed) return NextResponse.json({ error: 'Save failed' }, { status: 500 });
     return NextResponse.json({ received: true });
 }

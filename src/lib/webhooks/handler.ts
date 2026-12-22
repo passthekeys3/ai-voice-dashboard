@@ -15,6 +15,11 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
         return earlyReturn;
     }
 
+    // Set only once the dedup row is ours and the call is not saved yet, so a failure
+    // can remove it and let the provider's retry through.
+    let releaseDedup: (() => Promise<void>) | undefined;
+    let callSaved = false;
+
     try {
         // Step 2: Create supabase service client
         const supabase = await createServiceClient();
@@ -27,8 +32,13 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
             .eq('provider', event.provider)
             .single();
 
+        // PGRST116 is "no matching row"; anything else is a failed lookup worth retrying
+        if (agentError && agentError.code !== 'PGRST116') {
+            throw new Error(`Agent lookup failed: ${agentError.code}`);
+        }
+
         // Step 4: No agent found
-        if (agentError || !agent) {
+        if (!agent) {
             console.warn(
                 `[webhook] No agent found for external_id=${event.externalAgentId} provider=${event.provider}`
             );
@@ -73,11 +83,26 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
             if (dedupError?.code === '23505') {
                 return NextResponse.json({ received: true });
             }
+            if (dedupError) {
+                throw new Error(`Dedup insert failed: ${dedupError.code}`);
+            }
+
+            releaseDedup = async () => {
+                const { error } = await supabase
+                    .from('webhook_events')
+                    .delete()
+                    .eq('event_id', event.dedupKey);
+                if (error) {
+                    console.error(`[webhook] Could not release ${event.dedupKey}, a retry will be skipped:`, error.code);
+                }
+            };
         }
 
         // Step 10: Custom handler
         if (event.customHandler) {
-            return await event.customHandler(supabase, typedAgent);
+            const response = await event.customHandler(supabase, typedAgent);
+            if (response.status >= 500) await releaseDedup?.();
+            return response;
         }
 
         // Step 11: Ignored events
@@ -121,9 +146,13 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
             Object.entries(callRecord).filter(([, v]) => v !== undefined)
         );
 
-        await supabase
+        const { error: upsertError } = await supabase
             .from('calls')
             .upsert(cleanRecord, { onConflict: 'external_id' });
+        if (upsertError) {
+            throw new Error(`Call upsert failed: ${upsertError.code}`);
+        }
+        callSaved = true;
 
         // Broadcast transcript for live transcript UI (Bland, ElevenLabs fire only on completion)
         if (event.transcript) {
@@ -177,7 +206,14 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
     } catch (error) {
         // Step 15: Catch-all error handler
         console.error('[webhook] Unhandled error in webhook handler:', error);
-        return NextResponse.json({ received: true });
+        // A retry after the save would repeat texts, CRM writes and billing
+        if (callSaved) return NextResponse.json({ received: true });
+        try {
+            await releaseDedup?.();
+        } catch (releaseError) {
+            console.error(`[webhook] Could not release ${event.dedupKey}:`, releaseError);
+        }
+        return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
     }
 }
 
@@ -193,11 +229,13 @@ export async function mergeCallMetadata(
     externalId: string,
     incoming: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-    const { data } = await supabase
+    const { data, error } = await supabase
         .from('calls')
         .select('metadata')
         .eq('external_id', externalId)
         .maybeSingle();
+    // Carrying on would overwrite the stored keys with nothing
+    if (error) throw new Error(`Call metadata lookup failed: ${error.code}`);
     const existing = (data?.metadata as Record<string, unknown> | null) || {};
     const merged = { ...existing, ...incoming };
     for (const key of PRESERVED_METADATA_KEYS) {
