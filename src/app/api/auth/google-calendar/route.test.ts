@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-vi.mock('@/lib/supabase/server', () => ({ createAdminClient: vi.fn() }));
+vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }));
 vi.mock('@/lib/auth', () => ({
     getCurrentUser: vi.fn(async () => ({ agency: { id: 'agency-1' } })),
     isAgencyAdmin: () => true,

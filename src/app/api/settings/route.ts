@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateCustomCss } from '@/lib/branding/custom-css';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { HEX_COLOR_PATTERN } from '@/lib/validation';
 import {
@@ -176,7 +176,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
         }
 
         // Use admin client to bypass RLS for agency update
-        const supabase = await createAdminClient();
+        const supabase = createServiceClient();
 
         // Build update payload — only include fields that were provided
         const updatePayload: Record<string, unknown> = {

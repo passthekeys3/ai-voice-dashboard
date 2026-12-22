@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { signOAuthState, validateClientOwnership } from '@/lib/auth/oauth-helpers';
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
 
         // If clientId provided, validate it belongs to this agency
         if (clientId) {
-            const supabase = await createAdminClient();
+            const supabase = createServiceClient();
             if (!await validateClientOwnership(supabase, clientId, user.agency.id)) {
                 return NextResponse.json({ error: 'Client not found' }, { status: 404 });
             }
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
 
         // Allow disconnect regardless of tier (don't strand users)
         if (action === 'disconnect') {
-            const supabase = await createAdminClient();
+            const supabase = createServiceClient();
 
             if (clientId) {
                 // Disconnect at client level — remove client's HubSpot override

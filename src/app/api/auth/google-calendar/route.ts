@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import crypto from 'crypto';
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
         // Handle disconnect
         if (action === 'disconnect') {
-            const supabase = await createAdminClient();
+            const supabase = createServiceClient();
 
             const { data: agency } = await supabase
                 .from('agencies')

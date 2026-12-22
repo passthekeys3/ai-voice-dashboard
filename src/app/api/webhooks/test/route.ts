@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { forwardToWebhook } from '@/lib/webhooks/forward';
 
@@ -16,7 +16,7 @@ export async function POST() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const supabase = await createAdminClient();
+        const supabase = createServiceClient();
         const { data: agency } = await supabase
             .from('agencies')
             .select('id, integrations')

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { signOAuthState, validateClientOwnership } from '@/lib/auth/oauth-helpers';
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
         // Validate client ownership if clientId provided
         if (clientId) {
-            const supabase = await createAdminClient();
+            const supabase = createServiceClient();
             if (!await validateClientOwnership(supabase, clientId, user.agency.id)) {
                 return NextResponse.json({ error: 'Client not found' }, { status: 404 });
             }
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
         // Disconnect
         if (action === 'disconnect') {
-            const supabase = await createAdminClient();
+            const supabase = createServiceClient();
 
             if (clientId) {
                 const { data: client } = await supabase

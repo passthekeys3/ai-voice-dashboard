@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { verifyOAuthState, storeOAuthTokens, extractRedirectBase } from '@/lib/auth/oauth-helpers';
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
         }
 
         // Fresh DB tier check
-        const supabase = await createAdminClient();
+        const supabase = createServiceClient();
         const { data: agency } = await supabase
             .from('agencies')
             .select('subscription_price_id, subscription_status, beta_ends_at')

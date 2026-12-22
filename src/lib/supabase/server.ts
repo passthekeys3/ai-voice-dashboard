@@ -73,33 +73,11 @@ export function createTokenClient(accessToken: string) {
     );
 }
 
-// Admin client with service role key - use for webhooks and server-side operations
-export async function createAdminClient() {
-    const cookieStore = await cookies();
-
-    return createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!,
-        {
-            cookies: {
-                getAll() {
-                    return cookieStore.getAll();
-                },
-                setAll(cookiesToSet) {
-                    try {
-                        cookiesToSet.forEach(({ name, value, options }) =>
-                            cookieStore.set(name, value, options)
-                        );
-                    } catch {
-                        // Ignore in Server Components
-                    }
-                },
-            },
-        }
-    );
-}
-
-// Service client that fully bypasses RLS - use for sync operations
+/**
+ * Bypasses row-level security, so always filter by the caller's agency. Never give this key to a
+ * client that reads cookies: supabase-js then sends the signed-in user's session instead of the
+ * key, and writes to tables users can't change (agencies, profiles) are refused.
+ */
 export function createServiceClient() {
     return createSupabaseClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,

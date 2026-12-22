@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { verifyOAuthState, storeOAuthTokens, extractRedirectBase } from '@/lib/auth/oauth-helpers';
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
         }
 
         // Defense-in-depth: re-verify tier from fresh DB data in case agency downgraded during OAuth flow
-        const supabase = await createAdminClient();
+        const supabase = createServiceClient();
 
         const { data: agency } = await supabase
             .from('agencies')
