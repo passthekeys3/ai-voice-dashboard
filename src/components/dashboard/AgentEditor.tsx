@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, Sparkles, Loader2, ChevronDown, ChevronUp, RefreshCw, Shield } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
 import { defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, vapiModelProvider } from '@/lib/constants/config';
+import { TRANSCRIBER_LANGUAGES, VAPI_TRANSCRIBERS, fromTranscriberKey, transcriberKey } from '@/lib/constants/vapi-transcribers';
 import { VAPI_VOICE_OPTIONS } from '@/lib/constants/vapi-voices';
 import { CostEstimate } from './CostEstimate';
 import type { VoiceProvider } from '@/types';
@@ -130,6 +131,9 @@ export function AgentEditor({
     const [voiceId, setVoiceId] = useState((config as { voice_id?: string }).voice_id || '');
     const [voiceProvider, setVoiceProvider] = useState((config as { voice_provider?: string }).voice_provider || '');
     const [language, setLanguage] = useState((config as { language?: string }).language || 'en-US');
+    // Vapi only: what turns the caller's speech into text, as provider:model
+    const [transcriber, setTranscriber] = useState('');
+    const [savedTranscriber, setSavedTranscriber] = useState('');
     const [prompt, setPrompt] = useState(
         (config as { system_prompt?: string; prompt?: string; llm_prompt?: string }).system_prompt
         || (config as { prompt?: string }).prompt
@@ -260,6 +264,10 @@ export function AgentEditor({
                         if (data.data.voice_id !== undefined) setVoiceId(data.data.voice_id);
                         if (data.data.voice_provider !== undefined) setVoiceProvider(data.data.voice_provider);
                         if (data.data.language !== undefined) setLanguage(data.data.language);
+                        if (data.data.transcriber) {
+                            setTranscriber(transcriberKey(data.data.transcriber));
+                            setSavedTranscriber(transcriberKey(data.data.transcriber));
+                        }
                         if (data.data.responsiveness !== undefined) setResponsiveness(data.data.responsiveness);
                         if (data.data.voice_model) setVoiceModel(data.data.voice_model);
                         // Vapi calls it model
@@ -282,6 +290,12 @@ export function AgentEditor({
         };
         fetchProviderData();
     }, [agentId, provider]);
+
+    // Vapi's transcribers use short codes and each knows its own languages
+    const languages = provider === 'vapi'
+        ? (VAPI_TRANSCRIBERS.find((t) => transcriberKey(t) === transcriber)?.languages ?? Object.keys(TRANSCRIBER_LANGUAGES))
+            .map((code) => ({ code, name: TRANSCRIBER_LANGUAGES[code] }))
+        : LANGUAGES;
 
     const handleSave = async () => {
         setSaving(true);
@@ -336,6 +350,7 @@ export function AgentEditor({
                 providerPayload.voice_id = voiceId;
                 providerPayload.voice_provider = voiceProvider;
                 providerPayload.language = language;
+                providerPayload.transcriber = fromTranscriberKey(transcriber);
                 providerPayload.first_message = firstMessage;
                 providerPayload.model = llmModel;
                 providerPayload.model_provider = vapiModelProvider(llmModel);
@@ -366,23 +381,16 @@ export function AgentEditor({
 
     return (
         <div className="space-y-6">
-            {/* VAPI Feature Note */}
+            {/* Vapi limitation */}
             {provider === 'vapi' && (
                 <Alert variant="default" className="border-yellow-500 bg-yellow-50 dark:bg-yellow-950">
                     <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                    <AlertTitle className="text-yellow-800 dark:text-yellow-200">VAPI Feature Note</AlertTitle>
+                    <AlertTitle className="text-yellow-800 dark:text-yellow-200">Website widget not available</AlertTitle>
                     <AlertDescription className="text-yellow-700 dark:text-yellow-300">
-                        Some features are not yet available for VAPI agents:
-                        <ul className="list-disc list-inside mt-2 space-y-1">
-                            <li>Knowledge base management</li>
-                            <li>Embeddable voice widget</li>
-                        </ul>
-                        <p className="mt-2">
-                            Please manage these features directly in your{' '}
-                            <a href="https://dashboard.vapi.ai" target="_blank" rel="noopener noreferrer" className="underline font-medium">
-                                VAPI dashboard
-                            </a>.
-                        </p>
+                        The website voice widget doesn&apos;t work with Vapi agents yet. You can set up Vapi&apos;s own in the{' '}
+                        <a href="https://dashboard.vapi.ai" target="_blank" rel="noopener noreferrer" className="underline font-medium">
+                            Vapi dashboard
+                        </a>.
                     </AlertDescription>
                 </Alert>
             )}
@@ -601,6 +609,9 @@ export function AgentEditor({
                                         <SelectValue placeholder="Select LLM model" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        {llmModel && !llmModelsFor(provider).some(m => m.value === llmModel) && (
+                                            <SelectItem value={llmModel}>{llmModel} (current)</SelectItem>
+                                        )}
                                         {llmModelsFor(provider).map((m) => (
                                             <SelectItem key={m.value} value={m.value}>
                                                 {m.label} — {formatCostPerMin(m.costPerMin)}
@@ -609,8 +620,8 @@ export function AgentEditor({
                                     </SelectContent>
                                 </Select>
                                 {llmModel && !llmModelsFor(provider).some(m => m.value === llmModel) && (
-                                    <p className="text-xs text-amber-600 dark:text-amber-400">
-                                        This agent uses {llmModel}, which is no longer offered. Pick a current model to keep editing reliably.
+                                    <p className="text-xs text-muted-foreground">
+                                        This agent uses {llmModel}, which isn&apos;t in our list. It stays as it is unless you pick another.
                                     </p>
                                 )}
                             </div>
@@ -623,18 +634,47 @@ export function AgentEditor({
                                 className="bg-muted/50 rounded-md px-3 py-2"
                             />
 
+                            {/* Vapi: speech recognition */}
+                            {provider === 'vapi' && (
+                                <div className="space-y-2">
+                                    <Label>Transcriber</Label>
+                                    <Select
+                                        value={transcriber || 'default'}
+                                        onValueChange={(key: string) => {
+                                            setTranscriber(key === 'default' ? '' : key);
+                                            const option = VAPI_TRANSCRIBERS.find((t) => transcriberKey(t) === key);
+                                            if (option && !option.languages.includes(language)) setLanguage('en');
+                                        }}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select a transcriber" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {!savedTranscriber && <SelectItem value="default">Vapi&apos;s default</SelectItem>}
+                                            {savedTranscriber && !VAPI_TRANSCRIBERS.some((t) => transcriberKey(t) === savedTranscriber) && (
+                                                <SelectItem value={savedTranscriber}>{savedTranscriber.replace(/:$/, '').replace(':', ' ')} (current)</SelectItem>
+                                            )}
+                                            {VAPI_TRANSCRIBERS.map((t) => (
+                                                <SelectItem key={transcriberKey(t)} value={transcriberKey(t)}>{t.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <p className="text-xs text-muted-foreground">Turns what the caller says into text.</p>
+                                </div>
+                            )}
+
                             {/* Language */}
                             <div className="space-y-2">
                                 <Label>Language</Label>
                                 <Select value={language} onValueChange={setLanguage}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select a language" />
+                                        <SelectValue placeholder={provider === 'vapi' ? 'Set in Vapi' : 'Select a language'} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {language && !LANGUAGES.some((lang) => lang.code === language) && (
-                                            <SelectItem value={language}>{language === 'en' ? 'English' : language}</SelectItem>
+                                        {language && !languages.some((lang) => lang.code === language) && (
+                                            <SelectItem value={language}>{LANGUAGES.find((lang) => lang.code === language)?.name ?? language}</SelectItem>
                                         )}
-                                        {LANGUAGES.map((lang) => (
+                                        {languages.map((lang) => (
                                             <SelectItem key={lang.code} value={lang.code}>
                                                 {lang.name}
                                             </SelectItem>

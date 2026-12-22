@@ -6,13 +6,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Agent, VoiceProvider } from '@/types';
 import { updateRetellAgent, ensureRetellDraft, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, resolveRetellVoiceModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
-import { getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiModel, withVapiSystemPrompt } from '@/lib/providers/vapi';
+import { type VapiAssistant, getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiModel, withVapiSystemPrompt } from '@/lib/providers/vapi';
 import { DEFAULT_MODELS } from '@/lib/constants/config';
 import { vapiVoice } from '@/lib/constants/vapi-voices';
 import { getBlandPathway, updateBlandPathway } from '@/lib/providers/bland';
 import { getElevenLabsAgent, updateElevenLabsAgent } from '@/lib/providers/elevenlabs';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { ServiceError } from '@/lib/service-error';
+
+/** The language an agent listens for. Empty when Vapi has a list of them, or detects it. */
+function vapiLanguage(transcriber: VapiAssistant['transcriber']): string {
+    return transcriber?.language || (transcriber?.languages ? '' : 'en');
+}
 
 export interface ProviderSettings {
     agent_name?: string;
@@ -28,6 +33,8 @@ export interface ProviderSettings {
     llm_model?: string;
     model_provider?: string;
     model?: string;
+    /** Vapi only: speech recognition. Empty when the agent uses Vapi's default */
+    transcriber?: { provider?: string; model?: string };
     enable_safety_guardrails?: boolean;
     safety_guardrails_categories?: unknown[];
 }
@@ -100,7 +107,8 @@ export async function readProviderSettings(
                 agent_name: vapiAssistant.name,
                 voice_id: vapiAssistant.voice?.voiceId || '',
                 voice_provider: vapiAssistant.voice?.provider || '',
-                language: vapiAssistant.transcriber?.language || 'en',
+                language: vapiLanguage(vapiAssistant.transcriber),
+                transcriber: { provider: vapiAssistant.transcriber?.provider, model: vapiAssistant.transcriber?.model },
                 prompt: extractVapiSystemPrompt(vapiAssistant.model),
                 model_provider: vapiAssistant.model?.provider || '',
                 model: vapiAssistant.model?.model || '',
@@ -307,13 +315,22 @@ export async function updateProviderSettings(supabase: SupabaseClient, agencyId:
                 };
             }
 
-            // Update transcriber language ('en' is what readProviderSettings shows when none is set)
-            if (body.language !== undefined && body.language !== (vapiAssistant.transcriber?.language || 'en')) {
+            // Update speech recognition. Vapi replaces the whole object, so keep the settings we don't edit
+            const oldTranscriber = vapiAssistant.transcriber;
+            const picked: { provider?: string; model?: string } = body.transcriber?.provider ? body.transcriber : oldTranscriber ?? { provider: 'deepgram' };
+            const newTranscriber = !!body.transcriber?.provider
+                && (picked.provider !== oldTranscriber?.provider || (picked.model || undefined) !== oldTranscriber?.model);
+            const newLanguage = !!body.language && body.language !== vapiLanguage(oldTranscriber);
+            if (newTranscriber || newLanguage) {
+                const language = body.language || oldTranscriber?.language;
                 updateData.transcriber = {
-                    provider: 'deepgram',
-                    ...vapiAssistant.transcriber,
-                    language: body.language,
+                    ...(picked.provider === oldTranscriber?.provider ? oldTranscriber : { fallbackPlan: oldTranscriber?.fallbackPlan }),
+                    provider: picked.provider!,
+                    model: picked.model || undefined,
+                    ...(language ? { language } : {}),
                 };
+                // A picked language replaces a list of them
+                if (newLanguage) delete updateData.transcriber.languages;
             }
 
             if (body.first_message !== undefined) updateData.firstMessage = body.first_message;

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase, type Tables } from '@/lib/mcp/fake-supabase';
+import { llmModelsFor } from '@/lib/constants/config';
+import { TRANSCRIBER_LANGUAGES, VAPI_TRANSCRIBERS, fromTranscriberKey, transcriberKey } from '@/lib/constants/vapi-transcribers';
 import { VAPI_VOICE_OPTIONS, vapiVoice } from '@/lib/constants/vapi-voices';
 import { listVoices } from '@/lib/providers/voices';
 import { vapiErrorMessage } from '@/lib/providers/vapi-error';
-import { updateProviderSettings } from './provider-settings';
+import { readProviderSettings, updateProviderSettings } from './provider-settings';
 
 vi.mock('@/lib/providers/retell-pool', () => ({ getPoolKey: async () => null, ensureWorkspace: async () => ({ assigned: false }) }));
 
@@ -111,4 +113,73 @@ describe('Vapi call errors', () => {
         [{}, 'The call failed to start. Please try again.'],
         [undefined, 'The call failed to start. Please try again.'],
     ])('reads %j', (error, text) => expect(vapiErrorMessage(error)).toBe(text));
+});
+
+describe('Vapi transcribers', () => {
+    it('are read with the agent, including automatic language detection', async () => {
+        const read = () => readProviderSettings(
+            fakeSupabase({ agencies: [{ id: 'agency-1', plan_type: 'self_service', vapi_api_key: 'private' }] }) as never,
+            'agency-1', { external_id: 'assistant-1', provider: 'vapi', config: {} } as never,
+        );
+        expect(await read()).toMatchObject({ language: 'en', transcriber: { provider: 'deepgram', model: 'nova-3' } });
+        current = { ...assistant, transcriber: { provider: 'soniox', languages: [] } };
+        expect(await read()).toMatchObject({ language: '', transcriber: { provider: 'soniox' } });
+        current = { ...assistant, transcriber: undefined };
+        expect((await read()).language).toBe('en');
+    });
+
+    it('are not sent when nothing changed', async () => {
+        await save({ ...unchanged, transcriber: { provider: 'deepgram', model: 'nova-3' } });
+        expect(sent.transcriber).toBeUndefined();
+        current = { ...assistant, transcriber: { provider: 'soniox', languages: [] } };
+        await save({ ...unchanged, language: '', transcriber: { provider: 'soniox' } });
+        expect(sent.transcriber).toBeUndefined();
+        current = { ...assistant, transcriber: undefined };
+        await save({ ...unchanged, transcriber: undefined });
+        expect(sent.transcriber).toBeUndefined();
+    });
+
+    it('change to another company without its old settings, but keep the backup plan', async () => {
+        current = { ...assistant, transcriber: { ...assistant.transcriber, fallbackPlan: { transcribers: [] } } };
+        await save({ ...unchanged, language: 'es', transcriber: { provider: '11labs', model: 'scribe_v3_live' } });
+        expect(sent.transcriber).toEqual({ provider: '11labs', model: 'scribe_v3_live', language: 'es', fallbackPlan: { transcribers: [] } });
+    });
+
+    it('keep their vocabulary when only the model changes', async () => {
+        await save({ ...unchanged, transcriber: { provider: 'deepgram', model: 'nova-2' } });
+        expect(sent.transcriber).toEqual({ ...assistant.transcriber, model: 'nova-2' });
+    });
+
+    it('swap a list of languages for the one picked', async () => {
+        current = { ...assistant, transcriber: { provider: 'soniox', model: 'stt-rt-v6', languages: ['en', 'es'] } };
+        await save({ ...unchanged, language: 'fr', transcriber: { provider: 'soniox', model: 'stt-rt-v6' } });
+        expect(sent.transcriber).toEqual({ provider: 'soniox', model: 'stt-rt-v6', language: 'fr' });
+    });
+
+    it('have usable keys, and each offers English in a language we can name', () => {
+        const keys = VAPI_TRANSCRIBERS.map(transcriberKey);
+        expect(new Set(keys).size).toBe(keys.length);
+        for (const option of VAPI_TRANSCRIBERS) {
+            expect(transcriberKey(fromTranscriberKey(transcriberKey(option))!)).toBe(transcriberKey(option));
+            expect(option.languages).toContain('en');
+            for (const code of option.languages) expect(TRANSCRIBER_LANGUAGES[code]).toBeTruthy();
+        }
+        expect(fromTranscriberKey('')).toBeUndefined();
+    });
+});
+
+describe('Sapien, Vapi\'s own model', () => {
+    it('is offered, and goes to Vapi under its own provider', async () => {
+        expect(llmModelsFor('vapi').some((m) => m.value === 'sapien')).toBe(true);
+        await save({ ...unchanged, model: 'sapien' });
+        expect(sent.model).toMatchObject({ provider: 'vapi', model: 'sapien', toolIds: ['tool-1'], temperature: 0.3 });
+        // Vapi's model does not take a token limit
+        expect(sent.model).not.toHaveProperty('maxTokens');
+    });
+
+    it('stays put when an agent already uses it', async () => {
+        current = { ...assistant, model: { provider: 'vapi', model: 'sapien', messages: [] } };
+        await save({ ...unchanged, model: 'sapien', prompt: 'New prompt' });
+        expect(sent.model).toEqual({ provider: 'vapi', model: 'sapien', messages: [{ role: 'system', content: 'New prompt' }] });
+    });
 });

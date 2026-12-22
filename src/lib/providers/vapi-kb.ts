@@ -49,6 +49,7 @@ export interface NormalizedVapiKB {
     id: string;
     name: string;
     status: 'in_progress' | 'complete' | 'error';
+    model?: string;
     sources: Array<{
         source_id: string;
         source_type: 'file';
@@ -158,7 +159,7 @@ interface VapiQueryTool {
     id: string;
     type: string;
     function?: { name?: string; description?: string };
-    knowledgeBases?: Array<{ provider: string; name: string; description?: string; fileIds?: string[] }>;
+    knowledgeBases?: Array<{ provider: string; name: string; model?: string; description?: string; fileIds?: string[] }>;
     createdAt?: string;
     updatedAt?: string;
 }
@@ -175,6 +176,7 @@ function toKnowledgeBase(tool: VapiQueryTool): VapiKnowledgeBase {
         id: tool.id,
         name: kb?.name,
         provider: kb?.provider || 'google',
+        model: kb?.model,
         description: kb?.description,
         fileIds: kb?.fileIds || [],
         createdAt: tool.createdAt,
@@ -304,6 +306,7 @@ export async function getVapiKBNormalized(
     return {
         id: kb.id,
         name: kb.name || 'Knowledge Base',
+        model: kb.model,
         status: files.some(f => f.status === 'processing') ? 'in_progress'
             : files.some(f => f.status === 'failed') ? 'error'
                 : 'complete',
@@ -314,4 +317,60 @@ export async function getVapiKBNormalized(
             status: f.status === 'done' ? 'complete' : f.status,
         })),
     };
+}
+
+// ============================================
+// KNOWLEDGE SET UP IN VAPI
+// ============================================
+
+/** A knowledge base someone attached to the assistant in Vapi. We show it but don't change it. */
+export interface AttachedVapiKB {
+    name: string;
+    /** Model that searches the files */
+    model?: string;
+    description?: string;
+    /** What the agent's prompt calls it */
+    tool_name?: string;
+    files: { name: string; status: string }[];
+}
+
+/** Knowledge bases on the assistant, apart from the one this app manages. */
+export async function listAttachedVapiKnowledge(
+    apiKey: string,
+    assistantId: string,
+    ownToolId?: string,
+): Promise<AttachedVapiKB[]> {
+    const { model } = await vapiFetch<{
+        model?: {
+            tools?: VapiQueryTool[];
+            toolIds?: string[];
+            toolRefs?: { toolId: string }[];
+            knowledgeBase?: { provider?: string };
+        };
+    }>(apiKey, `/assistant/${encodeURIComponent(assistantId)}`);
+
+    const ids = new Set([...(model?.toolIds ?? []), ...(model?.toolRefs ?? []).map((ref) => ref.toolId)]);
+    if (ownToolId) ids.delete(ownToolId);
+    // The tool may have been deleted in Vapi since it was attached
+    const saved = await Promise.all([...ids].slice(0, 25).map((id) =>
+        vapiFetch<VapiQueryTool>(apiKey, `/tool/${encodeURIComponent(id)}`).catch(() => null)));
+    const tools = [...saved, ...(model?.tools ?? [])].filter((tool): tool is VapiQueryTool => tool?.type === 'query');
+
+    const wanted = new Set(tools.flatMap((tool) => (tool.knowledgeBases ?? []).flatMap((kb) => kb.fileIds ?? [])));
+    const files = new Map((wanted.size > 0 ? await listVapiFiles(apiKey) : []).map((file) => [file.id, file]));
+
+    const attached = tools.flatMap((tool) => (tool.knowledgeBases ?? []).map((kb) => ({
+        name: kb.name,
+        model: kb.model,
+        description: kb.description,
+        tool_name: tool.function?.name,
+        files: (kb.fileIds ?? []).map((id) => {
+            const file = files.get(id);
+            return { name: file?.originalName || file?.name || 'File no longer in Vapi', status: file?.status ?? 'missing' };
+        }),
+    })));
+    if (model?.knowledgeBase?.provider === 'custom-knowledge-base') {
+        attached.push({ name: 'Custom knowledge server', model: undefined, description: 'Answers come from your own server.', tool_name: undefined, files: [] });
+    }
+    return attached;
 }

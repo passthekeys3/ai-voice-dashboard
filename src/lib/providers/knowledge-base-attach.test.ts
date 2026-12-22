@@ -23,6 +23,40 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+describe('Knowledge set up in Vapi', () => {
+    const query = (id: string, name: string, fileIds: string[]) => ({ id, type: 'query', function: { name: `${name}-search` }, knowledgeBases: [{ provider: 'google', name, model: 'gemini-3.5-flash', description: 'About us', fileIds }] });
+
+    it('is read from every kind of attached tool, without the one this app manages', async () => {
+        respond = ({ url }) => {
+            const path = new URL(url).pathname;
+            if (path === '/assistant/asst_1') return { model: {
+                toolIds: ['ours', 'prices', 'transfer', 'gone'], toolRefs: [{ toolId: 'menu', version: 'v3' }], tools: [query('x', 'inline', ['f3'])],
+            } };
+            if (path === '/file') return [{ id: 'f1', name: 'a1b2', originalName: 'Prices.pdf', status: 'done' }, { id: 'f3', name: 'faq.txt', status: 'processing' }];
+            if (path === '/tool/prices') return query('prices', 'prices', ['f1', 'deleted-file']);
+            if (path === '/tool/menu') return query('menu', 'menu', []);
+            if (path === '/tool/transfer') return { id: 'transfer', type: 'transferCall' };
+            throw new Error(`Vapi KB API error: 404 ${path}`);
+        };
+        const found = await vapiKb.listAttachedVapiKnowledge('k', 'asst_1', 'ours');
+        expect(found.map((kb) => kb.name)).toEqual(['prices', 'menu', 'inline']);
+        expect(found[0]).toEqual({
+            name: 'prices', model: 'gemini-3.5-flash', description: 'About us', tool_name: 'prices-search',
+            files: [{ name: 'Prices.pdf', status: 'done' }, { name: 'File no longer in Vapi', status: 'missing' }],
+        });
+        expect(found[2].files).toEqual([{ name: 'faq.txt', status: 'processing' }]);
+        expect(calls.every((c) => c.method === 'GET')).toBe(true);
+        expect(calls.some((c) => c.url.endsWith('/tool/ours'))).toBe(false);
+    }, 15_000);
+
+    it('includes a custom knowledge server, and is empty for an agent without any', async () => {
+        respond = () => ({ model: { knowledgeBase: { provider: 'custom-knowledge-base', server: { url: 'https://kb.test' } } } });
+        expect((await vapiKb.listAttachedVapiKnowledge('k', 'asst_1')).map((kb) => kb.name)).toEqual(['Custom knowledge server']);
+        respond = () => ({});
+        expect(await vapiKb.listAttachedVapiKnowledge('k', 'asst_1')).toEqual([]);
+    });
+});
+
 describe('Vapi knowledge base as a query tool', () => {
     it('creates a query tool with the files instead of the removed /knowledge-base', async () => {
         respond = () => ({ id: 'tool_1', type: 'query', knowledgeBases: [{ provider: 'google', name: 'front-desk-kb', fileIds: ['f1'] }] });

@@ -18,6 +18,8 @@ interface NormalizedKB {
     knowledge_base_id: string;
     knowledge_base_name: string;
     status: string;
+    /** Vapi only: the model that searches the files */
+    knowledge_base_model?: string;
     knowledge_base_sources?: Array<{
         source_id: string;
         source_type: 'file' | 'url' | 'text';
@@ -71,9 +73,19 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Ro
         // Bland stores multiple KB IDs
         const blandKbIds: string[] = agent.config?.bland_kb_ids || [];
 
+        // Knowledge someone attached to the agent in Vapi itself
+        let attached: vapiKb.AttachedVapiKB[] | undefined;
+        if (agent.provider === 'vapi' && agent.external_id) {
+            attached = await vapiKb.listAttachedVapiKnowledge(apiKey, agent.external_id, kbId).catch((err) => {
+                console.error('Error reading knowledge from Vapi:', err instanceof Error ? err.message : 'Unknown error');
+                return undefined;
+            });
+        }
+
         if (!kbId && blandKbIds.length === 0) {
             return NextResponse.json({
                 data: null,
+                attached,
                 message: 'No knowledge base configured for this agent'
             });
         }
@@ -109,6 +121,7 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Ro
                     knowledge_base_id: kb.id,
                     knowledge_base_name: kb.name,
                     status: kb.status,
+                    knowledge_base_model: kb.model,
                     knowledge_base_sources: kb.sources.map(s => ({
                         source_id: s.source_id,
                         source_type: s.source_type,
@@ -135,11 +148,12 @@ export const GET = withErrorHandling(async (request: NextRequest, { params }: Ro
                 return NextResponse.json({ error: `Knowledge bases not supported for ${agent.provider}` }, { status: 400 });
             }
 
-            return NextResponse.json({ data: normalized });
+            return NextResponse.json({ data: normalized, attached });
         } catch (err) {
             console.error('Error fetching KB:', err instanceof Error ? err.message : 'Unknown error');
             return NextResponse.json({
                 data: null,
+                attached,
                 message: 'Knowledge base not found'
             });
         }

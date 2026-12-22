@@ -43,6 +43,9 @@ export interface VapiAssistant {
         provider: string;
         model?: string;
         language?: string;
+        /** Used by some transcribers instead of language; empty means automatic */
+        languages?: string[];
+        fallbackPlan?: unknown;
     };
     firstMessage?: string;
     firstMessageMode?: string;
@@ -179,9 +182,9 @@ export function withVapiSystemPrompt(messages: VapiMessage[] | undefined, prompt
     return [{ role: 'system', content: prompt }, ...rest];
 }
 
-/** Model settings every Vapi model provider accepts */
+/** Model settings every provider we offer accepts (Vapi's own model takes no maxTokens) */
 const SHARED_MODEL_FIELDS = [
-    'emotionRecognitionEnabled', 'knowledgeBase', 'maxTokens', 'numFastTurns', 'skillIds', 'skillRefs',
+    'emotionRecognitionEnabled', 'knowledgeBase', 'numFastTurns', 'skillIds', 'skillRefs',
     'temperature', 'toolIds', 'toolRefs', 'tools',
 ];
 
@@ -197,7 +200,8 @@ export function withVapiModel(
     // The model's own provider when it isn't changing: it may be one we don't offer (Groq, xAI)
     const provider = current?.model === model ? current.provider : vapiModelProvider(model);
     const kept = Object.fromEntries(Object.entries(current ?? {}).filter(([key]) =>
-        key !== 'systemPrompt' && (provider === current?.provider || SHARED_MODEL_FIELDS.includes(key))));
+        key !== 'systemPrompt' && (provider === current?.provider || SHARED_MODEL_FIELDS.includes(key)
+            || (key === 'maxTokens' && provider !== 'vapi'))));
     return { ...kept, provider, model, messages };
 }
 

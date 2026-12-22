@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Loader2, Plus, Trash2, FileText, Link, Type, Database, Upload } from 'lucide-react';
 import { PROVIDER_LABELS } from '@/lib/constants/config';
+import type { AttachedVapiKB } from '@/lib/providers/vapi-kb';
 import type { VoiceProvider } from '@/types';
 
 interface KBSource {
@@ -25,6 +26,7 @@ interface KnowledgeBase {
     knowledge_base_id: string;
     knowledge_base_name: string;
     status: string;
+    knowledge_base_model?: string;
     knowledge_base_sources?: KBSource[];
 }
 
@@ -41,8 +43,47 @@ const FILE_SIZE_LIMITS: Record<string, { max: number; label: string }> = {
 
 const ACCEPTED_FILE_TYPES = '.pdf,.docx,.doc,.txt,.csv,.md,.tsv,.json,.xml';
 
+/** Knowledge added to the agent in Vapi itself. Shown, not editable, because other agents may share it. */
+function FromVapi({ attached }: { attached: AttachedVapiKB[] }) {
+    if (attached.length === 0) return null;
+    return (
+        <div className="space-y-2">
+            <h3 className="text-sm font-medium">Set up in Vapi</h3>
+            {attached.map((kb, i) => (
+                <div key={i} className="rounded-lg border p-3 space-y-2">
+                    <div>
+                        <p className="text-sm font-medium break-words">{kb.name}</p>
+                        {kb.description && <p className="text-xs text-muted-foreground break-words">{kb.description}</p>}
+                        {(kb.model || kb.tool_name) && (
+                            <p className="text-xs text-muted-foreground break-words">
+                                {[kb.model && `Search model: ${kb.model}`, kb.tool_name && `Tool: ${kb.tool_name}`].filter(Boolean).join(' · ')}
+                            </p>
+                        )}
+                    </div>
+                    {kb.files.length > 0 && (
+                        <ul className="space-y-1">
+                            {kb.files.map((file, j) => (
+                                <li key={j} className="flex items-center gap-2 text-sm">
+                                    <FileText className="h-4 w-4 shrink-0 text-purple-500" />
+                                    <span className="min-w-0 break-words">{file.name}</span>
+                                    {file.status !== 'done' && <span className="text-xs text-muted-foreground">({file.status})</span>}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            ))}
+            <p className="text-xs text-muted-foreground">
+                Change these in the{' '}
+                <a href="https://dashboard.vapi.ai" target="_blank" rel="noopener noreferrer" className="underline">Vapi dashboard</a>.
+            </p>
+        </div>
+    );
+}
+
 export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorProps) {
     const [kb, setKb] = useState<KnowledgeBase | null>(null);
+    const [attached, setAttached] = useState<AttachedVapiKB[]>([]);
     const [loading, setLoading] = useState(true);
     const [creating, setCreating] = useState(false);
     const [addingSource, setAddingSource] = useState(false);
@@ -73,6 +114,7 @@ export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorPr
             }
             const data = await response.json();
             setKb(data.data);
+            setAttached(data.attached ?? []);
         } catch (error) {
             console.error('Error fetching KB:', error);
             setKb(null);
@@ -247,10 +289,11 @@ export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorPr
                         Knowledge Base
                     </CardTitle>
                     <CardDescription>
-                        Add documents, URLs, or text to enhance your agent&apos;s responses
+                        {supportsText ? 'Add documents, URLs, or text' : 'Add documents'} to enhance your agent&apos;s responses
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                    <FromVapi attached={attached} />
                     <Button onClick={createKB} disabled={creating}>
                         {creating ? (
                             <>
@@ -284,9 +327,17 @@ export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorPr
                 <CardDescription>
                     Status: <span className="capitalize">{kb.status}</span> ·
                     {kb.knowledge_base_sources?.length || 0} sources
+                    {kb.knowledge_base_model && <> · Search model: {kb.knowledge_base_model}</>}
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+                <FromVapi attached={attached} />
+                {provider === 'vapi' && !!kb.knowledge_base_sources?.length && (
+                    <p className="text-xs text-muted-foreground">
+                        Tell the agent to use these files. For example, add this to its prompt: &ldquo;Before answering questions
+                        about our services, prices or policies, use the search_knowledge_base tool.&rdquo;
+                    </p>
+                )}
                 {error && (
                     <div className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-lg">
                         {error}

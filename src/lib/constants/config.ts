@@ -247,6 +247,7 @@ export function isRetellS2SModel(model: string | null | undefined): boolean {
 
 /** LLM models on Vapi (provider + model pairs), from its API description at api.vapi.ai/api-json (checked December 22, 2026) */
 export const VAPI_LLM_MODELS = [
+    { provider: 'vapi', value: 'sapien', label: 'Sapien', description: "Vapi's own model", costPerMin: null },
     { provider: 'openai', value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', description: 'Balanced GPT-6', costPerMin: 0.01 },
     { provider: 'openai', value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', description: 'Balanced', costPerMin: 0.019 },
     { provider: 'openai', value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', description: 'Low cost', costPerMin: 0.002 },
@@ -269,7 +270,7 @@ export const VAPI_LLM_MODELS = [
 ] as const;
 
 /** Vapi's `model.provider` for a model ID (Vapi requires the pair to match) */
-export function vapiModelProvider(model: string): 'openai' | 'anthropic' | 'google' {
+export function vapiModelProvider(model: string): 'openai' | 'anthropic' | 'google' | 'vapi' {
     const known = VAPI_LLM_MODELS.find(m => m.value === model);
     if (known) return known.provider;
     if (model.startsWith('claude')) return 'anthropic';
@@ -311,7 +312,8 @@ export interface ModelOption {
     readonly value: string;
     readonly label: string;
     readonly description: string;
-    readonly costPerMin: number;
+    /** Null when the provider doesn't publish one */
+    readonly costPerMin: number | null;
 }
 
 /** LLM dropdown options for a provider (empty for providers without model selection) */
@@ -395,7 +397,8 @@ export function estimateCostPerMin(
 }
 
 /** Per-minute price for display: "Included" for 0, extra precision for sub-cent prices */
-export function formatCostPerMin(cost: number): string {
+export function formatCostPerMin(cost: number | null): string {
+    if (cost === null) return 'price not published';
     if (cost === 0) return 'Included';
     return `$${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}/min`;
 }
