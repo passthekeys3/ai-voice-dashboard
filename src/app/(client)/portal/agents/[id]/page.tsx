@@ -17,10 +17,13 @@ export const metadata: Metadata = { title: 'Agent Details' };
 
 export default async function ClientAgentDetailPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ tab?: string }>;
 }) {
     const { id } = await params;
+    const { tab } = await searchParams;
     if (!isValidUuid(id)) {
         notFound();
     }
@@ -92,6 +95,7 @@ export default async function ClientAgentDetailPage({
                         clients={[]}
                         config={agent.config || {}}
                         webhookUrl={agent.webhook_url}
+                        initialTab={tab}
                     />
                 ) : (
                     <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-6">

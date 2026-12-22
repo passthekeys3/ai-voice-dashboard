@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Agent, VoiceProvider } from '@/types';
-import { updateRetellAgent, ensureRetellDraft, getRetellAgent, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, resolveRetellVoiceModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
+import { updateRetellAgent, ensureRetellDraft, getRetellAgent, getRetellConversationFlow, getRetellLLM, updateRetellLLM, publishRetellAgent, retellModelFields, retellLLMModel, resolveRetellVoiceModel, type UpdateRetellLLMParams } from '@/lib/providers/retell';
 import { type VapiAssistant, getVapiAssistant, updateVapiAssistant, extractVapiSystemPrompt, withVapiModel, withVapiSystemPrompt } from '@/lib/providers/vapi';
 import { DEFAULT_MODELS } from '@/lib/constants/config';
 import { vapiVoice } from '@/lib/constants/vapi-voices';
@@ -26,8 +26,11 @@ export interface ProviderSettings {
     voice_id?: string;
     voice_provider?: string;
     voice_model?: string;
-    language?: string;
+    /** A list when a Retell agent speaks several */
+    language?: string | string[];
     responsiveness?: number;
+    /** Retell only: what runs the agent. Only 'retell-llm' has a prompt and model we can change */
+    engine?: string;
     /** Retell only; empty when the agent does not run on a Retell LLM */
     llm_id?: string;
     llm_model?: string;
@@ -64,32 +67,37 @@ export async function readProviderSettings(
         try {
             const retellAgent = await getRetellAgent(apiKey, agent.external_id);
 
-            // Get LLM details if agent has a response_engine with llm_id
+            // The prompt and model live on the agent's LLM or conversation flow. If that can't be
+            // read, fail: an empty prompt here would be saved over the real one.
+            const engine = retellAgent.response_engine;
             let llmPrompt = '';
             let llmId = '';
             let llmModel = '';
             let beginMessage = '';
 
-            if (retellAgent.response_engine?.type === 'retell-llm' && retellAgent.response_engine.llm_id) {
-                llmId = retellAgent.response_engine.llm_id;
-                try {
-                    const llm = await getRetellLLM(apiKey, llmId);
-                    llmPrompt = llm.general_prompt || '';
-                    llmModel = retellLLMModel(llm);
-                    beginMessage = llm.begin_message || '';
-                } catch (err) {
-                    console.error('Error fetching LLM:', err instanceof Error ? err.message : 'Unknown error');
-                }
+            if (engine?.type === 'retell-llm' && engine.llm_id) {
+                llmId = engine.llm_id;
+                const llm = await getRetellLLM(apiKey, llmId);
+                llmPrompt = llm.general_prompt || '';
+                llmModel = retellLLMModel(llm);
+                beginMessage = llm.begin_message || '';
+            } else if (engine?.type === 'conversation-flow' && engine.conversation_flow_id) {
+                const flow = await getRetellConversationFlow(apiKey, engine.conversation_flow_id, engine.version);
+                llmPrompt = flow.global_prompt || '';
+                llmModel = flow.model_config?.primary?.model || '';
             }
 
             return {
                 agent_name: retellAgent.agent_name,
                 voice_id: retellAgent.voice_id,
-                voice_model: retellAgent.voice_model || saved('voice_model'),
+                // Empty means the voice's own default
+                voice_model: retellAgent.voice_model || '',
                 language: retellAgent.language,
-                responsiveness: retellAgent.responsiveness,
+                // Retell's default when unset
+                responsiveness: retellAgent.responsiveness ?? 1,
+                engine: engine?.type,
                 llm_id: llmId,
-                llm_model: llmModel || saved('llm_model'),
+                llm_model: llmModel,
                 prompt: llmPrompt,
                 first_message: beginMessage,
                 enable_safety_guardrails: retellAgent.enable_safety_guardrails ?? false,

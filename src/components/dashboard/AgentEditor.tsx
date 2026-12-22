@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,10 +19,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, Sparkles, Loader2, ChevronDown, ChevronUp, RefreshCw, Shield } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
-import { defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, vapiModelProvider } from '@/lib/constants/config';
+import { PROVIDER_LABELS, defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, vapiModelProvider } from '@/lib/constants/config';
 import { TRANSCRIBER_LANGUAGES, VAPI_TRANSCRIBERS, fromTranscriberKey, transcriberKey } from '@/lib/constants/vapi-transcribers';
 import { VAPI_VOICE_OPTIONS } from '@/lib/constants/vapi-voices';
 import { CostEstimate } from './CostEstimate';
+import { cn } from '@/lib/utils';
 import type { VoiceProvider } from '@/types';
 
 interface PromptSuggestion {
@@ -39,6 +40,9 @@ interface AgentEditorProps {
     clients: { id: string; name: string }[];
     config: Record<string, unknown>;
     webhookUrl?: string;
+    initialTab?: string;
+    /** More tabs, for parts of the agent that save themselves */
+    sections?: { value: string; label: string; content: ReactNode }[];
 }
 
 // Well-known Vapi voice providers and their voices
@@ -116,10 +120,12 @@ export function AgentEditor({
     clientId,
     clients,
     config,
-    webhookUrl: initialWebhookUrl
+    webhookUrl: initialWebhookUrl,
+    initialTab = 'general',
+    sections = [],
 }: AgentEditorProps) {
     const [saving, setSaving] = useState(false);
-    const [loadingPrompt, setLoadingPrompt] = useState(true);
+    const [loadingSettings, setLoadingSettings] = useState(true);
     const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
     // Local state
@@ -130,7 +136,14 @@ export function AgentEditor({
     const [agentName, setAgentName] = useState((config as { agent_name?: string }).agent_name || '');
     const [voiceId, setVoiceId] = useState((config as { voice_id?: string }).voice_id || '');
     const [voiceProvider, setVoiceProvider] = useState((config as { voice_provider?: string }).voice_provider || '');
-    const [language, setLanguage] = useState((config as { language?: string }).language || 'en-US');
+    // Empty when the provider has a list of languages, which we show but don't edit
+    const [language, setLanguage] = useState(() => {
+        const saved = (config as { language?: string | string[] }).language;
+        return Array.isArray(saved) ? '' : saved || 'en-US';
+    });
+    // Retell only: a conversation flow's prompt and model are edited in Retell
+    const [engine, setEngine] = useState('');
+    const isFlow = provider === 'retell' && engine !== '' && engine !== 'retell-llm';
     // Vapi only: what turns the caller's speech into text, as provider:model
     const [transcriber, setTranscriber] = useState('');
     const [savedTranscriber, setSavedTranscriber] = useState('');
@@ -140,7 +153,7 @@ export function AgentEditor({
         || (config as { llm_prompt?: string }).llm_prompt
         || ''
     );
-    const [promptFetchFailed, setPromptFetchFailed] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [responsiveness, setResponsiveness] = useState(
         (config as { responsiveness?: number }).responsiveness ?? 0.8
     );
@@ -263,39 +276,65 @@ export function AgentEditor({
                         if (data.data.agent_name !== undefined) setAgentName(data.data.agent_name);
                         if (data.data.voice_id !== undefined) setVoiceId(data.data.voice_id);
                         if (data.data.voice_provider !== undefined) setVoiceProvider(data.data.voice_provider);
-                        if (data.data.language !== undefined) setLanguage(data.data.language);
+                        if (data.data.language !== undefined) setLanguage(Array.isArray(data.data.language) ? '' : data.data.language);
+                        if (data.data.engine) setEngine(data.data.engine);
                         if (data.data.transcriber) {
                             setTranscriber(transcriberKey(data.data.transcriber));
                             setSavedTranscriber(transcriberKey(data.data.transcriber));
                         }
                         if (data.data.responsiveness !== undefined) setResponsiveness(data.data.responsiveness);
-                        if (data.data.voice_model) setVoiceModel(data.data.voice_model);
+                        // On Retell, empty means the voice's own default
+                        if (data.data.voice_model || provider === 'retell') setVoiceModel(data.data.voice_model || '');
                         // Vapi calls it model
-                        if (data.data.llm_model || data.data.model) setLlmModel(data.data.llm_model || data.data.model);
+                        if (data.data.llm_model || data.data.model || provider === 'retell') setLlmModel(data.data.llm_model || data.data.model || '');
                         if (data.data.first_message !== undefined) setFirstMessage(data.data.first_message);
                         if (data.data.enable_safety_guardrails !== undefined) setGuardrailsEnabled(data.data.enable_safety_guardrails);
                         if (data.data.safety_guardrails_categories !== undefined) setGuardrailCategories(data.data.safety_guardrails_categories);
-                        setPromptFetchFailed(false);
+                        setLoadFailed(false);
                     }
                 } else {
                     console.error('Provider data fetch failed:', response.status);
-                    setPromptFetchFailed(true);
+                    setLoadFailed(true);
                 }
             } catch (err) {
                 console.error('Error fetching provider data:', err);
-                setPromptFetchFailed(true);
+                setLoadFailed(true);
             } finally {
-                setLoadingPrompt(false);
+                setLoadingSettings(false);
             }
         };
         fetchProviderData();
     }, [agentId, provider]);
+
+    const tabs = [
+        { value: 'general', label: 'General' },
+        ...(loadFailed ? [] : [
+            ...(provider === 'bland' ? [] : [{ value: 'voice', label: 'Voice' }]),
+            { value: 'prompt', label: 'Prompt' },
+            ...(provider === 'retell' ? [{ value: 'safety', label: 'Safety' }] : []),
+        ]),
+        ...sections,
+        { value: 'webhooks', label: 'Webhooks' },
+    ];
+    // The address remembers the tab, so saving or refreshing comes back to it
+    const [chosenTab, setChosenTab] = useState(initialTab);
+    const tab = tabs.some((t) => t.value === chosenTab) ? chosenTab : 'general';
+    const changeTab = (value: string) => {
+        setChosenTab(value);
+        window.history.replaceState(null, '', `?tab=${value}`);
+    };
 
     // Vapi's transcribers use short codes and each knows its own languages
     const languages = provider === 'vapi'
         ? (VAPI_TRANSCRIBERS.find((t) => transcriberKey(t) === transcriber)?.languages ?? Object.keys(TRANSCRIBER_LANGUAGES))
             .map((code) => ({ code, name: TRANSCRIBER_LANGUAGES[code] }))
         : LANGUAGES;
+
+    const providerName = PROVIDER_LABELS[provider];
+
+    // Hard navigate to ensure clean server render (router.refresh can cause
+    // blank page if RSC stream encounters errors during layout re-render)
+    const reloadPage = () => window.location.replace(`${window.location.pathname}?tab=${tab}`);
 
     const handleSave = async () => {
         setSaving(true);
@@ -319,10 +358,16 @@ export function AgentEditor({
                 return;
             }
 
+            // Without the provider's current settings, saving would replace them with our defaults
+            if (loadFailed) {
+                reloadPage();
+                return;
+            }
+
             // Update provider config
             const providerPayload: Record<string, unknown> = {
                 agent_name: agentName,
-                prompt,
+                ...(!isFlow && { prompt }),
             };
 
             // If client assignment changed, tell provider route to use the original
@@ -334,9 +379,9 @@ export function AgentEditor({
             // Provider-specific fields
             if (provider === 'retell') {
                 providerPayload.voice_id = voiceId;
-                providerPayload.voice_model = fitVoiceModel(provider, voiceId, voiceModel) || voiceModel;
-                providerPayload.llm_model = llmModel;
-                providerPayload.language = language;
+                providerPayload.voice_model = voiceModel ? fitVoiceModel(provider, voiceId, voiceModel) || voiceModel : null;
+                if (!isFlow && llmModel) providerPayload.llm_model = llmModel;
+                if (language) providerPayload.language = language;
                 providerPayload.responsiveness = responsiveness;
                 providerPayload.enable_safety_guardrails = guardrailsEnabled;
                 providerPayload.safety_guardrails_categories = guardrailCategories;
@@ -369,9 +414,7 @@ export function AgentEditor({
             }
 
             setMessage({ type: 'success', text: 'Agent updated successfully!' });
-            // Hard navigate to ensure clean server render (router.refresh can cause
-            // blank page if RSC stream encounters errors during layout re-render)
-            window.location.replace(`/agents/${agentId}`);
+            reloadPage();
         } catch (_err) {
             setMessage({ type: 'error', text: 'An unexpected error occurred' });
         } finally {
@@ -381,16 +424,12 @@ export function AgentEditor({
 
     return (
         <div className="space-y-6">
-            {/* Vapi limitation */}
-            {provider === 'vapi' && (
-                <Alert variant="default" className="border-yellow-500 bg-yellow-50 dark:bg-yellow-950">
-                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                    <AlertTitle className="text-yellow-800 dark:text-yellow-200">Website widget not available</AlertTitle>
-                    <AlertDescription className="text-yellow-700 dark:text-yellow-300">
-                        The website voice widget doesn&apos;t work with Vapi agents yet. You can set up Vapi&apos;s own in the{' '}
-                        <a href="https://dashboard.vapi.ai" target="_blank" rel="noopener noreferrer" className="underline font-medium">
-                            Vapi dashboard
-                        </a>.
+            {loadFailed && (
+                <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Couldn&apos;t load this agent&apos;s settings from {providerName}</AlertTitle>
+                    <AlertDescription>
+                        Its voice and prompt are hidden and its name is locked, so nothing gets overwritten. Refresh the page to try again.
                     </AlertDescription>
                 </Alert>
             )}
@@ -404,8 +443,7 @@ export function AgentEditor({
                         Bland.ai uses visual Pathways for agent logic. Some features are limited:
                         <ul className="list-disc list-inside mt-2 space-y-1">
                             <li>Pathway editing must be done in the Bland.ai dashboard</li>
-                            <li>Voice & language selection from this dashboard</li>
-                            <li>Knowledge base management</li>
+                            <li>Voice and language must be set in the Bland.ai dashboard</li>
                         </ul>
                         <p className="mt-2">
                             You can edit the agent name and description here. For full pathway editing, use the{' '}
@@ -417,18 +455,14 @@ export function AgentEditor({
                 </Alert>
             )}
 
-            <Tabs defaultValue="general" className="w-full">
-                <TabsList className="w-full mb-4">
-                    <TabsTrigger value="general" className="flex-1">General</TabsTrigger>
-                    {(provider === 'retell' || provider === 'vapi' || provider === 'elevenlabs') && (
-                        <TabsTrigger value="voice" className="flex-1">Voice & Language</TabsTrigger>
-                    )}
-                    <TabsTrigger value="prompt" className="flex-1">Prompt</TabsTrigger>
-                    {provider === 'retell' && (
-                        <TabsTrigger value="safety" className="flex-1">Safety</TabsTrigger>
-                    )}
-                    <TabsTrigger value="webhooks" className="flex-1">Webhooks</TabsTrigger>
-                </TabsList>
+            <Tabs value={tab} onValueChange={changeTab} className="w-full">
+                <div className="mb-4 overflow-x-auto">
+                    <TabsList className="min-w-full">
+                        {tabs.map(({ value, label }) => (
+                            <TabsTrigger key={value} value={value} className="px-3">{label}</TabsTrigger>
+                        ))}
+                    </TabsList>
+                </div>
 
                 {/* General Settings */}
                 <TabsContent value="general" className="space-y-4">
@@ -443,6 +477,7 @@ export function AgentEditor({
                                 <Input
                                     id="agentName"
                                     value={agentName}
+                                    disabled={loadingSettings || loadFailed}
                                     onChange={(e) => setAgentName(e.target.value)}
                                     placeholder="My Voice Agent"
                                 />
@@ -493,6 +528,11 @@ export function AgentEditor({
                             <CardDescription>Configure how your agent sounds</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
+                            {loadingSettings ? (
+                                <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+                                    <Loader2 className="h-4 w-4 animate-spin" /> Loading from {providerName}...
+                                </div>
+                            ) : (<>
                             {/* Vapi: TTS provider selection */}
                             {provider === 'vapi' && (
                                 <div className="space-y-2">
@@ -586,11 +626,15 @@ export function AgentEditor({
                             {voiceModelsFor(provider, voiceId).length > 0 && !isRetellS2SModel(llmModel) && (
                                 <div className="space-y-2">
                                     <Label>Voice Model</Label>
-                                    <Select value={fitVoiceModel(provider, voiceId, voiceModel)} onValueChange={setVoiceModel}>
+                                    <Select
+                                        value={provider === 'retell' && !voiceModel ? 'default' : fitVoiceModel(provider, voiceId, voiceModel)}
+                                        onValueChange={(v: string) => setVoiceModel(v === 'default' ? '' : v)}
+                                    >
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select voice model" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            {provider === 'retell' && <SelectItem value="default">Voice&apos;s default</SelectItem>}
                                             {voiceModelsFor(provider, voiceId).map((m) => (
                                                 <SelectItem key={m.value} value={m.value}>
                                                     {m.label} — {formatCostPerMin(m.costPerMin)}
@@ -604,7 +648,7 @@ export function AgentEditor({
                             {/* LLM Model (Retell + Vapi + ElevenLabs) */}
                             <div className="space-y-2">
                                 <Label>LLM Model</Label>
-                                <Select value={llmModel} onValueChange={setLlmModel}>
+                                <Select value={llmModel} onValueChange={setLlmModel} disabled={isFlow}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select LLM model" />
                                     </SelectTrigger>
@@ -624,11 +668,12 @@ export function AgentEditor({
                                         This agent uses {llmModel}, which isn&apos;t in our list. It stays as it is unless you pick another.
                                     </p>
                                 )}
+                                {isFlow && <p className="text-xs text-muted-foreground">Set in Retell, because this agent is a conversation flow or runs on its own server.</p>}
                             </div>
 
                             <CostEstimate
                                 provider={provider}
-                                voiceModel={fitVoiceModel(provider, voiceId, voiceModel)}
+                                voiceModel={voiceModel && fitVoiceModel(provider, voiceId, voiceModel)}
                                 llmModel={llmModel}
                                 voiceId={voiceId}
                                 className="bg-muted/50 rounded-md px-3 py-2"
@@ -668,7 +713,7 @@ export function AgentEditor({
                                 <Label>Language</Label>
                                 <Select value={language} onValueChange={setLanguage}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder={provider === 'vapi' ? 'Set in Vapi' : 'Select a language'} />
+                                        <SelectValue placeholder={provider === 'elevenlabs' ? 'Select a language' : `Several, set in ${providerName}`} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {language && !languages.some((lang) => lang.code === language) && (
@@ -704,6 +749,7 @@ export function AgentEditor({
                                     </p>
                                 </div>
                             )}
+                            </>)}
                         </CardContent>
                     </Card>
                 </TabsContent>
@@ -714,24 +760,21 @@ export function AgentEditor({
                         <CardHeader>
                             <CardTitle>Agent Prompt</CardTitle>
                             <CardDescription>
-                                {loadingPrompt ? 'Loading from provider...' : "Define your agent's personality and behavior"}
+                                {loadingSettings ? 'Loading from provider...' : "Define your agent's personality and behavior"}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {promptFetchFailed && (
-                                <Alert variant="destructive">
-                                    <AlertTriangle className="h-4 w-4" />
-                                    <AlertTitle>Could not load prompt from provider</AlertTitle>
-                                    <AlertDescription>
-                                        {prompt
-                                            ? 'Showing locally cached prompt. Changes will still be saved to the provider.'
-                                            : 'The provider API returned an error. Enter your prompt below and save to update the provider.'}
-                                    </AlertDescription>
-                                </Alert>
+                            {isFlow && (
+                                <p className="text-sm text-muted-foreground">
+                                    {engine === 'conversation-flow'
+                                        ? 'This agent is a Retell conversation flow. Its steps, prompt and model are edited in the '
+                                        : 'This agent runs on its own server, so its prompt and model are not kept here. Manage it in the '}
+                                    <a href="https://dashboard.retellai.com" target="_blank" rel="noopener noreferrer" className="underline">Retell dashboard</a>.
+                                </p>
                             )}
                             <div className="space-y-2">
-                                <Label htmlFor="prompt">System Prompt</Label>
-                                {loadingPrompt ? (
+                                <Label htmlFor="prompt">{isFlow ? 'Prompt shared by every step' : 'System Prompt'}</Label>
+                                {loadingSettings ? (
                                     <div className="flex items-center justify-center h-48 bg-slate-100 dark:bg-slate-800 rounded-lg">
                                         <span className="text-muted-foreground">Loading prompt from provider...</span>
                                     </div>
@@ -740,7 +783,8 @@ export function AgentEditor({
                                         id="prompt"
                                         value={prompt}
                                         onChange={(e) => setPrompt(e.target.value)}
-                                        placeholder="You are a helpful voice assistant..."
+                                        readOnly={isFlow}
+                                        placeholder={isFlow ? 'None set' : 'You are a helpful voice assistant...'}
                                         rows={12}
                                         className="font-mono text-sm"
                                     />
@@ -994,11 +1038,16 @@ export function AgentEditor({
                         </CardContent>
                     </Card>
                 </TabsContent>
+
+                {/* Kept mounted, so unsaved changes survive switching tabs */}
+                {sections.map(({ value, content }) => (
+                    <TabsContent key={value} value={value} forceMount className="data-[state=inactive]:hidden">{content}</TabsContent>
+                ))}
             </Tabs>
 
-            {/* Save Button */}
-            <div className="flex items-center gap-4">
-                <Button onClick={handleSave} disabled={saving} size="lg">
+            {/* Saves every tab above except the sections, which have their own button */}
+            <div className={cn('flex items-center gap-4', sections.some((section) => section.value === tab) && 'hidden')}>
+                <Button onClick={handleSave} disabled={saving || loadingSettings} size="lg">
                     {saving ? 'Saving...' : 'Save All Changes'}
                 </Button>
                 {message && (

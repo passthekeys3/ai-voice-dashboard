@@ -16,13 +16,15 @@ export interface RetellAgent {
     voice_model?: string;
     llm_websocket_url?: string;
     webhook_url?: string;
-    language?: string;
+    /** A list when the agent speaks several */
+    language?: string | string[];
     ambient_sound?: string;
     responsiveness?: number;
     interruption_sensitivity?: number;
     response_engine?: {
         type: string;
         llm_id?: string;
+        conversation_flow_id?: string;
         version?: number;
     };
     llm_id?: string;
@@ -533,6 +535,21 @@ export async function getRetellCall(
     callId: string
 ): Promise<RetellCall> {
     return retellFetch<RetellCall>(apiKey, `/v2/get-call/${encodeURIComponent(callId)}`);
+}
+
+/** A flow agent's own model and prompt. Its steps are edited in Retell. */
+export interface RetellConversationFlow {
+    global_prompt?: string | null;
+    model_config?: { type?: string; primary?: { model?: string } };
+}
+
+export async function getRetellConversationFlow(
+    apiKey: string,
+    flowId: string,
+    version?: number | null,
+): Promise<RetellConversationFlow> {
+    const query = version === undefined || version === null ? '' : `?version=${version}`;
+    return retellFetch<RetellConversationFlow>(apiKey, `/get-conversation-flow/${encodeURIComponent(flowId)}${query}`);
 }
 
 export async function getRetellLLM(

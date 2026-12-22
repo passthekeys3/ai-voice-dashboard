@@ -2,7 +2,7 @@
 
 import { Zap, Info } from 'lucide-react';
 import type { VoiceProvider } from '@/types';
-import { estimateCostPerMin, formatCostPerMin } from '@/lib/constants/config';
+import { estimateCostPerMin, formatCostPerMin, isRetellS2SModel } from '@/lib/constants/config';
 import { cn } from '@/lib/utils';
 
 interface CostEstimateProps {
@@ -21,7 +21,7 @@ export function CostEstimate({ provider, voiceModel, llmModel, voiceId, classNam
 
     const rows: Array<[label: string, value: string]> = [
         ['Platform', formatCostPerMin(cost.platform)],
-        ['Voice', cost.voice === null ? 'In speech model' : formatCostPerMin(cost.voice)],
+        ['Voice', cost.voice === null ? (isRetellS2SModel(llmModel) ? 'In speech model' : 'Not listed') : formatCostPerMin(cost.voice)],
         ['LLM', cost.llm === null ? 'Not listed' : formatCostPerMin(cost.llm)],
         ['Telephony', formatCostPerMin(cost.telephony)],
     ];
@@ -29,7 +29,7 @@ export function CostEstimate({ provider, voiceModel, llmModel, voiceId, classNam
     return (
         <div className={cn('flex items-center gap-2 text-xs text-muted-foreground', className)}>
             <Zap className="h-3.5 w-3.5 shrink-0" />
-            <span>Est. ~${cost.total.toFixed(3)}/min</span>
+            <span>Est. ~${cost.total.toFixed(3)}/min{cost.voice === null && !isRetellS2SModel(llmModel) && ', plus the voice'}</span>
             <div className="relative group ml-auto" tabIndex={0} role="button" aria-label="Show cost breakdown">
                 <Info className="h-3.5 w-3.5 cursor-help text-muted-foreground/70 group-hover:text-foreground group-focus-within:text-foreground transition-colors" />
                 <div className="absolute bottom-full right-0 mb-2 w-56 rounded-md border bg-popover p-3 text-popover-foreground shadow-md opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity z-50">

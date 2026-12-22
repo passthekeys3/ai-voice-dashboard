@@ -22,10 +22,13 @@ export const metadata: Metadata = { title: 'Agent Details' };
 
 export default async function AgentDetailPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ tab?: string }>;
 }) {
     const { id } = await params;
+    const { tab } = await searchParams;
     if (!isValidUuid(id)) {
         notFound();
     }
@@ -71,6 +74,31 @@ export default async function AgentDetailPage({
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
+
+    const provider = agent.provider as VoiceProvider;
+    const canTestCall = isAdmin && provider !== 'elevenlabs';
+
+    // Only what this agent can use. Knowledge and booking need a prompt-based agent on Retell:
+    // conversation flows set up both inside their own steps.
+    const isRetellFlow = provider === 'retell' && !!agent.config?.response_engine?.type && agent.config.response_engine.type !== 'retell-llm';
+    const sections = isAdmin ? [
+        ...(provider !== 'elevenlabs' && (!isRetellFlow || agent.config?.knowledge_base_id)
+            ? [{ value: 'knowledge', label: 'Knowledge', content: <KnowledgeBaseEditor agentId={agent.id} provider={provider} /> }] : []),
+        ...((provider === 'retell' && !isRetellFlow) || provider === 'vapi'
+            ? [{ value: 'booking', label: 'Booking', content: <LiveBookingSettings agentId={agent.id} /> }] : []),
+        ...(provider === 'retell' ? [{
+            value: 'widget',
+            label: 'Widget',
+            content: (
+                <WidgetSettings
+                    agentId={agent.id}
+                    agentName={agent.name}
+                    widgetEnabled={agent.widget_enabled || false}
+                    widgetConfig={agent.widget_config || {}}
+                />
+            ),
+        }] : []),
+    ] : [];
 
     const providerStyles = {
         retell: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
@@ -155,43 +183,23 @@ export default async function AgentDetailPage({
                 )}
 
                 {canEdit ? (
-                    <div className="space-y-6">
+                    <div className={canTestCall ? 'grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]' : undefined}>
+                        {canTestCall && (
+                            <div className="xl:order-last xl:sticky xl:top-0">
+                                <TestCall agentId={agent.id} agentName={agent.name} provider={provider} />
+                            </div>
+                        )}
                         <AgentEditor
                             agentId={agent.id}
-                            provider={agent.provider as VoiceProvider}
+                            provider={provider}
                             isActive={agent.is_active}
                             clientId={agent.client_id}
                             clients={clients}
                             config={agent.config || {}}
                             webhookUrl={agent.webhook_url}
+                            initialTab={tab}
+                            sections={sections}
                         />
-
-                        {isAdmin && (agent.provider === 'retell' || agent.provider === 'vapi' || agent.provider === 'bland') && (
-                            <TestCall
-                                agentId={agent.id}
-                                agentName={agent.name}
-                                provider={agent.provider as VoiceProvider}
-                            />
-                        )}
-
-                        {isAdmin && (agent.provider === 'retell' || agent.provider === 'vapi') && (
-                            <LiveBookingSettings agentId={agent.id} />
-                        )}
-
-                        {isAdmin && (agent.provider === 'retell' || agent.provider === 'vapi' || agent.provider === 'bland' || agent.provider === 'elevenlabs') && (
-                            <>
-                                <KnowledgeBaseEditor
-                                    agentId={agent.id}
-                                    provider={agent.provider as VoiceProvider}
-                                />
-                                <WidgetSettings
-                                    agentId={agent.id}
-                                    agentName={agent.name}
-                                    widgetEnabled={agent.widget_enabled || false}
-                                    widgetConfig={agent.widget_config || {}}
-                                />
-                            </>
-                        )}
                     </div>
                 ) : (
                     <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-6">

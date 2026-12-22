@@ -277,7 +277,8 @@ export interface AgentConfig {
     prompt?: string;
     voice_id?: string;
     voice_name?: string;
-    language?: string;
+    /** A list when a Retell agent speaks several */
+    language?: string | string[];
     knowledge_base_id?: string;
     webhook_url?: string;
     metadata?: Record<string, unknown>;
