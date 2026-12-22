@@ -392,7 +392,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
                 await supabase
                     .from('phone_numbers')
-                    .update({ agent_id: agent.id, updated_at: new Date().toISOString() })
+                    .update({ agent_id: agent.id, inbound_agent_id: agent.id, updated_at: new Date().toISOString() })
                     .eq('id', phone_number_id)
                     .is('agent_id', null);
             }

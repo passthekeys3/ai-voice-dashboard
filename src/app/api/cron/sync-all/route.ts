@@ -9,6 +9,7 @@ import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import type { VoiceProvider } from '@/types';
 import { decrypt } from '@/lib/crypto';
 import { upsertAgencyPhoneNumbers } from '@/lib/phone-numbers/upsert';
+import { retellPhoneRow, vapiPhoneRow, blandPhoneRow } from '@/lib/phone-numbers/rows';
 import { PROVIDER_KEY_MAP, PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
 
 /** One workspace to sync: a provider + API key + optional client scope */
@@ -248,10 +249,16 @@ export async function POST(request: NextRequest) {
 
                         // ─── Sync Phone Numbers ───
                         // Build agent lookup for phone→agent linking
-                        const { data: agencyAgents } = await supabase
+                        const { data: agencyAgents, error: agentsError } = await supabase
                             .from('agents')
                             .select('id, external_id')
                             .eq('agency_id', agency.id);
+
+                        // An empty lookup would clear every number's assignment
+                        if (agentsError) {
+                            console.error(`[CRON SYNC] ${label}: agent lookup failed, skipping ${provider} phone sync:`, agentsError.code);
+                            continue;
+                        }
 
                         const agentLookupMap = new Map(
                             agencyAgents?.map(a => [a.external_id, a.id]) || []
@@ -262,23 +269,7 @@ export async function POST(request: NextRequest) {
                                 {
                                     const phoneNumbers = await listRetellPhoneNumbers(apiKey);
                                     if (phoneNumbers.length > 0) {
-                                        const phonesToUpsert = phoneNumbers.map((phone) => {
-                                            // Prefer new weighted agent list, fall back to deprecated field
-                                            const inboundRetellId = phone.inbound_agents?.[0]?.agent_id
-                                                ?? phone.inbound_agent_id ?? null;
-                                            return {
-                                                agency_id: agency.id,
-                                                external_id: phone.phone_number_id || phone.phone_number,
-                                                phone_number: phone.phone_number,
-                                                nickname: phone.nickname || null,
-                                                provider: 'retell',
-                                                status: 'active',
-                                                agent_id: inboundRetellId
-                                                    ? agentLookupMap.get(inboundRetellId) || null
-                                                    : null,
-                                                updated_at: new Date().toISOString(),
-                                            };
-                                        });
+                                        const phonesToUpsert = phoneNumbers.map((phone) => retellPhoneRow(agency.id, phone, agentLookupMap));
 
                                         const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
                                         results.total_phone_numbers += saved;
@@ -300,17 +291,7 @@ export async function POST(request: NextRequest) {
                                 const vapiNumbers = await listVapiPhoneNumbers(apiKey);
 
                                 if (vapiNumbers.length > 0) {
-                                    const phonesToUpsert = vapiNumbers.map((phone) => ({
-                                        agency_id: agency.id,
-                                        external_id: phone.id,
-                                        phone_number: phone.number,
-                                        provider: 'vapi',
-                                        status: 'active',
-                                        agent_id: phone.assistantId
-                                            ? agentLookupMap.get(phone.assistantId) || null
-                                            : null,
-                                        updated_at: new Date().toISOString(),
-                                    }));
+                                    const phonesToUpsert = vapiNumbers.map((phone) => vapiPhoneRow(agency.id, phone, agentLookupMap));
 
                                     const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
                                     results.total_phone_numbers += saved;
@@ -331,17 +312,7 @@ export async function POST(request: NextRequest) {
                                 const blandNumbers = await listBlandPhoneNumbers(apiKey);
 
                                 if (blandNumbers.length > 0) {
-                                    const phonesToUpsert = blandNumbers.map((phone) => ({
-                                        agency_id: agency.id,
-                                        external_id: phone.phone_number,
-                                        phone_number: phone.phone_number,
-                                        provider: 'bland',
-                                        status: 'active',
-                                        agent_id: phone.pathway_id
-                                            ? agentLookupMap.get(phone.pathway_id) || null
-                                            : null,
-                                        updated_at: new Date().toISOString(),
-                                    }));
+                                    const phonesToUpsert = blandNumbers.map((phone) => blandPhoneRow(agency.id, phone, agentLookupMap));
 
                                     const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
                                     results.total_phone_numbers += saved;

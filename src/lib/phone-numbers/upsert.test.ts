@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { planPhoneUpserts, type PhoneNumberUpsertRow } from './upsert';
 
 const row = (external_id: string, phone_number: string): PhoneNumberUpsertRow => ({
-    agency_id: 'ag', external_id, phone_number, provider: 'vapi', status: 'active', agent_id: null, updated_at: 't',
+    agency_id: 'ag', external_id, phone_number, provider: 'vapi', status: 'active', agent_id: null, inbound_agent_id: null, updated_at: 't',
 });
 
 describe('planPhoneUpserts', () => {

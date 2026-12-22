@@ -17,6 +17,9 @@ export interface PhoneNumberUpsertRow {
     provider: string;
     status: string;
     agent_id: string | null;
+    inbound_agent_id: string | null;
+    /** Retell only; omitted elsewhere so the app's own assignment is kept */
+    outbound_agent_id?: string | null;
     nickname?: string | null;
     updated_at: string;
 }
