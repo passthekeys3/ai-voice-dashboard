@@ -27,3 +27,14 @@ export function logIfRefused(feature: string, stopReason: string | null | undefi
         console.warn(`[claude] ${feature}: request declined by safety classifier (stop_reason=refusal)`);
     }
 }
+
+/**
+ * For structured-output calls: true when the reply was refused, cut off or could
+ * not be held to the schema, so there is no usable JSON to parse.
+ */
+export function isUnusableReply(feature: string, stopReason: string | null | undefined): boolean {
+    // Compared as strings: the SDK's StopReason type doesn't list all of these
+    const unusable = ['refusal', 'max_tokens', 'schema_enforcement_failed'].includes(String(stopReason));
+    if (unusable) console.warn(`[claude] ${feature}: no usable reply (stop_reason=${stopReason})`);
+    return unusable;
+}

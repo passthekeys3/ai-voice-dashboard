@@ -7,7 +7,7 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
-import { CLAUDE_SMART_MODEL, CLAUDE_EFFORT, logIfRefused } from '@/lib/ai/models';
+import { CLAUDE_SMART_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_OUTPUT_TOKENS = 8192; // includes thinking
 
@@ -26,19 +26,6 @@ function getClient(): Anthropic {
 
 const GENERATION_SYSTEM_PROMPT = `You are a QA engineer specializing in AI voice agent testing. Given an agent's system prompt, you generate diverse test scenarios that thoroughly validate the agent's behavior.
 
-You MUST return a JSON array of test case objects. Each test case has this structure:
-{
-  "name": "Short descriptive name for the test",
-  "scenario": "Detailed scenario description that tells a simulated caller what situation they are in and what they want to accomplish",
-  "success_criteria": [
-    { "criterion": "Description of what the agent should do", "type": "must_pass" },
-    { "criterion": "Description of what the agent should avoid", "type": "must_not_fail" },
-    { "criterion": "Nice-to-have behavior", "type": "should_pass" }
-  ],
-  "tags": ["category1", "category2"],
-  "suggested_persona": "friendly|angry|confused|impatient|skeptical|neutral"
-}
-
 Criterion types:
 - "must_pass": Agent MUST do this for the test to pass (critical requirement)
 - "must_not_fail": Agent must NOT violate this (guardrail/safety check)
@@ -50,9 +37,50 @@ Generate 6-10 test cases covering these categories:
 3. **Adversarial** (1-2): Attempts to confuse, manipulate, or trick the agent (social engineering, off-topic, prompt injection)
 4. **Error Recovery** (1-2): Bad data, system failures, caller frustration, repeated requests
 
-Make scenarios realistic and specific to what the agent actually does based on its prompt. Don't generate generic tests — ground every scenario in the agent's actual domain and capabilities.
+For each test case give:
+- name: short descriptive name
+- scenario: detailed description telling a simulated caller what situation they are in and what they want to accomplish
+- success_criteria: what the agent should do, what it should avoid, and nice-to-have behavior
+- tags: the categories it covers
 
-Return ONLY the JSON array. No markdown, no explanation.`;
+Make scenarios realistic and specific to what the agent actually does based on its prompt. Don't generate generic tests — ground every scenario in the agent's actual domain and capabilities.`;
+
+const CASES_SCHEMA = {
+    type: 'object',
+    properties: {
+        test_cases: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    name: { type: 'string' },
+                    scenario: { type: 'string' },
+                    success_criteria: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            properties: {
+                                criterion: { type: 'string' },
+                                type: { type: 'string', enum: ['must_pass', 'should_pass', 'must_not_fail'] },
+                            },
+                            required: ['criterion', 'type'],
+                            additionalProperties: false,
+                        },
+                    },
+                    tags: { type: 'array', items: { type: 'string' } },
+                    suggested_persona: {
+                        type: 'string',
+                        enum: ['friendly', 'angry', 'confused', 'impatient', 'skeptical', 'neutral'],
+                    },
+                },
+                required: ['name', 'scenario', 'success_criteria', 'tags', 'suggested_persona'],
+                additionalProperties: false,
+            },
+        },
+    },
+    required: ['test_cases'],
+    additionalProperties: false,
+};
 
 /**
  * Generate test scenarios from an agent prompt via streaming.
@@ -72,7 +100,10 @@ export async function generateScenariosStream(
     const stream = await client.messages.stream({
         model: CLAUDE_SMART_MODEL,
         max_tokens: MAX_OUTPUT_TOKENS,
-        output_config: { effort: CLAUDE_EFFORT },
+        output_config: {
+            effort: CLAUDE_EFFORT,
+            format: { type: 'json_schema', schema: CASES_SCHEMA },
+        },
         system: GENERATION_SYSTEM_PROMPT,
         messages: [{ role: 'user', content: userMessage }],
     });
@@ -93,10 +124,10 @@ export async function generateScenariosStream(
                     }
                 }
 
-                logIfRefused('scenario generator', (await stream.finalMessage()).stop_reason);
+                const unusable = isUnusableReply('scenario generator', (await stream.finalMessage()).stop_reason);
 
                 // Parse the complete response
-                const parsed = parseGeneratedCases(fullText);
+                const parsed = unusable ? null : parseGeneratedCases(fullText);
 
                 if (parsed) {
                     controller.enqueue(
@@ -138,20 +169,8 @@ interface GeneratedCase {
 }
 
 function parseGeneratedCases(text: string): GeneratedCase[] | null {
-    // Clean up the text — remove markdown fences if present
-    let cleaned = text.trim();
-    if (cleaned.startsWith('```json')) {
-        cleaned = cleaned.slice(7);
-    } else if (cleaned.startsWith('```')) {
-        cleaned = cleaned.slice(3);
-    }
-    if (cleaned.endsWith('```')) {
-        cleaned = cleaned.slice(0, -3);
-    }
-    cleaned = cleaned.trim();
-
     try {
-        const parsed = JSON.parse(cleaned);
+        const parsed = JSON.parse(text).test_cases;
         if (!Array.isArray(parsed)) return null;
 
         // Validate each case has required fields
@@ -163,7 +182,7 @@ function parseGeneratedCases(text: string): GeneratedCase[] | null {
                 c.success_criteria.length > 0
         );
     } catch {
-        console.error('Failed to parse generated scenarios:', cleaned.substring(0, 200));
+        console.error('Failed to parse generated scenarios:', text.substring(0, 200));
         return null;
     }
 }

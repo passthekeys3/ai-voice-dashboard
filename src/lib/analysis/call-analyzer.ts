@@ -9,7 +9,7 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
-import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, logIfRefused } from '@/lib/ai/models';
+import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_TRANSCRIPT_CHARS = 30000; // ~10k tokens
 // Responses are ~250 tokens, but thinking counts toward this cap too
@@ -62,26 +62,36 @@ const VALID_OUTCOMES = new Set([
 
 const SYSTEM_PROMPT = `You are an expert call analyst. Analyze the following call transcript and extract structured insights.
 
-Respond with ONLY valid JSON in this exact format (no markdown, no extra text):
-{
-  "sentiment": "positive" | "neutral" | "negative",
-  "sentiment_score": <number 0-100, where 0=very negative, 50=neutral, 100=very positive>,
-  "topics": ["topic1", "topic2"],
-  "objections": ["objection1"],
-  "action_items": ["action1"],
-  "summary": "2-3 sentence summary of the call",
-  "lead_score": <number 0-100, likelihood of conversion>,
-  "call_outcome": "appointment_booked" | "info_requested" | "objection_raised" | "callback_requested" | "sale_completed" | "no_outcome"
-}
-
 Rules:
+- sentiment_score: 0-100, where 0=very negative, 50=neutral, 100=very positive
 - topics: Max 5 short phrases describing key topics discussed
 - objections: Max 5 objections or concerns the caller raised (empty array if none)
 - action_items: Max 5 follow-up actions identified (empty array if none)
 - summary: Concise 2-3 sentence summary focusing on outcome and key points
-- lead_score: Based on engagement level, interest signals, questions asked, and outcome
+- lead_score: 0-100 likelihood of conversion, based on engagement level, interest signals, questions asked, and outcome
 - call_outcome: Pick the single best match from the allowed values
 - If the transcript is very short or unclear, do your best with available info`;
+
+const STRING_LIST = { type: 'array', items: { type: 'string' } };
+
+const ANALYSIS_SCHEMA = {
+    type: 'object',
+    properties: {
+        sentiment: { type: 'string', enum: ['positive', 'neutral', 'negative'] },
+        sentiment_score: { type: 'integer' },
+        topics: STRING_LIST,
+        objections: STRING_LIST,
+        action_items: STRING_LIST,
+        summary: { type: 'string' },
+        lead_score: { type: 'integer' },
+        call_outcome: { type: 'string', enum: [...VALID_OUTCOMES] },
+    },
+    required: [
+        'sentiment', 'sentiment_score', 'topics', 'objections',
+        'action_items', 'summary', 'lead_score', 'call_outcome',
+    ],
+    additionalProperties: false,
+};
 
 /**
  * Analyze a call transcript using Claude Haiku.
@@ -113,20 +123,22 @@ export async function analyzeCallTranscript(
             ? `AI Agent: ${agentName}\n\nTranscript:\n${truncatedTranscript}`
             : `Transcript:\n${truncatedTranscript}`;
 
-        const response = await Promise.race([
-            client.messages.create({
+        const response = await client.messages.create(
+            {
                 model: CLAUDE_FAST_MODEL,
                 max_tokens: MAX_OUTPUT_TOKENS,
-                output_config: { effort: CLAUDE_EFFORT },
+                output_config: {
+                    effort: CLAUDE_EFFORT,
+                    format: { type: 'json_schema', schema: ANALYSIS_SCHEMA },
+                },
                 system: SYSTEM_PROMPT,
                 messages: [{ role: 'user', content: userPrompt }],
-            }),
-            new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error('Analysis timeout')), ANALYSIS_TIMEOUT_MS)
-            ),
-        ]);
+            },
+            // Cancels the request itself, not just our wait for it
+            { signal: AbortSignal.timeout(ANALYSIS_TIMEOUT_MS) },
+        );
 
-        logIfRefused('call analysis', response.stop_reason);
+        if (isUnusableReply('call analysis', response.stop_reason)) return null;
 
         // Extract text from response (may follow a thinking block)
         const textBlock = response.content.find(block => block.type === 'text');
@@ -148,12 +160,7 @@ export async function analyzeCallTranscript(
  */
 function parseAnalysisResponse(text: string): CallAnalysis | null {
     try {
-        const trimmed = text.trim();
-        const jsonStr = trimmed.startsWith('```')
-            ? trimmed.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '')
-            : trimmed;
-
-        const raw = JSON.parse(jsonStr);
+        const raw = JSON.parse(text);
 
         // Validate and sanitize
         const sentiment = ['positive', 'neutral', 'negative'].includes(raw.sentiment)

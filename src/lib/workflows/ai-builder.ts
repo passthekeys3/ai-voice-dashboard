@@ -9,7 +9,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { APIError } from '@anthropic-ai/sdk';
 import type { WorkflowTrigger, WorkflowCondition, WorkflowAction } from '@/types';
 import { ALLOWED_ACTION_TYPES, ALLOWED_TRIGGERS } from '@/lib/workflows/constants';
-import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, logIfRefused } from '@/lib/ai/models';
+import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_OUTPUT_TOKENS = 8192; // includes thinking
 
@@ -50,22 +50,8 @@ const SYSTEM_PROMPT = `You are an expert workflow automation builder for a voice
 ## Platform Context
 This platform manages AI voice agents that make and receive phone calls. After each call, workflows can automatically run actions like logging data to CRMs, booking appointments, sending notifications, tagging contacts, etc.
 
-## Response Format
-You MUST respond with valid JSON in this exact format:
-{
-  "message": "A brief explanation of the workflow you created and why you chose these actions",
-  "workflow": {
-    "name": "Short workflow name",
-    "description": "One sentence describing what this workflow does",
-    "trigger": "call_ended",
-    "conditions": [
-      { "field": "status", "operator": "==", "value": "completed" }
-    ],
-    "actions": [
-      { "type": "action_type", "config": { ... } }
-    ]
-  }
-}
+## Your reply
+Give a brief "message" explaining the workflow you created and why you chose these actions, plus the "workflow" itself with a short name and a one-sentence description.
 
 If the user's request is unclear or you need more information, set "workflow" to null and ask a clarifying question in "message".
 
@@ -162,7 +148,7 @@ Only suggest if Calendly is connected:
 - "send_slack" — Post to Slack (only if Slack connected). Config: { "message": "Call with {{from_number}}: {{summary}}" }
 - "send_sms" — Send SMS to caller. Config: { "to": "{{from_number}}", "message": "Thank you for calling! ..." }
 - "send_email" — Send email. Config: { "to": "email@example.com", "subject": "Call Summary", "body": "..." }
-- "webhook" — POST data to URL. Config: { "url": "https://...", "headers": {} }
+- "webhook" — POST data to URL. Config: { "url": "https://...", "headers": [{ "name": "x-custom-source", "value": "..." }] }
 
 ## Rules
 1. ONLY suggest action types that match the user's connected integrations
@@ -173,6 +159,91 @@ Only suggest if Calendly is connected:
 6. Keep workflow names concise (under 50 chars)
 7. If the user mentions a CRM but doesn't have it connected, explain they need to connect it first
 8. Never suggest action types not in the allowed list above`;
+
+const TEXT = { type: 'string' };
+
+// Every config key the prompt mentions; each action uses the few that apply to it
+const CONFIG_SCHEMA = {
+    type: 'object',
+    properties: {
+        tags: { type: 'array', items: TEXT },
+        pipeline_id: TEXT,
+        stage_id: TEXT,
+        calendar_id: TEXT,
+        workflow_id: TEXT,
+        field_key: TEXT,
+        property: TEXT,
+        value: TEXT,
+        duration_minutes: { type: 'integer' },
+        max_event_count: TEXT,
+        to: TEXT,
+        message: TEXT,
+        subject: TEXT,
+        body: TEXT,
+        url: TEXT,
+        // A list because a schema can't describe an object with arbitrary keys
+        headers: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: { name: TEXT, value: TEXT },
+                required: ['name', 'value'],
+                additionalProperties: false,
+            },
+        },
+    },
+    required: [],
+    additionalProperties: false,
+};
+
+const WORKFLOW_SCHEMA = {
+    type: 'object',
+    properties: {
+        message: TEXT,
+        workflow: {
+            anyOf: [
+                { type: 'null' },
+                {
+                    type: 'object',
+                    properties: {
+                        name: TEXT,
+                        description: TEXT,
+                        trigger: { type: 'string', enum: [...ALLOWED_TRIGGERS] },
+                        conditions: {
+                            type: 'array',
+                            items: {
+                                type: 'object',
+                                properties: {
+                                    field: TEXT,
+                                    operator: { type: 'string', enum: ['==', '!=', '>', '<', '>=', '<=', 'contains', 'not_contains'] },
+                                    value: { anyOf: [TEXT, { type: 'number' }] },
+                                },
+                                required: ['field', 'operator', 'value'],
+                                additionalProperties: false,
+                            },
+                        },
+                        actions: {
+                            type: 'array',
+                            items: {
+                                type: 'object',
+                                properties: {
+                                    type: { type: 'string', enum: [...ALLOWED_ACTION_TYPES] },
+                                    config: CONFIG_SCHEMA,
+                                },
+                                required: ['type', 'config'],
+                                additionalProperties: false,
+                            },
+                        },
+                    },
+                    required: ['name', 'description', 'trigger', 'conditions', 'actions'],
+                    additionalProperties: false,
+                },
+            ],
+        },
+    },
+    required: ['message', 'workflow'],
+    additionalProperties: false,
+};
 
 /**
  * Build the user prompt with integration context
@@ -220,11 +291,16 @@ function validateWorkflowResponse(response: AIWorkflowResponse): AIWorkflowRespo
         action => action.type && ALLOWED_ACTION_TYPES.has(action.type)
     );
 
-    // Ensure each action has a config object
-    response.workflow.actions = response.workflow.actions.map(action => ({
-        type: action.type,
-        config: action.config || {},
-    }));
+    // Ensure each action has a config object, with webhook headers as a name/value map
+    response.workflow.actions = response.workflow.actions.map(action => {
+        const config = { ...action.config };
+        if (Array.isArray(config.headers)) {
+            config.headers = Object.fromEntries(
+                (config.headers as { name: string; value: string }[]).map(h => [h.name, h.value])
+            );
+        }
+        return { type: action.type, config };
+    });
 
     // If no valid actions remain, null out the workflow
     if (response.workflow.actions.length === 0) {
@@ -252,7 +328,10 @@ export async function generateWorkflowStream(
     const stream = await client.messages.stream({
         model: CLAUDE_FAST_MODEL,
         max_tokens: MAX_OUTPUT_TOKENS,
-        output_config: { effort: CLAUDE_EFFORT },
+        output_config: {
+            effort: CLAUDE_EFFORT,
+            format: { type: 'json_schema', schema: WORKFLOW_SCHEMA },
+        },
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content: userPrompt }],
     });
@@ -274,7 +353,15 @@ export async function generateWorkflowStream(
                     }
                 }
 
-                logIfRefused('workflow builder', (await stream.finalMessage()).stop_reason);
+                if (isUnusableReply('workflow builder', (await stream.finalMessage()).stop_reason)) {
+                    controller.enqueue(
+                        encoder.encode(
+                            JSON.stringify({ type: 'error', error: 'Failed to generate workflow. Please try again.' }) + '\n'
+                        )
+                    );
+                    controller.close();
+                    return;
+                }
 
                 // Parse the complete response
                 const parsed = parseWorkflowResponse(fullText);
@@ -308,11 +395,7 @@ export async function generateWorkflowStream(
  */
 function parseWorkflowResponse(text: string): AIWorkflowResponse {
     try {
-        const trimmed = text.trim();
-        const jsonStr = trimmed.startsWith('```')
-            ? trimmed.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '')
-            : trimmed;
-        return JSON.parse(jsonStr);
+        return JSON.parse(text);
     } catch {
         return {
             message: text,

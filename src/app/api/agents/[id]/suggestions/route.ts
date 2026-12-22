@@ -3,7 +3,7 @@ import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { isValidUuid } from '@/lib/validation';
-import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, logIfRefused } from '@/lib/ai/models';
+import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MIN_CALLS_FOR_SUGGESTIONS = 5;
 const MAX_CALLS_TO_ANALYZE = 20;
@@ -21,6 +21,27 @@ function getClient(): Anthropic {
     }
     return anthropicClient;
 }
+
+const SUGGESTIONS_SCHEMA = {
+    type: 'object',
+    properties: {
+        suggestions: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    title: { type: 'string' },
+                    description: { type: 'string' },
+                    priority: { type: 'string', enum: ['high', 'medium', 'low'] },
+                },
+                required: ['title', 'description', 'priority'],
+                additionalProperties: false,
+            },
+        },
+    },
+    required: ['suggestions'],
+    additionalProperties: false,
+};
 
 interface CachedSuggestions {
     suggestions: { title: string; description: string; priority: string }[];
@@ -132,22 +153,16 @@ export async function GET(
         const response = await client.messages.create({
             model: CLAUDE_FAST_MODEL,
             max_tokens: 4096, // includes thinking
-            output_config: { effort: CLAUDE_EFFORT },
+            output_config: {
+                effort: CLAUDE_EFFORT,
+                format: { type: 'json_schema', schema: SUGGESTIONS_SCHEMA },
+            },
             system: `You are an expert at optimizing AI voice agent prompts. Analyze the agent's recent call data and current system prompt, then provide specific, actionable suggestions to improve performance.
-
-Respond with ONLY valid JSON:
-{
-  "suggestions": [
-    {
-      "title": "Short title (under 60 chars)",
-      "description": "Specific, actionable suggestion with example text if relevant. 1-2 sentences.",
-      "priority": "high" | "medium" | "low"
-    }
-  ]
-}
 
 Rules:
 - Provide 3-5 suggestions, ranked by impact
+- title: under 60 characters
+- description: specific and actionable, with example text if relevant, in 1-2 sentences
 - Focus on patterns in the call data (common objections, sentiment trends, short calls)
 - Be specific — don't just say "improve the prompt", say what to add/change
 - If calls are mostly positive with high scores, acknowledge that and suggest optimizations
@@ -157,17 +172,15 @@ Rules:
                 content: `Agent: ${agent.name}\n\nCurrent System Prompt:\n${String(currentPrompt).slice(0, 5000)}\n\nRecent Call Data (${calls.length} calls):\n${callSummaries}`,
             }],
         });
-        logIfRefused('prompt suggestions', response.stop_reason);
-
         const textBlock = response.content.find(b => b.type === 'text');
-        if (!textBlock || textBlock.type !== 'text') {
+        if (isUnusableReply('prompt suggestions', response.stop_reason) || !textBlock || textBlock.type !== 'text') {
             return NextResponse.json({
                 data: { suggestions: [], reason: 'Failed to generate suggestions' },
             });
         }
 
         try {
-            const parsed = JSON.parse(textBlock.text.trim());
+            const parsed = JSON.parse(textBlock.text);
             // Validate structure
             const suggestions = Array.isArray(parsed.suggestions)
                 ? parsed.suggestions

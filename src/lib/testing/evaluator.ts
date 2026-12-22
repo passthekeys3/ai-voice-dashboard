@@ -3,12 +3,12 @@
  *
  * Uses Claude Sonnet to evaluate a simulated conversation against success criteria.
  * Returns per-criterion pass/fail with reasoning, overall score, and summary.
- * Follows the call-analyzer.ts JSON-output pattern.
+ * The model judges each criterion; the overall score is computed here.
  */
 
 import Anthropic from '@anthropic-ai/sdk';
 import type { TranscriptMessage, SuccessCriterion, CriterionResult } from '@/types';
-import { CLAUDE_SMART_MODEL, CLAUDE_EFFORT, logIfRefused } from '@/lib/ai/models';
+import { CLAUDE_SMART_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_EVAL_TOKENS = 4096; // includes thinking
 
@@ -37,30 +37,50 @@ export interface EvaluationResult {
 
 const EVALUATION_SYSTEM_PROMPT = `You are an expert QA evaluator for voice AI agents. Analyze this simulated conversation and evaluate each success criterion.
 
-Respond with ONLY valid JSON in this exact format (no markdown, no extra text):
-{
-    "criteria_results": [
-        {
-            "criterion": "exact text from input",
-            "type": "must_pass|should_pass|must_not_fail",
-            "passed": true,
-            "reasoning": "1-2 sentence explanation"
-        }
-    ],
-    "overall_score": 75,
-    "evaluation_summary": "2-3 sentence summary of agent performance",
-    "sentiment": "positive|neutral|negative",
-    "topics": ["topic1", "topic2"]
-}
+- criteria_results: one entry per criterion, with the criterion text exactly as given and a 1-2 sentence reasoning
+- quality_adjustment: a whole number from -10 to 10. Up to +10 for natural, empathetic conversation; down to -10 for robotic, repetitive responses
+- evaluation_summary: 2-3 sentence summary of agent performance`;
 
-Scoring rules:
-- Start at 70 (baseline for a functioning agent)
-- Each must_pass failure: -15 points
-- Each must_not_fail violation: -25 points
-- Each should_pass success: +5 points
-- Bonus for natural, empathetic conversation: up to +10
-- Penalty for robotic, repetitive responses: up to -10
-- Clamp final score to 0-100`;
+const EVALUATION_SCHEMA = {
+    type: 'object',
+    properties: {
+        criteria_results: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    criterion: { type: 'string' },
+                    type: { type: 'string', enum: ['must_pass', 'should_pass', 'must_not_fail'] },
+                    passed: { type: 'boolean' },
+                    reasoning: { type: 'string' },
+                },
+                required: ['criterion', 'type', 'passed', 'reasoning'],
+                additionalProperties: false,
+            },
+        },
+        quality_adjustment: { type: 'integer' },
+        evaluation_summary: { type: 'string' },
+        sentiment: { type: 'string', enum: ['positive', 'neutral', 'negative'] },
+        topics: { type: 'array', items: { type: 'string' } },
+    },
+    required: ['criteria_results', 'quality_adjustment', 'evaluation_summary', 'sentiment', 'topics'],
+    additionalProperties: false,
+};
+
+/**
+ * Start at 70 (a functioning agent), -15 per failed must_pass, -25 per violated
+ * must_not_fail, +5 per passed should_pass, plus the conversation quality
+ * adjustment (-10 to +10). Clamped to 0-100.
+ */
+function scoreCriteria(results: CriterionResult[], qualityAdjustment: number): number {
+    let score = 70 + Math.max(-10, Math.min(10, Math.round(qualityAdjustment)));
+    for (const { type, passed } of results) {
+        if (type === 'must_pass' && !passed) score -= 15;
+        if (type === 'must_not_fail' && !passed) score -= 25;
+        if (type === 'should_pass' && passed) score += 5;
+    }
+    return Math.max(0, Math.min(100, score));
+}
 
 export async function evaluateConversation(params: {
     transcript: TranscriptMessage[];
@@ -106,11 +126,14 @@ ${transcriptText}`;
         const response = await client.messages.create({
             model: CLAUDE_SMART_MODEL,
             max_tokens: MAX_EVAL_TOKENS,
-            output_config: { effort: CLAUDE_EFFORT },
+            output_config: {
+                effort: CLAUDE_EFFORT,
+                format: { type: 'json_schema', schema: EVALUATION_SCHEMA },
+            },
             system: EVALUATION_SYSTEM_PROMPT,
             messages: [{ role: 'user', content: userPrompt }],
         });
-        logIfRefused('test evaluator', response.stop_reason);
+        if (isUnusableReply('test evaluator', response.stop_reason)) return null;
 
         const textBlock = response.content.find(b => b.type === 'text');
         if (!textBlock || textBlock.type !== 'text') {
@@ -136,12 +159,7 @@ function parseEvaluationResponse(
     expectedCriteria: SuccessCriterion[],
 ): Omit<EvaluationResult, 'inputTokens' | 'outputTokens'> | null {
     try {
-        const trimmed = text.trim();
-        const jsonStr = trimmed.startsWith('```')
-            ? trimmed.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '')
-            : trimmed;
-
-        const raw = JSON.parse(jsonStr);
+        const raw = JSON.parse(text);
 
         // Parse criteria results
         const criteriaResults: CriterionResult[] = [];
@@ -176,9 +194,10 @@ function parseEvaluationResponse(
             }
         }
 
-        const overallScore = typeof raw.overall_score === 'number'
-            ? Math.max(0, Math.min(100, Math.round(raw.overall_score)))
-            : 50;
+        const overallScore = scoreCriteria(
+            criteriaResults,
+            typeof raw.quality_adjustment === 'number' ? raw.quality_adjustment : 0,
+        );
 
         const evaluationSummary = typeof raw.evaluation_summary === 'string'
             ? raw.evaluation_summary.slice(0, 500)
