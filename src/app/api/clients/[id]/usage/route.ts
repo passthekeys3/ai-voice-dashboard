@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { getCurrentUsage } from '@/lib/billing/usage';
 import { isValidUuid } from '@/lib/validation';
@@ -31,7 +31,7 @@ export async function GET(
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
-        const supabase = await createClient();
+        const supabase = createServiceClient();
 
         // Verify client belongs to this agency
         const { data: client, error: clientError } = await supabase

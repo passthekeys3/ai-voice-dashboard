@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { listBlandActiveCalls } from '@/lib/providers/bland';
 import { listVapiCalls } from '@/lib/providers/vapi';
@@ -19,7 +19,13 @@ export async function GET(_request: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const supabase = await createClient();
+        // A client login that isn't attached to a client has nothing to see
+        if (!isAgencyAdmin(user) && !user.client) {
+            return NextResponse.json({ data: [] });
+        }
+
+        // Service client: reads the agency's provider keys, which client logins can't read directly
+        const supabase = createServiceClient();
 
         // Check Redis cache first (same agency shares cached provider responses)
         const redis = await getRedisClient();
@@ -64,23 +70,12 @@ export async function GET(_request: NextRequest) {
             return NextResponse.json({ data: [] });
         }
 
-        // Fetch agents for this agency (filter by client for non-admin users)
-        let agentsQuery = supabase
+        // Fetch all of the agency's agents: the result is cached for everyone in the agency,
+        // and client logins are filtered down to their own agents just before responding
+        const { data: agents } = await supabase
             .from('agents')
             .select('id, name, external_id, client_id, provider')
             .eq('agency_id', user.agency.id);
-
-        // Client users can only see calls from agents assigned to their client
-        // Non-admin users without a client assignment should see no calls
-        if (!isAgencyAdmin(user)) {
-            if (user.client) {
-                agentsQuery = agentsQuery.eq('client_id', user.client.id);
-            } else {
-                return NextResponse.json({ data: [] });
-            }
-        }
-
-        const { data: agents } = await agentsQuery;
 
         const agentMap = new Map(
             agents?.map(a => [a.external_id, { id: a.id, name: a.name, provider: a.provider }]) || []

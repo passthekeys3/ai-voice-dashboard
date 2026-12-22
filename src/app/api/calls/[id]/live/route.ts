@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isClientUser } from '@/lib/auth';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { getBlandCall } from '@/lib/providers/bland';
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         // NOTE: We don't know the client_id at this point, so we use the agency key.
         // If the call belongs to a client workspace with a separate key, this fallback
         // may fail. The call will be resolved once the webhook populates the DB record.
-        const resolvedKeys = await resolveProviderApiKeys(supabase, user.agency.id);
+        const resolvedKeys = await resolveProviderApiKeys(createServiceClient(), user.agency.id);
 
         if (providerHint === 'retell') {
             const retellKey = getProviderKey(resolvedKeys, 'retell');

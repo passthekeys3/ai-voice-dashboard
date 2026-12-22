@@ -88,7 +88,10 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     }
 
     // ── Normal (non-impersonating) flow ────────────────────────────────
-    const { data: agency } = await authSupabase
+    // Read with the service client: these rows hold provider keys, so client logins can't
+    // read them directly. The ids come from the profile verified above.
+    const serviceSupabase = createServiceClient();
+    const { data: agency } = await serviceSupabase
         .from('agencies')
         .select('*')
         .eq('id', profile.agency_id)
@@ -101,10 +104,11 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     // Fetch client if user is a client user
     let client: Client | undefined;
     if (profile.client_id) {
-        const { data: clientData } = await authSupabase
+        const { data: clientData } = await serviceSupabase
             .from('clients')
             .select('*')
             .eq('id', profile.client_id)
+            .eq('agency_id', profile.agency_id)
             .single();
         client = clientData || undefined;
     }

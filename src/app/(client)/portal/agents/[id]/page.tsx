@@ -31,7 +31,7 @@ export default async function ClientAgentDetailPage({
 
     const { data: agent, error } = await supabase
         .from('agents')
-        .select('*, clients(name)')
+        .select('*')
         .eq('id', id)
         .eq('agency_id', user.agency.id)
         .single();
@@ -74,7 +74,7 @@ export default async function ClientAgentDetailPage({
                         <div>
                             <h2 className="text-2xl font-bold tracking-tight">{agent.name}</h2>
                             <p className="text-muted-foreground">
-                                {agent.clients?.name || 'Unassigned'}
+                                {user.client?.name || 'Unassigned'}
                             </p>
                         </div>
                     </div>

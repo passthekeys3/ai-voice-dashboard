@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser, isAgencyAdmin, isClientUser } from '@/lib/auth';
-import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { uninstallConnectionFromGhl, type StoredGhlConfig } from '@/lib/integrations/ghl/uninstall';
 import { getUserPermissions } from '@/lib/permissions';
 import { resolveIntegrations } from '@/lib/integrations/resolve';
@@ -49,7 +49,8 @@ export async function GET(
             return NextResponse.json({ error: tierError }, { status: 403 });
         }
 
-        const supabase = await createClient();
+        // Service client: client logins can't read or write this row directly; access was checked above
+        const supabase = createServiceClient();
         const { integrations, source } = await resolveIntegrations(supabase, user.agency.id, clientId);
 
         // Also fetch the raw client integrations to show what's overridden
@@ -124,7 +125,8 @@ export async function PATCH(
         // Sanitize
         const sanitized = sanitizeIntegrations(integrations as Record<string, unknown>);
 
-        const supabase = await createClient();
+        // Service client: client logins can't read or write this row directly; access was checked above
+        const supabase = createServiceClient();
 
         // Deep merge with existing client integrations
         const { data: current } = await supabase
@@ -226,7 +228,8 @@ export async function DELETE(
             return NextResponse.json({ error: `Invalid integration key: ${integrationKey}` }, { status: 400 });
         }
 
-        const supabase = await createClient();
+        // Service client: client logins can't read or write this row directly; access was checked above
+        const supabase = createServiceClient();
 
         const { data: current } = await supabase
             .from('clients')

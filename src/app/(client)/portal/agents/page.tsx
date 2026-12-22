@@ -19,7 +19,7 @@ export default async function ClientAgentsPage() {
 
     let query = supabase
         .from('agents')
-        .select('*, clients(name)')
+        .select('*')
         .eq('agency_id', user.agency.id)
         .order('created_at', { ascending: false });
 
@@ -27,10 +27,11 @@ export default async function ClientAgentsPage() {
         query = query.eq('client_id', user.client.id);
     }
 
-    const { data: agents } = await query;
+    const { data } = await query;
+    const agents = (data || []).map(a => ({ ...a, clients: user.client ? { name: user.client.name } : null }));
 
     // Fetch phone numbers scoped to this client's agents only
-    const clientAgentIds = (agents || []).map(a => a.id);
+    const clientAgentIds = agents.map(a => a.id);
     let phoneNumbers: { id: string; phone_number: string; agent_id: string | null }[] = [];
     if (clientAgentIds.length > 0) {
         const { data: pnData } = await supabase
@@ -80,7 +81,7 @@ export default async function ClientAgentsPage() {
                 </div>
 
                 <FilterableAgentGrid
-                    agents={(agents || []) as (Agent & { clients: { name: string } | null })[]}
+                    agents={agents as (Agent & { clients: { name: string } | null })[]}
                     agentPhoneMap={agentPhoneMap}
                     configBasePath="/portal/agents"
                 />

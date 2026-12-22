@@ -179,7 +179,7 @@ export async function GET(request: NextRequest) {
                         // Build CSV chunk for this batch
                         const chunk = calls.map(call => {
                             const agentName = (call.agent as unknown as { name: string } | null)?.name || '';
-                            const clientName = (call.client as unknown as { name: string } | null)?.name || '';
+                            const clientName = (call.client as unknown as { name: string } | null)?.name || user.client?.name || '';
 
                             return [
                                 escapeCSV(call.external_id || call.id),
