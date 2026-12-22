@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authServerUrl, mcpUrl } from '@/lib/mcp/auth';
+import { authServerUrl, mcpUrl } from '@/lib/mcp/urls';
 
 /**
  * Tells an AI assistant where to sign in (RFC 9728). Assistants look at the plain path and at

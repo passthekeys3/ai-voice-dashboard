@@ -9,7 +9,10 @@ const ISSUER = 'https://project.supabase.test/auth/v1';
 const state = vi.hoisted(() => ({
     tables: {} as Record<string, Record<string, unknown>[]>,
     writes: [] as { table: string; op: string; rows: Record<string, unknown>[] }[],
-    auth: null as unknown as (token: string) => unknown,
+    /** Supabase's answer to the token check */
+    signIn: null as unknown as () => Response,
+    /** Voice provider requests */
+    provider: null as unknown as (url: string) => Response,
     allowed: true,
     limitKeys: [] as string[],
     builder: null as unknown as Record<string, unknown>,
@@ -21,10 +24,7 @@ const retell = vi.hoisted(() => ({
 
 vi.mock('@/lib/supabase/server', () => ({
     createServiceClient: () => fakeSupabase(state.tables, state.writes),
-    createTokenClient: () => ({
-        ...fakeSupabase(state.tables, state.writes),
-        auth: { getUser: async (token: string) => state.auth(token) },
-    }),
+    createTokenClient: () => fakeSupabase(state.tables, state.writes),
 }));
 vi.mock('@/lib/shared-rate-limit', () => ({
     checkSharedRateLimit: async (key: string) => {
@@ -45,7 +45,7 @@ const { GET, POST } = await import('@/app/api/mcp/route');
 const { GET: getMetadata } = await import('@/app/.well-known/oauth-protected-resource/[[...path]]/route');
 
 function token(claims: Row = {}) {
-    const body = { sub: USER, iss: ISSUER, exp: Math.floor(Date.now() / 1000) + 3600, client_id: 'assistant-1', ...claims };
+    const body = { sub: USER, iss: ISSUER, exp: Math.floor(Date.now() / 1000) + 3600, client_id: 'assistant-1', email: 'owner@agency.test', ...claims };
     return ['e30', Buffer.from(JSON.stringify(body)).toString('base64url'), 'sig'].join('.');
 }
 
@@ -94,7 +94,9 @@ beforeEach(() => {
     state.writes.length = 0;
     state.limitKeys.length = 0;
     state.allowed = true;
-    state.auth = () => ({ data: { user: { id: USER, email: 'owner@agency.test' } }, error: null });
+    state.signIn = () => Response.json({ sub: USER });
+    state.provider = (url) => { throw new Error(`Unexpected request: ${url}`); };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === `${ISSUER}/oauth/userinfo` ? state.signIn() : state.provider(url))));
     state.builder = {
         type: 'result',
         data: { message: 'Done', updates: { name: 'Dental desk', systemPrompt: 'You answer calls for a dentist.', firstMessage: 'Hi!', voiceCharacteristics: { gender: 'female' } } },
@@ -160,18 +162,19 @@ describe('sign-in', () => {
         ['another project', { iss: 'https://evil.test/auth/v1' }],
         ['a different user', { sub: uuid(99) }],
         ['no expiry', { exp: undefined }],
+        ['no email', { email: undefined }],
         ['an expired token', { exp: 1000 }],
     ])('refuses %s', async (_name, claims) => {
         expect((await post({ Authorization: `Bearer ${token(claims)}` })).status).toBe(401);
     });
 
-    it('refuses a token Supabase no longer accepts', async () => {
-        state.auth = () => ({ data: { user: null }, error: { status: 403, message: 'session_not_found' } });
+    it('refuses an assistant that was disconnected', async () => {
+        state.signIn = () => Response.json({ error_code: 'session_not_found' }, { status: 403 });
         expect((await post({ Authorization: `Bearer ${token()}` })).status).toBe(401);
     });
 
-    it('does not ask people to sign in again when Supabase is down', async () => {
-        state.auth = () => ({ data: { user: null }, error: { status: 503, message: 'down' } });
+    it.each([503, 429])('does not ask people to sign in again when Supabase answers %s', async (status) => {
+        state.signIn = () => new Response('', { status });
         expect((await post({ Authorization: `Bearer ${token()}` })).status).toBe(500);
     });
 
@@ -293,13 +296,13 @@ describe('reading', () => {
 describe('changing', () => {
     it('draft_agent saves an inactive agent that is never published', async () => {
         const urls: string[] = [];
-        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-            urls.push(String(url));
+        state.provider = (url) => {
+            urls.push(url);
             if (url.endsWith('/list-voices')) return Response.json([{ voice_id: 'v-m', voice_name: 'Max', gender: 'male' }, { voice_id: 'v-f', voice_name: 'Ana', gender: 'female' }]);
             if (url.endsWith('/create-retell-llm')) return Response.json({ llm_id: 'llm_new' });
             if (url.endsWith('/create-agent')) return Response.json({ agent_id: 'agent_new' });
             throw new Error(`Unexpected request: ${url}`);
-        }));
+        };
         const { data, text } = await call('draft_agent', { client_id: CLIENT, description: 'Answer calls for a dentist' });
         expect(data).toMatchObject({ name: 'Dental desk', is_active: false, voice: { id: 'v-f' }, client: { name: 'Bright Dental' } });
         expect(retell.publishRetellAgent).not.toHaveBeenCalled();
@@ -329,7 +332,7 @@ describe('changing', () => {
     });
 
     it('update_agent names real voices when the one asked for does not exist', async () => {
-        vi.stubGlobal('fetch', vi.fn(async () => Response.json([{ voice_id: 'v-f', voice_name: 'Ana', gender: 'female' }])));
+        state.provider = () => Response.json([{ voice_id: 'v-f', voice_name: 'Ana', gender: 'female' }]);
         const { failed, text } = await call('update_agent', { agent_id: AGENT, voice: 'Zed' });
         expect(failed).toBe(true);
         expect(text).toContain('Ana (female, ID v-f)');

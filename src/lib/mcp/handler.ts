@@ -3,7 +3,8 @@
 import { createMcpHandler, McpServer, requireBearerAuth } from '@modelcontextprotocol/server';
 import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 import { createServiceClient, createTokenClient } from '@/lib/supabase/server';
-import { resourceMetadataUrl, userFrom, verifyAccessToken } from './auth';
+import { userFrom, verifyAccessToken } from './auth';
+import { resourceMetadataUrl } from './urls';
 import { addReadTools } from './read-tools';
 import type { ToolContext } from './tool';
 import { addWriteTools } from './write-tools';
