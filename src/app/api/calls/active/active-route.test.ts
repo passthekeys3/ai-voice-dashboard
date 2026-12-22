@@ -1,8 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 let user: Record<string, unknown>;
-const store = new Map<string, string>();
 const AGENTS = [
     { id: '1', name: 'One', external_id: 'agent_c1', client_id: 'c1', provider: 'retell' },
     { id: '2', name: 'Two', external_id: 'agent_c2', client_id: 'c2', provider: 'retell' },
@@ -11,12 +10,6 @@ const AGENTS = [
 vi.mock('@/lib/auth', () => ({
     getCurrentUser: async () => user,
     isAgencyAdmin: (u: { profile: { role: string } }) => u.profile.role.startsWith('agency_'),
-}));
-vi.mock('@/lib/redis', () => ({
-    getRedisClient: async () => ({
-        get: async (k: string) => store.get(k) ?? null,
-        set: async (k: string, v: string) => { store.set(k, v); },
-    }),
 }));
 vi.mock('@/lib/supabase/server', () => ({
     createServiceClient: () => ({
@@ -51,27 +44,17 @@ const staff = { agency: { id: 'a' }, profile: { role: 'agency_admin' } };
 const clientLogin = { agency: { id: 'a' }, profile: { role: 'client_admin' }, client: { id: 'c1' } };
 
 describe('GET /api/calls/active', () => {
-    beforeEach(() => store.clear());
-
-    it('shows a client login only its own calls, and still caches the full list for the agency', async () => {
+    it('shows a client login only its own calls', async () => {
         user = clientLogin;
         expect(await get()).toEqual(['agent_c1']);
+    });
+
+    it('shows staff all the agency\'s calls', async () => {
         user = staff;
         expect(await get()).toEqual(['agent_c1', 'agent_c2']);
     });
 
-    it('filters a cached list for a client login', async () => {
-        user = staff;
-        await get();
-        user = clientLogin;
-        expect(await get()).toEqual(['agent_c1']);
-    });
-
-    it('shows nothing to a client login with no client, cached or not', async () => {
-        user = { ...clientLogin, client: undefined };
-        expect(await get()).toEqual([]);
-        user = staff;
-        await get();
+    it('shows nothing to a client login with no client', async () => {
         user = { ...clientLogin, client: undefined };
         expect(await get()).toEqual([]);
     });
