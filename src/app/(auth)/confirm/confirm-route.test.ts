@@ -35,6 +35,7 @@ describe('GET /confirm', () => {
     it('blocks open redirects', async () => {
         expect(await hit('token_hash=abc&type=invite&next=//evil.com')).toBe('https://portal.acme.io/');
         expect(await hit('token_hash=abc&type=invite&next=https://evil.com')).toBe('https://portal.acme.io/');
+        expect(await hit('token_hash=abc&type=invite&next=/%09/evil.com')).toBe('https://portal.acme.io/');
     });
 
     it('accepts a signup verification link', async () => {

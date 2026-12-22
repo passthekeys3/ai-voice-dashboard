@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { createAuthClient } from '@/lib/supabase/server';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 
 const ALLOWED_TYPES: EmailOtpType[] = ['invite', 'recovery', 'magiclink', 'email'];
 
@@ -16,9 +17,7 @@ export async function GET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
     const tokenHash = searchParams.get('token_hash');
     const type = searchParams.get('type') as EmailOtpType | null;
-    // Prevent open redirect: only relative paths
-    const rawNext = searchParams.get('next') ?? '/';
-    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\') ? rawNext : '/';
+    const next = safeRedirectPath(searchParams.get('next'));
 
     if (tokenHash && type && ALLOWED_TYPES.includes(type)) {
         const supabase = await createAuthClient();

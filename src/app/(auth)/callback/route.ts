@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAuthClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/server';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 
 export async function GET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
     const code = searchParams.get('code');
-    // Prevent open redirect: only allow relative paths starting with /
-    // Block protocol-relative URLs (//evil.com), absolute URLs, and data: URIs
-    const rawNext = searchParams.get('next') ?? '/';
-    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+    const next = safeRedirectPath(searchParams.get('next'));
 
     if (code) {
         const supabase = await createAuthClient();

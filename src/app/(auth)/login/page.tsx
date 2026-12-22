@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton';
 
@@ -26,9 +27,7 @@ function LoginForm() {
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const rawRedirect = searchParams.get('redirect') || '/';
-    // Prevent open redirect: only allow relative paths
-    const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
+    const redirect = safeRedirectPath(searchParams.get('redirect'));
     const messageCode = searchParams.get('message');
     const MESSAGE_MAP: Record<string, string> = {
         'password_reset': 'Your password has been reset successfully.',
