@@ -11,6 +11,7 @@ vi.mock('@/lib/auth', () => ({
     isClientUser: () => !!user.isClient,
 }));
 vi.mock('@/lib/supabase/server', () => ({
+    createServiceClient: () => ({}),
     createClient: async () => createFakeSupabase((table) => (
         table === 'calls' ? { data: row } : { data: { name: 'A', client_id: agentClient } }
     )).client,
