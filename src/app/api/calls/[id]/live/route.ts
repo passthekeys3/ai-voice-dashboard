@@ -6,6 +6,7 @@ import { getBlandCall } from '@/lib/providers/bland';
 import { isValidExternalId } from '@/lib/validation';
 import { parseTranscript } from '@/lib/utils/transcript';
 import { VOICE_PROVIDERS } from '@/lib/constants/config';
+import { transcriptChannelName } from '@/lib/realtime/transcript-channel';
 
 const PROVIDER_API_TIMEOUT = 15_000;
 
@@ -31,6 +32,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         }
         const supabase = await createClient();
 
+        // Client users may only see calls for their own agents
+        const hiddenFromUser = (agentClientId: string | null) =>
+            isClientUser(user) && (!user.client || agentClientId !== user.client.id);
+        // Only put this in a response after the ownership checks
+        const channel = () => ({ transcript_channel: transcriptChannelName(callId) });
+
         // Try DB lookup first (covers all providers, has live transcript from webhook)
         const { data: callRecord } = await supabase
             .from('calls')
@@ -45,12 +52,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                 return NextResponse.json({ error: 'Call not found' }, { status: 404 });
             }
 
-            // Client scoping — client users can only see calls for their own agents
-            if (isClientUser(user) && user.client) {
-                if (agentData.client_id !== user.client.id) {
-                    return NextResponse.json({ error: 'Call not found' }, { status: 404 });
-                }
-            } else if (isClientUser(user) && !user.client) {
+            // Client scoping
+            if (hiddenFromUser(agentData.client_id)) {
                 return NextResponse.json({ error: 'Call not found' }, { status: 404 });
             }
 
@@ -62,6 +65,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
             return NextResponse.json({
                 data: {
+                    ...channel(),
                     id: callRecord.external_id,
                     agent_id: callRecord.agent_id,
                     agent_name: agentData.name,
@@ -120,7 +124,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                 .eq('agency_id', user.agency.id)
                 .single();
 
-            if (!agent) {
+            if (!agent || hiddenFromUser(agent.client_id)) {
                 return NextResponse.json({ error: 'Call not found' }, { status: 404 });
             }
 
@@ -130,6 +134,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
             return NextResponse.json({
                 data: {
+                    ...channel(),
                     id: call.call_id,
                     agent_id: call.agent_id,
                     agent_name: agent.name,
@@ -178,7 +183,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                 .eq('agency_id', user.agency.id)
                 .single();
 
-            if (!agent) {
+            if (!agent || hiddenFromUser(agent.client_id)) {
                 return NextResponse.json({ error: 'Call not found' }, { status: 404 });
             }
 
@@ -187,6 +192,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
             return NextResponse.json({
                 data: {
+                    ...channel(),
                     id: vapiCall.id,
                     agent_id: vapiCall.assistantId,
                     agent_name: agent.name,
@@ -229,7 +235,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                     .eq('agency_id', user.agency.id)
                     .single();
 
-                if (!agent) {
+                if (!agent || hiddenFromUser(agent.client_id)) {
                     return NextResponse.json({ error: 'Call not found' }, { status: 404 });
                 }
 
@@ -254,6 +260,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
                 return NextResponse.json({
                     data: {
+                        ...channel(),
                         id: blandCall.call_id,
                         agent_id: agentExternalId,
                         agent_name: agent.name,

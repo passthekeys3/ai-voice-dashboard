@@ -182,8 +182,8 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         });
 
         // The SDK sends no transcript; it comes from our server over Supabase Realtime
-        if (_callId && isMountedRef.current) {
-            stopTranscriptRef.current = subscribeToCallTranscript(_callId, setTranscript);
+        if (isMountedRef.current) {
+            stopTranscriptRef.current = subscribeToCallTranscript(result.data?.transcript_channel, setTranscript);
         }
 
         // SDK 3.x joins v3 web calls with the call id, transport and ICE servers too

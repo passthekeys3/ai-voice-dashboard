@@ -180,7 +180,7 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
                 throw new Error(data.error || 'Failed to create call session');
             }
 
-            const { access_token, call_id, transport, ice_servers } = await response.json();
+            const { access_token, call_id, transcript_channel, transport, ice_servers } = await response.json();
 
             const client = retellClientRef.current;
             if (!client) {
@@ -212,8 +212,8 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
             });
 
             // The SDK sends no transcript; it comes from our server over Supabase Realtime
-            if (call_id && isMountedRef.current) {
-                stopTranscriptRef.current = subscribeToCallTranscript(call_id, setTranscript);
+            if (isMountedRef.current) {
+                stopTranscriptRef.current = subscribeToCallTranscript(transcript_channel, setTranscript);
             }
 
             // Start the call

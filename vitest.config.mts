@@ -10,6 +10,8 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': path.resolve(import.meta.dirname, './src'),
+            // Next.js resolves this itself; tests need the same no-op
+            'server-only': path.resolve(import.meta.dirname, './node_modules/next/dist/compiled/server-only/empty.js'),
         },
     },
 });

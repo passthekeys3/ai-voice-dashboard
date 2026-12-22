@@ -1,38 +1,5 @@
 import type { VoiceProvider } from './database';
 
-// Real-time WebSocket event types for live call monitoring
-
-export type RealtimeEventType =
-  | 'call:started'
-  | 'call:updated'
-  | 'call:ended'
-  | 'call:transcript'
-  | 'connection:status';
-
-export interface RealtimeCallEvent {
-  type: RealtimeEventType;
-  timestamp: string;
-  payload: RealtimeCallPayload;
-}
-
-export interface RealtimeCallPayload {
-  call_id: string;
-  external_id: string;
-  agent_id: string;
-  agent_name?: string;
-  status: 'queued' | 'in_progress' | 'completed' | 'failed';
-  direction: 'inbound' | 'outbound';
-  from_number?: string;
-  to_number?: string;
-  started_at: string;
-  ended_at?: string;
-  duration_seconds: number;
-  transcript?: string;
-  cost_cents?: number;
-  summary?: string;
-  sentiment?: string;
-}
-
 export interface TranscriptUpdate {
   call_id: string;
   transcript: TranscriptLine[];

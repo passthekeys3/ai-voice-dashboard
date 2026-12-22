@@ -8,6 +8,7 @@ import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-
 import { isValidUuid } from '@/lib/validation';
 import { decrypt } from '@/lib/crypto';
 import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { transcriptChannelName } from '@/lib/realtime/transcript-channel';
 import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
 const PROVIDER_API_TIMEOUT = 15_000;
@@ -73,10 +74,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
                 return NextResponse.json({ error: 'Failed to create web call' }, { status: 500 });
             }
 
+            const transcriptChannel = transcriptChannelName(webCall.call_id);
+
             return NextResponse.json({
                 data: {
                     provider: 'retell',
                     ...webCall,
+                    ...(transcriptChannel ? { transcript_channel: transcriptChannel } : {}),
                 }
             });
         } else if (agent.provider === 'vapi') {

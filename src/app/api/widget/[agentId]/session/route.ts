@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { checkRateLimitAsync } from '@/lib/rate-limit';
 import { isValidUuid } from '@/lib/validation';
+import { transcriptChannelName } from '@/lib/realtime/transcript-channel';
 
 export async function OPTIONS() {
     return new NextResponse(null, {
@@ -169,9 +170,12 @@ export async function POST(
             avatar_url: avatarUrl,
         };
 
+        const transcriptChannel = transcriptChannelName(callId);
+
         return NextResponse.json({
             access_token: accessToken,
             call_id: callId,
+            ...(transcriptChannel ? { transcript_channel: transcriptChannel } : {}),
             ...(transport ? { transport } : {}),
             ...(iceServers ? { ice_servers: iceServers } : {}),
             provider: agent.provider,

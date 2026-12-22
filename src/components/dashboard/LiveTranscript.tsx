@@ -56,7 +56,12 @@ interface LiveCall {
     transcript: TranscriptLine[];
     is_active: boolean;
     provider?: string;
+    /** Realtime channel for live push; absent means polling only */
+    transcript_channel?: string | null;
 }
+
+/** Tries at a first successful load before leaving the error up */
+const MAX_LOAD_RETRIES = 15;
 
 interface LiveTranscriptProps {
     callId: string;
@@ -83,6 +88,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
     const [mountedAt] = useState(() => Date.now());
     const lastActivityRef = useRef<number>(mountedAt);
     const isActiveRef = useRef(false);
+    const loadedRef = useRef(false);
     const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const newLineTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const supabaseRef = useRef(createClient());
@@ -134,6 +140,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
 
         setCall(newCall);
         isActiveRef.current = newCall.is_active;
+        loadedRef.current = true;
         setError(null);
     }, []);
 
@@ -170,35 +177,10 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
     }, [callId, providerProp, applyTranscriptUpdate]);
 
     useEffect(() => {
-        const supabase = supabaseRef.current;
-
         // Initial fetch
+        loadedRef.current = false;
+        let loadRetries = 0;
         fetchCall();
-
-        // Subscribe to Supabase Broadcast for instant transcript updates.
-        // The webhook handler broadcasts to this channel after writing to DB.
-        // Uses Broadcast (not postgres_changes) because RLS on the calls table
-        // blocks postgres_changes from delivering events to the anon client.
-        const channel = supabase
-            .channel(`call:${callId}:transcript`)
-            .on(
-                'broadcast',
-                { event: 'call:transcript' },
-                () => {
-                    // Transcript updated — re-fetch to get parsed data
-                    lastUpdateSourceRef.current = 'realtime';
-                    fetchCall();
-                }
-            )
-            .subscribe((status) => {
-                if (status === 'SUBSCRIBED') {
-                    setConnectionStatus({ connected: true, lastConnected: new Date(), reconnecting: false });
-                } else if (status === 'CLOSED') {
-                    setConnectionStatus(prev => ({ ...prev, connected: false, reconnecting: true }));
-                } else if (status === 'CHANNEL_ERROR') {
-                    setConnectionStatus(prev => ({ ...prev, connected: false, error: 'Channel error' }));
-                }
-            });
 
         // Update duration every second if call is active
         const durationInterval = setInterval(() => {
@@ -223,14 +205,14 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
 
         // Fallback polling every 2 seconds (in case Realtime misses an update)
         pollIntervalRef.current = setInterval(() => {
-            if (isActiveRef.current) {
+            // A failed first load is retried too: there is no channel to wake us until one succeeds
+            if (isActiveRef.current || (!loadedRef.current && loadRetries++ < MAX_LOAD_RETRIES)) {
                 lastUpdateSourceRef.current = 'poll';
                 fetchCall();
             }
         }, 2000);
 
         return () => {
-            supabase.removeChannel(channel);
             clearInterval(durationInterval);
             clearInterval(typingInterval);
             if (pollIntervalRef.current) {
@@ -243,6 +225,40 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
             abortControllerRef.current?.abort();
         };
     }, [callId, fetchCall]);
+
+    // Subscribe to Supabase Broadcast for instant transcript updates.
+    // The webhook handler broadcasts to this channel after writing to DB.
+    // Uses Broadcast (not postgres_changes) because RLS on the calls table
+    // blocks postgres_changes from delivering events to the anon client.
+    const channelName = call?.transcript_channel;
+    useEffect(() => {
+        if (!channelName) return;
+        const supabase = supabaseRef.current;
+        const channel = supabase
+            .channel(channelName)
+            .on(
+                'broadcast',
+                { event: 'call:transcript' },
+                () => {
+                    // Transcript updated — re-fetch to get parsed data
+                    lastUpdateSourceRef.current = 'realtime';
+                    fetchCall();
+                }
+            )
+            .subscribe((status) => {
+                if (status === 'SUBSCRIBED') {
+                    setConnectionStatus({ connected: true, lastConnected: new Date(), reconnecting: false });
+                } else if (status === 'CLOSED') {
+                    setConnectionStatus(prev => ({ ...prev, connected: false, reconnecting: true }));
+                } else if (status === 'CHANNEL_ERROR') {
+                    setConnectionStatus(prev => ({ ...prev, connected: false, error: 'Channel error' }));
+                }
+            });
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
+    }, [channelName, fetchCall]);
 
     // Auto-scroll to bottom when new transcript arrives
     useEffect(() => {

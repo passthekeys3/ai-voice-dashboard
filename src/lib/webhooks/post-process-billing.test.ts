@@ -5,7 +5,7 @@ import type { ProcessedCall } from './post-process';
 const pending: Promise<unknown>[] = [];
 const meter = vi.fn();
 vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => { pending.push(p); } }));
-vi.mock('@/lib/realtime/broadcast', () => ({ broadcastCallUpdate: async () => {}, broadcastTranscriptUpdate: async () => {} }));
+vi.mock('@/lib/realtime/broadcast', () => ({ broadcastTranscriptUpdate: async () => {} }));
 vi.mock('@/lib/billing/metered', () => ({ reportMeteredUsage: meter }));
 vi.mock('@/lib/integrations/resolve', () => ({
     resolveIntegrations: async () => ({ integrations: {}, source: {} }),

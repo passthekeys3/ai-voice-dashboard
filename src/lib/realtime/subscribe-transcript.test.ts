@@ -28,9 +28,9 @@ describe('subscribeToCallTranscript', () => {
 
     it('subscribes to the call channel and maps a broadcast to messages', () => {
         const onTranscript = vi.fn();
-        subscribeToCallTranscript('call_1', onTranscript);
+        subscribeToCallTranscript('call:call_1:abc', onTranscript);
 
-        expect(openChannel).toHaveBeenCalledWith('call:call_1:transcript');
+        expect(openChannel).toHaveBeenCalledWith('call:call_1:abc');
         expect(channel.on).toHaveBeenCalledWith('broadcast', { event: 'call:transcript' }, expect.any(Function));
         expect(channel.subscribe).toHaveBeenCalledOnce();
 
@@ -39,6 +39,11 @@ describe('subscribeToCallTranscript', () => {
             { role: 'agent', content: 'Hello' },
             { role: 'user', content: 'Hi there' },
         ]);
+    });
+
+    it('opens no channel when the server supplied none', () => {
+        expect(() => subscribeToCallTranscript(undefined, vi.fn())()).not.toThrow();
+        expect(openChannel).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -51,7 +56,7 @@ describe('subscribeToCallTranscript', () => {
         ['text with no speaker', broadcast('hello')],
     ])('ignores %s', (_label, msg) => {
         const onTranscript = vi.fn();
-        subscribeToCallTranscript('call_1', onTranscript);
+        subscribeToCallTranscript('call:call_1:abc', onTranscript);
 
         expect(() => listener(msg)).not.toThrow();
         expect(onTranscript).not.toHaveBeenCalled();
@@ -59,7 +64,7 @@ describe('subscribeToCallTranscript', () => {
 
     it('removes the channel on cleanup and delivers nothing afterwards', () => {
         const onTranscript = vi.fn();
-        const cleanup = subscribeToCallTranscript('call_1', onTranscript);
+        const cleanup = subscribeToCallTranscript('call:call_1:abc', onTranscript);
 
         cleanup();
         cleanup();

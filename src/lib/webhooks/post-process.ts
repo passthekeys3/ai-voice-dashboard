@@ -3,7 +3,7 @@
  *
  * Called by all 3 provider webhook handlers (Retell, Vapi, Bland) after
  * they parse, verify, dedup, and upsert the call record. This module
- * handles the provider-agnostic work: AI analysis, realtime broadcast,
+ * handles the provider-agnostic work: AI analysis,
  * webhook forwarding, billing, CRM integration, and workflow execution.
  *
  * Each function is fire-and-forget (wrapped in waitUntil by the caller)
@@ -11,7 +11,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { broadcastCallUpdate, broadcastTranscriptUpdate } from '@/lib/realtime/broadcast';
+import { broadcastTranscriptUpdate } from '@/lib/realtime/broadcast';
 import { forwardToWebhook } from '@/lib/webhooks/forward';
 import { accumulateUsage, UsageAccumulationError } from '@/lib/billing/usage';
 import { analyzeCallTranscript, shouldAnalyzeCall } from '@/lib/analysis/call-analyzer';
@@ -70,41 +70,38 @@ export function runPostProcessingPipeline(
         waitUntil(runAIAnalysis(supabase, call));
     }
 
-    // 2. Realtime broadcast to connected dashboard users
-    waitUntil(broadcastUpdate(call));
-
-    // 3. Forward to per-agent webhook (if configured)
+    // 2. Forward to per-agent webhook (if configured)
     if (call.agentWebhookUrl && (call.isCallStarted || call.isCallEnded)) {
         waitUntil(forwardToAgentWebhook(supabase, call));
     }
 
-    // 4. Per-minute billing for client
+    // 3. Per-minute billing for client
     if (call.isCallEnded && call.status === 'completed' && call.clientId && call.durationSeconds > 0) {
         waitUntil(accumulateClientBilling(supabase, call));
     }
 
-    // 5. Platform metered billing (when using our API keys)
+    // 4. Platform metered billing (when using our API keys)
     const providerSource = call.resolvedKeySource[call.provider];
     if (call.isCallEnded && call.status === 'completed' && call.durationSeconds > 0 && providerSource === 'platform') {
         waitUntil(reportPlatformUsage(supabase, call));
     }
 
-    // 6. Inbound call started: CRM contact upsert + inbound workflows
+    // 5. Inbound call started: CRM contact upsert + inbound workflows
     if (call.isCallStarted && call.direction === 'inbound') {
         waitUntil(processInboundStarted(supabase, call));
     }
 
-    // 7. Forward call_started to client/agency API webhook
+    // 6. Forward call_started to client/agency API webhook
     if (call.isCallStarted) {
         waitUntil(forwardToApiWebhook(supabase, call, 'started'));
     }
 
-    // 8. Call ended: workflows + client/agency API webhook
+    // 7. Call ended: workflows + client/agency API webhook
     if (call.isCallEnded) {
         waitUntil(processCallEnded(supabase, call));
     }
 
-    // 9. Do-not-call capture: runs for every agency and every call length (opt-out calls
+    // 8. Do-not-call capture: runs for every agency and every call length (opt-out calls
     // are often short), independent of the AI-analysis opt-in
     if (call.isCallEnded && call.transcript && !call.isVoicemail) {
         waitUntil(captureDoNotCallRequest(supabase, call));
@@ -195,40 +192,6 @@ async function runAIAnalysis(supabase: SupabaseClient, call: ProcessedCall): Pro
         await supabase.rpc('increment_ai_analysis_count', { agency_id_input: call.agencyId });
     } catch (err) {
         console.error(`AI call analysis error (${call.provider}):`, err instanceof Error ? err.message : 'Unknown error');
-    }
-}
-
-// ── Realtime Broadcast ───────────────────────────────────
-
-async function broadcastUpdate(call: ProcessedCall): Promise<void> {
-    try {
-        const event = call.isCallStarted ? 'call:started'
-            : call.isCallEnded ? 'call:ended'
-            : 'call:updated';
-
-        await broadcastCallUpdate({
-            agencyId: call.agencyId,
-            event,
-            call: {
-                call_id: call.callId,
-                external_id: call.callId,
-                agent_id: call.agentId,
-                agent_name: call.agentName,
-                status: call.status as 'queued' | 'in_progress' | 'completed' | 'failed',
-                direction: call.direction,
-                from_number: call.fromNumber,
-                to_number: call.toNumber,
-                started_at: call.startedAt,
-                ended_at: call.endedAt,
-                duration_seconds: call.durationSeconds,
-                transcript: call.transcript,
-                cost_cents: call.costCents,
-                summary: call.summary,
-                sentiment: call.sentiment,
-            },
-        });
-    } catch (err) {
-        console.error(`Failed to broadcast ${call.provider} call update:`, err instanceof Error ? err.message : 'Unknown error');
     }
 }
 

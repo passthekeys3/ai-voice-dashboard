@@ -12,20 +12,22 @@ export interface TranscriptMessage {
 }
 
 /**
- * Listen for a call's transcript. Each broadcast carries the full transcript so
- * far, so the callback replaces what it had. Returns a cleanup function; nothing
+ * Listen for a call's transcript on the channel the server handed out (none means
+ * no live push). Each broadcast carries the full transcript so far, so the
+ * callback replaces what it had. Returns a cleanup function; nothing
  * is delivered once it has been called.
  */
 export function subscribeToCallTranscript(
-    callId: string,
+    channelName: string | undefined,
     onTranscript: (messages: TranscriptMessage[]) => void,
 ): () => void {
+    if (!channelName) return () => {};
     let active = true;
 
     try {
         const supabase = createClient();
         const channel = supabase
-            .channel(`call:${callId}:transcript`)
+            .channel(channelName)
             .on('broadcast', { event: 'call:transcript' }, (msg: { payload?: unknown }) => {
                 if (!active) return;
                 // msg.payload is the body the server sent: { type, timestamp, payload: { call_id, transcript } }
