@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.7,
         })),
         { url: `${SITE_URL}/ai-info`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.6 },
+        { url: `${SITE_URL}/help/ai-assistants`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.6 },
         ...SOLUTION_LINKS.map(({ slug }) => ({
             url: `${SITE_URL}/solutions/${slug}`,
             lastModified: new Date(),

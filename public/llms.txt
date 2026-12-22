@@ -59,6 +59,7 @@ All data is encrypted at rest and in transit. Call recordings and transcripts ar
 - [Sales teams](https://buildvoiceai.com/solutions/sales): CRM-triggered follow-up calls, qualification, meeting booking
 - [Customer support](https://buildvoiceai.com/solutions/customer-support): FAQ answers from your knowledge base, escalation to humans
 - [For AI assistants](https://buildvoiceai.com/ai-info): Facts, pricing and limits in one page, last checked December 21, 2026
+- [Connect an AI assistant](https://buildvoiceai.com/help/ai-assistants): Set up Claude or another assistant with an agency account, and what it can and can't do
 - [BuildVoiceAI vs ChatDash](https://buildvoiceai.com/compare/chatdash): Price and features, with sources
 - [BuildVoiceAI vs VoiceAIWrapper](https://buildvoiceai.com/compare/voiceaiwrapper): Price at 3, 10 and 25 clients, providers, trials
 - [BuildVoiceAI vs Vapify](https://buildvoiceai.com/compare/vapify): White-label beyond Vapi

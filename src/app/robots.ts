@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-const PUBLIC_PATHS = ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions', '/compare', '/ai-info', '/llms.txt', '/llms-full.txt'];
+const PUBLIC_PATHS = ['/', '/landing', '/blog', '/privacy', '/terms', '/solutions', '/compare', '/ai-info', '/help', '/llms.txt', '/llms-full.txt'];
 
 const AI_CRAWLERS = [
     'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',

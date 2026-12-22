@@ -23,6 +23,7 @@ const resourceLinks = [
     { label: 'Blog', href: '/blog' },
     ...COMPARE_LINKS.map(({ slug, label }) => ({ label, href: `/compare/${slug}` })),
     { label: 'AI info', href: '/ai-info' },
+    { label: 'Connect an AI assistant', href: '/help/ai-assistants' },
     { label: 'Documentation', href: 'https://docs.buildvoiceai.com', external: true },
     { label: 'Getting Started', href: 'https://docs.buildvoiceai.com/docs/getting-started', external: true },
     { label: 'API Reference', href: 'https://docs.buildvoiceai.com/docs/reference', external: true },

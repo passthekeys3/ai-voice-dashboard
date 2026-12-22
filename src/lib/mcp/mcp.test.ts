@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { TOOL_GUIDE } from '@/lib/assistants/tool-guide';
 import { fakeSupabase, type Row, type Tables } from './fake-supabase';
 
 const uuid = (n: number) => `${String(n).padStart(8, '0')}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`;
@@ -207,6 +208,9 @@ describe('tool list', () => {
         const reads = ['get_agent', 'get_analytics', 'get_call', 'get_client_report', 'list_agents', 'list_calls', 'list_campaigns', 'list_clients', 'list_phone_numbers'];
         const writes = ['create_client', 'draft_agent', 'draft_campaign', 'update_agent'];
         expect(tools.map((t) => t.name).sort()).toEqual([...reads, ...writes].sort());
+        // The public help page lists the same tools
+        expect(TOOL_GUIDE.reads.map((t) => t.name).sort()).toEqual(reads);
+        expect(TOOL_GUIDE.writes.map((t) => t.name).sort()).toEqual(writes);
         for (const tool of tools) {
             expect(tool.title).toBeTruthy();
             expect(tool.annotations).toMatchObject({

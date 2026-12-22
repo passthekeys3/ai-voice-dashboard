@@ -90,7 +90,10 @@ export function ConnectedAssistants({ initial, serverUrl }: ConnectedAssistantsP
                 )}
                 <p className="text-xs text-muted-foreground">
                     To connect Claude, ChatGPT or another assistant, add this address there:{' '}
-                    <code className="break-all text-foreground">{serverUrl}</code>
+                    <code className="break-all text-foreground">{serverUrl}</code>.{' '}
+                    <a href="/help/ai-assistants" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                        See how
+                    </a>
                 </p>
             </CardContent>
 
