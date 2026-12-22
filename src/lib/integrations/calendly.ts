@@ -6,6 +6,7 @@
  */
 
 import { DEFAULT_TOKEN_EXPIRY_SECONDS } from '@/lib/constants/config';
+import { decryptToken } from './token-crypto';
 
 const CALENDLY_API_BASE = 'https://api.calendly.com';
 const CALENDLY_API_TIMEOUT = 15_000;
@@ -27,7 +28,7 @@ export interface CalendlyConfig {
 export function buildCalendlyConfig(
     config: { access_token?: string; api_token?: string; user_uri?: string; default_event_type_uri?: string },
 ): CalendlyConfig | null {
-    const token = config.access_token || config.api_token;
+    const token = decryptToken(config.access_token) || config.api_token;
     if (!token) return null;
     return {
         apiToken: token,
@@ -313,20 +314,23 @@ export async function getValidCalendlyToken(
     config: { access_token?: string; refresh_token?: string; expires_at?: number; api_token?: string },
     updateTokens?: (newTokens: { accessToken: string; refreshToken?: string; expiresAt?: number }) => Promise<void>,
 ): Promise<string | null> {
+    const accessToken = decryptToken(config.access_token);
+    const refreshToken = decryptToken(config.refresh_token);
+
     // If no OAuth tokens, fall back to legacy api_token
-    if (!config.access_token) {
+    if (!accessToken) {
         return config.api_token || null;
     }
 
     // Check if token is still valid (5-minute buffer)
     const bufferMs = 5 * 60 * 1000;
     if (config.expires_at && Date.now() < config.expires_at - bufferMs) {
-        return config.access_token;
+        return accessToken;
     }
 
     // Need to refresh
-    if (!config.refresh_token || !CALENDLY_CLIENT_ID || !CALENDLY_CLIENT_SECRET) {
-        return config.access_token; // Return potentially expired token as last resort
+    if (!refreshToken || !CALENDLY_CLIENT_ID || !CALENDLY_CLIENT_SECRET) {
+        return accessToken; // Return potentially expired token as last resort
     }
 
     // Singleton promise to prevent concurrent refreshes
@@ -340,7 +344,7 @@ export async function getValidCalendlyToken(
                         grant_type: 'refresh_token',
                         client_id: CALENDLY_CLIENT_ID!,
                         client_secret: CALENDLY_CLIENT_SECRET!,
-                        refresh_token: config.refresh_token!,
+                        refresh_token: refreshToken,
                     }),
                     signal: AbortSignal.timeout(CALENDLY_API_TIMEOUT),
                 });
@@ -374,7 +378,7 @@ export async function getValidCalendlyToken(
     }
 
     const refreshed = await refreshPromise;
-    return refreshed?.accessToken || config.access_token;
+    return refreshed?.accessToken || accessToken;
 }
 
 // ============================================================================

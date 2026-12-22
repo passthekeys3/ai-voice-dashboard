@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import crypto from 'crypto';
+import { encryptTokens } from '@/lib/integrations/token-crypto';
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
@@ -153,13 +154,13 @@ export async function GET(request: NextRequest) {
 
         const updatedIntegrations = {
             ...agency?.integrations,
-            google_calendar: {
+            google_calendar: encryptTokens({
                 ...agency?.integrations?.google_calendar,
                 access_token: tokens.access_token,
                 refresh_token: tokens.refresh_token,
                 expires_at: Date.now() + (expiresIn * 1000),
                 enabled: true,
-            },
+            }),
         };
 
         const { error: updateError } = await supabase

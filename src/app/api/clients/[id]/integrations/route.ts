@@ -12,6 +12,7 @@ import {
 } from '@/lib/integrations/validate-integrations';
 import { safeParseJson, isValidUuid } from '@/lib/validation';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
+import { encryptIntegrationTokens, decryptIntegrationTokens } from '@/lib/integrations/token-crypto';
 
 /**
  * GET /api/clients/[id]/integrations
@@ -62,8 +63,10 @@ export async function GET(
             .single();
 
         return NextResponse.json({
-            resolved: maskIntegrationSecrets(integrations as unknown as Record<string, unknown>),
-            clientOverrides: maskIntegrationSecrets(client?.integrations as Record<string, unknown> | null),
+            resolved: maskIntegrationSecrets(decryptIntegrationTokens(integrations as unknown as Record<string, unknown>)),
+            clientOverrides: client?.integrations
+                ? maskIntegrationSecrets(decryptIntegrationTokens(client.integrations as Record<string, unknown>))
+                : null,
             source,
         });
     } catch (error) {
@@ -164,7 +167,7 @@ export async function PATCH(
         const { error } = await supabase
             .from('clients')
             .update({
-                integrations: merged,
+                integrations: encryptIntegrationTokens(merged as Record<string, unknown>),
                 updated_at: new Date().toISOString(),
             })
             .eq('id', clientId)

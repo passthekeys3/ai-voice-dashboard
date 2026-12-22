@@ -7,6 +7,7 @@
  */
 
 import { HUBSPOT_API_TIMEOUT } from './shared';
+import { decryptToken } from '../token-crypto';
 
 /** Result of a successful token refresh. */
 interface TokenRefreshResult {
@@ -73,16 +74,18 @@ export async function getValidAccessToken(
     },
     updateTokens?: (newTokens: { accessToken: string; refreshToken: string; expiresAt: number }) => Promise<void>,
 ): Promise<string | null> {
-    if (!config.access_token) return null;
+    const accessToken = decryptToken(config.access_token);
+    const refreshToken = decryptToken(config.refresh_token);
+    if (!accessToken) return null;
 
     // 5-minute buffer before expiry
     const bufferMs = 5 * 60 * 1000;
     if (config.expires_at && Date.now() + bufferMs < config.expires_at) {
-        return config.access_token;
+        return accessToken;
     }
 
     // Token expired — need refresh
-    if (!config.refresh_token) return null;
+    if (!refreshToken) return null;
 
     const clientId = process.env.HUBSPOT_CLIENT_ID;
     const clientSecret = process.env.HUBSPOT_CLIENT_SECRET;
@@ -97,7 +100,7 @@ export async function getValidAccessToken(
 
     _refreshPromise = (async () => {
         try {
-            const refreshed = await refreshAccessToken(clientId, clientSecret, config.refresh_token!);
+            const refreshed = await refreshAccessToken(clientId, clientSecret, refreshToken);
             if (!refreshed) return null;
 
             // Persist the new token pair (caller stores in DB)

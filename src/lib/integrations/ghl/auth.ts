@@ -4,6 +4,7 @@
  */
 
 import { GHL_API_BASE, GHL_API_TIMEOUT } from './shared';
+import { decryptToken } from '../token-crypto';
 
 let _refreshPromise: Promise<string | null> | null = null;
 
@@ -57,15 +58,17 @@ export async function getValidAccessToken(
     },
     updateTokens?: (newTokens: { accessToken: string; refreshToken: string; expiresAt: number }) => Promise<void>,
 ): Promise<string | null> {
-    if (!config.access_token) return null;
+    const accessToken = decryptToken(config.access_token);
+    const refreshToken = decryptToken(config.refresh_token);
+    if (!accessToken) return null;
 
     // Check if token is still valid (with 5-minute buffer)
     const bufferMs = 5 * 60 * 1000;
     if (config.expires_at && Date.now() + bufferMs < config.expires_at) {
-        return config.access_token;
+        return accessToken;
     }
 
-    if (!config.refresh_token) return null;
+    if (!refreshToken) return null;
 
     const clientId = process.env.GHL_CLIENT_ID;
     const clientSecret = process.env.GHL_CLIENT_SECRET;
@@ -79,7 +82,7 @@ export async function getValidAccessToken(
 
     _refreshPromise = (async () => {
         try {
-            const refreshed = await refreshAccessToken(clientId, clientSecret, config.refresh_token!);
+            const refreshed = await refreshAccessToken(clientId, clientSecret, refreshToken);
             if (!refreshed) return null;
 
             if (updateTokens) {

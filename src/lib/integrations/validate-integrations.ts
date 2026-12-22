@@ -284,12 +284,15 @@ export function maskIntegrationSecrets(
     if (result.slack && typeof result.slack === 'object') {
         const slack = { ...(result.slack as Record<string, unknown>) };
         if (slack.webhook_url) slack.webhook_url = mask(slack.webhook_url);
+        if (slack.access_token) slack.access_token = mask(slack.access_token);
         result.slack = slack;
     }
 
     if (result.calendly && typeof result.calendly === 'object') {
         const cal = { ...(result.calendly as Record<string, unknown>) };
         if (cal.api_token) cal.api_token = mask(cal.api_token);
+        if (cal.access_token) cal.access_token = mask(cal.access_token);
+        if (cal.refresh_token) cal.refresh_token = mask(cal.refresh_token);
         result.calendly = cal;
     }
 

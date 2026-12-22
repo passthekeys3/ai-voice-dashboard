@@ -6,6 +6,8 @@
  * falls back to Incoming Webhook URL.
  */
 
+import { decryptToken } from './token-crypto';
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -247,8 +249,9 @@ export async function sendSlackNotification(
     payload: SlackPayload,
 ): Promise<{ success: boolean; error?: string }> {
     // Prefer OAuth access_token + channel_id
-    if (config.access_token && config.channel_id) {
-        return sendSlackChatMessage(config.access_token, config.channel_id, payload);
+    const accessToken = decryptToken(config.access_token);
+    if (accessToken && config.channel_id) {
+        return sendSlackChatMessage(accessToken, config.channel_id, payload);
     }
 
     // Fall back to webhook URL

@@ -12,6 +12,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AgencyIntegrations } from '@/types';
 import { ALLOWED_INTEGRATION_KEYS } from './validate-integrations';
+import { encryptTokens } from './token-crypto';
 
 /** Derived from the canonical ALLOWED_INTEGRATION_KEYS Set in validate-integrations.ts */
 const INTEGRATION_KEYS = [...ALLOWED_INTEGRATION_KEYS] as (keyof AgencyIntegrations)[];
@@ -132,12 +133,12 @@ export function createTokenRefreshCallback(
 
         const updatedIntegrations = {
             ...existing,
-            [integrationKey]: {
+            [integrationKey]: encryptTokens({
                 ...existingKeyConfig,
                 access_token: newTokens.accessToken,
                 ...(newTokens.refreshToken !== undefined ? { refresh_token: newTokens.refreshToken } : {}),
                 ...(newTokens.expiresAt !== undefined ? { expires_at: newTokens.expiresAt } : {}),
-            },
+            }),
         };
 
         if (writeToClient) {

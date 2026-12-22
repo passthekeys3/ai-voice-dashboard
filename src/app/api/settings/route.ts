@@ -13,6 +13,7 @@ import {
 import { encrypt } from '@/lib/crypto';
 import crypto from 'crypto';
 import { withErrorHandling } from '@/lib/api/response';
+import { encryptIntegrationTokens } from '@/lib/integrations/token-crypto';
 
 export const PATCH = withErrorHandling(async (request: NextRequest) => {
     try {
@@ -202,7 +203,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
                 mergedApi.webhook_signing_secret = crypto.randomBytes(32).toString('hex');
             }
 
-            updatePayload.integrations = merged;
+            updatePayload.integrations = encryptIntegrationTokens(merged as Record<string, unknown>);
         }
 
         const { error } = await supabase

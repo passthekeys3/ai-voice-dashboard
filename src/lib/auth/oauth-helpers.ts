@@ -7,6 +7,7 @@
 
 import crypto from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { encryptTokens } from '@/lib/integrations/token-crypto';
 
 /* ── State signing / verification ──────────────────────────────── */
 
@@ -134,10 +135,10 @@ export async function storeOAuthTokens(
         const clientIntegrations = (client.integrations as Record<string, unknown>) || {};
         const updatedIntegrations = {
             ...clientIntegrations,
-            [provider]: {
+            [provider]: encryptTokens({
                 ...(clientIntegrations[provider] as Record<string, unknown> || {}),
                 ...tokenData,
-            },
+            }),
         };
 
         const { error } = await supabase
@@ -162,10 +163,10 @@ export async function storeOAuthTokens(
         const existingProviderConfig = (agencyIntegrations[provider] as Record<string, unknown>) || {};
         const updatedIntegrations = {
             ...agencyIntegrations,
-            [provider]: {
+            [provider]: encryptTokens({
                 ...existingProviderConfig,
                 ...tokenData,
-            },
+            }),
         };
 
         const { error } = await supabase

@@ -8,6 +8,8 @@
  * Docs: https://developers.google.com/calendar/api/v3/reference
  */
 
+import { decryptToken } from './token-crypto';
+
 const GCAL_API_BASE = 'https://www.googleapis.com/calendar/v3';
 const GCAL_API_TIMEOUT = 15_000; // 15s timeout for all Google Calendar API calls
 
@@ -100,19 +102,21 @@ export async function getValidAccessToken(
     },
     updateTokens?: (newTokens: { accessToken: string; expiresAt: number }) => Promise<void>
 ): Promise<string | null> {
-    if (!config.access_token || !config.refresh_token) {
+    const accessToken = decryptToken(config.access_token);
+    const refreshToken = decryptToken(config.refresh_token);
+    if (!accessToken || !refreshToken) {
         return null;
     }
 
     // Check if token is still valid (with 5-minute buffer)
     const bufferMs = 5 * 60 * 1000;
     if (config.expires_at && Date.now() + bufferMs < config.expires_at) {
-        return config.access_token;
+        return accessToken;
     }
 
     // Token expired or about to expire — refresh using singleton pattern
     if (!refreshPromise) {
-        refreshPromise = refreshAccessToken(config.refresh_token).finally(() => {
+        refreshPromise = refreshAccessToken(refreshToken).finally(() => {
             refreshPromise = null;
         });
     }
