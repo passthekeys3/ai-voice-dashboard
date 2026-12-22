@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAuthClient, createServiceClient } from '@/lib/supabase/server';
 import { isPlatformAdmin } from '@/lib/admin';
 import { withErrorHandling } from '@/lib/api/response';
+import { ensureWorkspace } from '@/lib/providers/retell-pool';
 
 const VALID_PLAN_TYPES = ['self_service', 'managed'] as const;
 
@@ -50,7 +51,14 @@ export const PATCH = withErrorHandling(async (
             return NextResponse.json({ error: 'Agency not found' }, { status: 404 });
         }
 
-        return NextResponse.json(agency);
+        if (plan_type !== 'managed') return NextResponse.json(agency);
+
+        // The plan is saved either way; the admin page shows why no workspace was given
+        const workspace = await ensureWorkspace(agencyId).catch((err) => {
+            console.error('[ADMIN] Workspace assignment failed:', err instanceof Error ? err.message : 'Unknown');
+            return { assigned: false, reason: 'Something went wrong. Try again from the Retell Workspaces page.' };
+        });
+        return NextResponse.json({ ...agency, workspace });
     } catch (err) {
         console.error('[ADMIN] PATCH agency error:', err instanceof Error ? err.message : 'Unknown');
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

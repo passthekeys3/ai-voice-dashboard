@@ -24,7 +24,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Search, ArrowRight, Bot } from 'lucide-react';
+import { Search, ArrowRight, Bot, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from '@/lib/toast';
 
@@ -152,6 +152,10 @@ export function ManagedAccountsTable({ agencies }: ManagedAccountsTableProps) {
                 toast.error('Failed to update plan type');
             } else {
                 toast.success(`Switched to ${newPlan === 'managed' ? 'Managed' : 'Self-service'}`);
+                const { workspace } = await res.json();
+                if (workspace && !workspace.assigned) {
+                    toast.error('No Retell workspace assigned', { description: workspace.reason });
+                }
             }
         } catch {
             setPlanOverrides(prev => ({ ...prev, [agencyId]: currentPlan }));
@@ -186,6 +190,12 @@ export function ManagedAccountsTable({ agencies }: ManagedAccountsTableProps) {
                         </div>
                         <div className="flex items-center gap-3">
                             <Badge variant="secondary">{managedCount} managed / {agencies.length} total</Badge>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href="/admin/workspaces">
+                                    <KeyRound className="mr-1.5 h-3.5 w-3.5" />
+                                    Retell Workspaces
+                                </Link>
+                            </Button>
                             <Button variant="outline" size="sm" asChild>
                                 <Link href="/admin/agents">
                                     <Bot className="mr-1.5 h-3.5 w-3.5" />
@@ -334,12 +344,12 @@ export function ManagedAccountsTable({ agencies }: ManagedAccountsTableProps) {
                             <strong>{confirmToggle?.to === 'managed' ? 'Managed' : 'Self-service'}</strong>?
                             {confirmToggle?.to === 'managed' && (
                                 <span className="block mt-2">
-                                    This will route all their calls through platform keys at $0.15/min.
+                                    They get the next ready Retell workspace and pay $0.15/min.
                                 </span>
                             )}
                             {confirmToggle?.to === 'self_service' && (
                                 <span className="block mt-2">
-                                    They will need their own API keys to make calls (or use platform keys at $0.15/min).
+                                    They will need their own API keys, unless you already gave them a Retell workspace.
                                 </span>
                             )}
                         </AlertDialogDescription>
