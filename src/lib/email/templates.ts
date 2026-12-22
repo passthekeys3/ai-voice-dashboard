@@ -121,6 +121,40 @@ export function welcomeEmail(params: {
     };
 }
 
+// ─── Verify Email ───────────────────────────────────────────────
+
+export function verifyEmail(params: {
+    userName: string;
+    verifyUrl: string;
+}): { subject: string; html: string; text: string } {
+    const { userName, verifyUrl } = params;
+    const safeUserName = escapeHtml(userName);
+    const safeUrl = escapeHtml(verifyUrl);
+
+    return {
+        subject: `Confirm your email to activate your ${APP_NAME} account`,
+        html: layout(`
+            <h2 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#0f172a;">Confirm your email</h2>
+            <p style="margin:0 0 16px;font-size:15px;color:#334155;line-height:1.6;">
+                Welcome, ${safeUserName}. Confirm your email address to activate your account. You can sign in once it&rsquo;s confirmed.
+            </p>
+            <table cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+                <tr>
+                    <td style="background-color:#0f172a;border-radius:8px;padding:12px 24px;">
+                        <a href="${safeUrl}" style="color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;display:inline-block;">
+                            Confirm email &rarr;
+                        </a>
+                    </td>
+                </tr>
+            </table>
+            <p style="margin:0;font-size:14px;color:#64748b;">
+                This link works once and expires. If you didn&rsquo;t create this account, ignore this email.
+            </p>
+        `),
+        text: `Welcome to ${APP_NAME}, ${userName}.\n\nConfirm your email to activate your account:\n${verifyUrl}\n\nThis link works once and expires. If you didn't create this account, ignore this email.`,
+    };
+}
+
 // ─── Trial Ending Soon ──────────────────────────────────────────
 
 export function trialEndingEmail(params: {

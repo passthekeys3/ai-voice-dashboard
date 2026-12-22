@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { waitUntil } from '@vercel/functions';
 import { sendEmail } from '@/lib/email/send';
 import { welcomeEmail } from '@/lib/email/templates';
+import { sendVerificationEmail } from '@/lib/auth/verification-email';
 import { safeParseJson } from '@/lib/validation';
 import { BETA_PRICE_ID } from '@/lib/billing/tiers';
 
@@ -227,19 +228,29 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Send welcome email (background — guaranteed to complete via waitUntil)
-        waitUntil(
-            sendEmail({
-                to: email,
-                ...welcomeEmail({
-                    userName: sanitizedName,
-                    agencyName: sanitizedAgencyName,
-                    trialDays: isBeta ? undefined : trialDays,
-                    isBeta,
-                    betaEndDate: isBeta ? trialEnd : undefined,
-                }),
-            }).catch(() => { /* logged inside sendEmail */ })
-        );
+        // Unverified accounts get only the verification email: the welcome email's
+        // setup button would lead to a sign-in that fails until they confirm.
+        let verificationEmailFailed = false;
+        if (skipVerification) {
+            // Send welcome email (background — guaranteed to complete via waitUntil)
+            waitUntil(
+                sendEmail({
+                    to: email,
+                    ...welcomeEmail({
+                        userName: sanitizedName,
+                        agencyName: sanitizedAgencyName,
+                        trialDays: isBeta ? undefined : trialDays,
+                        isBeta,
+                        betaEndDate: isBeta ? trialEnd : undefined,
+                    }),
+                }).catch(() => { /* logged inside sendEmail */ })
+            );
+        } else {
+            verificationEmailFailed = !(await sendVerificationEmail(getSupabaseAdmin(), {
+                email,
+                userName: sanitizedName,
+            }));
+        }
 
         return NextResponse.json({
             success: true,
@@ -247,6 +258,7 @@ export async function POST(request: NextRequest) {
                 ? 'Account created successfully'
                 : 'Please check your email to verify your account',
             skipVerification,
+            ...(verificationEmailFailed ? { verificationEmailFailed } : {}),
         });
     } catch (error) {
         console.error('Signup error:', error instanceof Error ? error.message : 'Unknown error');

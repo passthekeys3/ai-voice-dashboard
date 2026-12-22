@@ -30,6 +30,7 @@ describe('proxy: routes that external services call without a session', () => {
         '/api/trigger-call',
         '/api/cron/sync-all',
         '/api/health',
+        '/api/auth/resend-verification',
     ])('lets %s through to its own auth', async (path) => {
         const res = await status(path);
         expect(res.status).not.toBe(401);

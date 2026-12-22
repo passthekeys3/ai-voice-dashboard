@@ -10,15 +10,22 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
+import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton';
 
 function LoginForm() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [error, setError] = useState<string | null>(null);
+    const searchParams = useSearchParams();
+    // Sent here by /confirm. Only known codes are shown, never text from the URL.
+    const [error, setError] = useState<string | null>(
+        searchParams.get('error') === 'invalid_link'
+            ? 'This link is invalid or has expired. To verify your email, sign in below to get a new link. If you were invited, ask for a new invite.'
+            : null
+    );
+    const [unconfirmed, setUnconfirmed] = useState(false);
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const searchParams = useSearchParams();
     const rawRedirect = searchParams.get('redirect') || '/';
     // Prevent open redirect: only allow relative paths
     const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/';
@@ -34,6 +41,7 @@ function LoginForm() {
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setUnconfirmed(false);
         setLoading(true);
 
         try {
@@ -47,6 +55,7 @@ function LoginForm() {
                 // Friendly error messages
                 if (authError.message?.includes('Email not confirmed')) {
                     setError('Please verify your email before signing in. Check your inbox for a verification link.');
+                    setUnconfirmed(true);
                 } else if (authError.message?.includes('Invalid login credentials')) {
                     setError('Invalid email or password. Please try again.');
                 } else {
@@ -83,6 +92,7 @@ function LoginForm() {
                             {error}
                         </div>
                     )}
+                    {unconfirmed && <ResendVerificationButton email={email} />}
                     <div className="space-y-2">
                         <Label htmlFor="email">Email</Label>
                         <Input

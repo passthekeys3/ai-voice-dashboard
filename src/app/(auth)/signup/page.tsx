@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Mail, Eye, EyeOff, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
+import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton';
 import { HEARD_OPTIONS, isAiSource } from '@/lib/marketing/heard';
 
 export default function SignupPage() {
@@ -23,6 +24,7 @@ export default function SignupPage() {
     const [showPromo, setShowPromo] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
+    const [emailFailed, setEmailFailed] = useState(false);
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -78,6 +80,7 @@ export default function SignupPage() {
             }
 
             // Otherwise show "check your email" screen
+            setEmailFailed(Boolean(data.verificationEmailFailed));
             setSuccess(true);
         } catch {
             setError('An unexpected error occurred');
@@ -93,14 +96,28 @@ export default function SignupPage() {
                     <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-6">
                         <Mail className="h-6 w-6 text-muted-foreground" />
                     </div>
-                    <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
-                    <p className="text-muted-foreground mt-2 text-base">
-                        We&apos;ve sent a verification link to <strong>{email}</strong>.
-                        Click the link to activate your account.
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-6">
-                        Didn&apos;t receive the email? Check your spam folder.
-                    </p>
+                    <h1 className="text-2xl font-bold tracking-tight">
+                        {emailFailed ? 'Account created' : 'Check your email'}
+                    </h1>
+                    {emailFailed ? (
+                        <p className="text-muted-foreground mt-2 text-base">
+                            We couldn&apos;t send the verification email to <strong>{email}</strong>.
+                            Use the button below to send it again.
+                        </p>
+                    ) : (
+                        <>
+                            <p className="text-muted-foreground mt-2 text-base">
+                                We&apos;ve sent a verification link to <strong>{email}</strong>.
+                                Click the link to activate your account.
+                            </p>
+                            <p className="text-sm text-muted-foreground mt-6">
+                                Didn&apos;t receive the email? Check your spam folder.
+                            </p>
+                        </>
+                    )}
+                    <div className="mt-4">
+                        <ResendVerificationButton email={email} />
+                    </div>
                     <Button variant="outline" className="w-full mt-4" asChild>
                         <Link href="/login">Back to Login</Link>
                     </Button>

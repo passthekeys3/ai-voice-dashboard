@@ -37,6 +37,15 @@ describe('GET /confirm', () => {
         expect(await hit('token_hash=abc&type=invite&next=https://evil.com')).toBe('https://portal.acme.io/');
     });
 
+    it('accepts a signup verification link', async () => {
+        expect(await hit('token_hash=abc&type=email&next=%2F')).toBe('https://portal.acme.io/');
+    });
+
+    it('sends a dead link to login with a code the login page knows', async () => {
+        verifyResult = { error: { message: 'expired' } };
+        expect(await hit('token_hash=abc&type=email')).toBe('https://portal.acme.io/login?error=invalid_link');
+    });
+
     it('rejects unknown types and failed verification', async () => {
         expect(await hit('token_hash=abc&type=signup')).toMatch(/\/login\?error=/);
         verifyResult = { error: { message: 'expired' } };

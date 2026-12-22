@@ -9,6 +9,8 @@ const ALLOWED_TYPES: EmailOtpType[] = ['invite', 'recovery', 'magiclink', 'email
  * (the agency's custom domain for white-label invites), sign the user in on
  * that host, and send them on. Used by client invite emails:
  *   /confirm?token_hash=...&type=invite&next=/reset-password
+ * and by signup verification emails:
+ *   /confirm?token_hash=...&type=email&next=/
  */
 export async function GET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
@@ -26,5 +28,5 @@ export async function GET(request: NextRequest) {
         }
     }
 
-    return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent('This link is invalid or has expired. Ask for a new invite.')}`);
+    return NextResponse.redirect(`${origin}/login?error=invalid_link`);
 }

@@ -2,10 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const createUser = vi.fn();
+const generateLink = vi.fn();
+const sendEmail = vi.fn();
 
 vi.mock('@supabase/supabase-js', () => ({
     createClient: () => ({
-        auth: { admin: { createUser, deleteUser: vi.fn() } },
+        auth: { admin: { createUser, generateLink, deleteUser: vi.fn() } },
         from: () => ({
             insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'agency-1' }, error: null }) }) }),
             update: () => ({ eq: async () => ({ error: null }) }),
@@ -14,7 +16,7 @@ vi.mock('@supabase/supabase-js', () => ({
     }),
 }));
 vi.mock('@vercel/functions', () => ({ waitUntil: vi.fn() }));
-vi.mock('@/lib/email/send', () => ({ sendEmail: vi.fn() }));
+vi.mock('@/lib/email/send', () => ({ sendEmail }));
 
 function signupRequest(promoCode?: string) {
     return new NextRequest('http://localhost/api/auth/signup', {
@@ -123,5 +125,68 @@ describe('POST /api/auth/signup "How did you hear about us"', () => {
         const meta = createUser.mock.calls[0][0].user_metadata;
         expect(meta.heard_from).toBeUndefined();
         expect(meta.ai_prompt).toBeUndefined();
+    });
+});
+
+describe('POST /api/auth/signup verification email', () => {
+    beforeEach(() => {
+        vi.resetModules();
+        createUser.mockReset().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+        generateLink.mockReset().mockResolvedValue({ data: { properties: { hashed_token: 'hash-1' } }, error: null });
+        sendEmail.mockReset().mockResolvedValue(true);
+        process.env.NEXT_PUBLIC_APP_URL = 'https://app.example.com/';
+    });
+
+    afterEach(() => {
+        delete process.env.NEXT_PUBLIC_APP_URL;
+        delete process.env.SKIP_EMAIL_VERIFICATION;
+    });
+
+    function request() {
+        return new NextRequest('https://evil.example/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', host: 'evil.example' },
+            body: JSON.stringify({
+                email: 'owner@example.com',
+                password: 'Passw0rdOK',
+                fullName: 'Test Owner',
+                agencyName: 'Test Agency',
+                _t: 30,
+            }),
+        });
+    }
+
+    it('emails one confirm link built from the app URL, not the request host', async () => {
+        const { POST } = await import('./route');
+        const body = await (await POST(request())).json();
+
+        expect(generateLink).toHaveBeenCalledWith({ type: 'magiclink', email: 'owner@example.com' });
+        expect(sendEmail).toHaveBeenCalledOnce();
+        expect(sendEmail.mock.calls[0][0].to).toBe('owner@example.com');
+        expect(sendEmail.mock.calls[0][0].text).toContain('https://app.example.com/confirm?token_hash=hash-1&type=email&next=%2F');
+        expect(body.success).toBe(true);
+        expect(body.verificationEmailFailed).toBeUndefined();
+    });
+
+    it.each([
+        ['the email is not sent', () => sendEmail.mockResolvedValue(false)],
+        ['no link can be generated', () => generateLink.mockResolvedValue({ data: null, error: { status: 500 } })],
+    ])('still succeeds, with a flag, when %s', async (_name, arrange) => {
+        arrange();
+        const { POST } = await import('./route');
+        const res = await POST(request());
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({ success: true, verificationEmailFailed: true });
+    });
+
+    it('sends only the welcome email when verification is skipped', async () => {
+        process.env.SKIP_EMAIL_VERIFICATION = 'true';
+        const { POST } = await import('./route');
+        await POST(request());
+
+        expect(generateLink).not.toHaveBeenCalled();
+        expect(sendEmail).toHaveBeenCalledOnce();
+        expect(sendEmail.mock.calls[0][0].subject).toMatch(/welcome/i);
     });
 });
