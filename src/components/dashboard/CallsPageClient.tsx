@@ -129,7 +129,7 @@ export function CallsPageClient({
                                 type="date"
                                 value={dateFrom}
                                 onChange={(e) => handleDateFrom(e.target.value)}
-                                className="w-[140px] h-9 text-sm"
+                                className="h-9 min-w-0 flex-1 text-sm sm:w-[140px] sm:flex-none"
                                 aria-label="From date"
                             />
                             <span className="text-muted-foreground text-sm">to</span>
@@ -137,7 +137,7 @@ export function CallsPageClient({
                                 type="date"
                                 value={dateTo}
                                 onChange={(e) => handleDateTo(e.target.value)}
-                                className="w-[140px] h-9 text-sm"
+                                className="h-9 min-w-0 flex-1 text-sm sm:w-[140px] sm:flex-none"
                                 aria-label="To date"
                             />
                         </div>

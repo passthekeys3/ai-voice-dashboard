@@ -26,8 +26,11 @@ import {
     BookOpen,
     Mail,
     UserRound,
+    Sparkles,
+    Workflow,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isNavActive } from '@/lib/nav';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
 import { useState } from 'react';
@@ -76,11 +79,15 @@ const navigation = [
     { name: 'Billing', href: '/billing', icon: CreditCard },
 ];
 
+// Shown right after Agents, for agency admins only
+const agentBuilderLink = { name: 'Agent Builder', href: '/agent-builder', icon: Sparkles };
+
 const adminNavigation = [
     { name: 'Clients', href: '/clients', icon: Users },
     { name: 'Numbers', href: '/phone-numbers', icon: PhoneForwarded },
     { name: 'Scheduled', href: '/scheduled-calls', icon: CalendarClock },
     { name: 'Campaigns', href: '/campaigns', icon: Megaphone },
+    { name: 'Workflows', href: '/workflows', icon: Workflow },
     { name: 'Insights', href: '/insights', icon: Lightbulb },
     { name: 'Experiments', href: '/experiments', icon: FlaskConical },
     { name: 'Testing', href: '/testing', icon: TestTube2 },
@@ -141,7 +148,7 @@ function SidebarContent({
     }
 
     const combinedNavigation = isAgencyAdmin
-        ? [...filteredNavigation, ...adminNavigation]
+        ? [...filteredNavigation.flatMap((item) => (item.href === '/agents' ? [item, agentBuilderLink] : [item])), ...adminNavigation]
         : filteredNavigation;
 
     // Add admin links for platform admins who are also agency admins
@@ -183,8 +190,7 @@ function SidebarContent({
             {/* Navigation */}
             <nav aria-label="Main navigation" className="relative z-10 flex-1 space-y-1 px-3 py-4 overflow-y-auto">
                 {allNavigation.map((item) => {
-                    const isActive = pathname === item.href ||
-                        (item.href !== '/' && pathname.startsWith(item.href));
+                    const isActive = isNavActive(pathname, item.href, basePath || '/');
 
                     return (
                         <Link

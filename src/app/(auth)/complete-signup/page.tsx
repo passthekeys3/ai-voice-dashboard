@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { TermsNote } from '@/components/auth/TermsNote';
 
 export default function CompleteSignupPage() {
     const [agencyName, setAgencyName] = useState('');
@@ -49,7 +50,8 @@ export default function CompleteSignupPage() {
     return (
         <Card className="w-full max-w-md">
             <CardHeader className="text-center pb-2">
-                <h1 className="text-2xl font-bold tracking-tight">One more step</h1>
+                <h1 className="text-2xl font-bold tracking-tight">Start your free trial</h1>
+                <p className="text-sm text-muted-foreground">7 days with every feature. No credit card.</p>
             </CardHeader>
 
             <CardContent>
@@ -60,18 +62,17 @@ export default function CompleteSignupPage() {
                         </div>
                     )}
                     <div className="space-y-2">
-                        <Label htmlFor="agencyName">Agency Name</Label>
+                        <Label htmlFor="agencyName">Agency name (optional)</Label>
                         <Input
                             id="agencyName"
                             type="text"
                             placeholder="Acme Voice AI"
                             value={agencyName}
                             onChange={(e) => setAgencyName(e.target.value)}
-                            required
                             autoFocus
                         />
                         <p className="text-xs text-muted-foreground">
-                            This is how your clients will see you
+                            Your clients see this. You can add or change it later.
                         </p>
                     </div>
                     <div>
@@ -108,9 +109,10 @@ export default function CompleteSignupPage() {
                                 Setting up...
                             </>
                         ) : (
-                            'Get started'
+                            'Start free trial'
                         )}
                     </Button>
+                    <TermsNote />
                 </form>
             </CardContent>
         </Card>

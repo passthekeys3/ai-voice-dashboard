@@ -102,18 +102,23 @@ export function Navbar() {
                             <Link href="/login">Log in</Link>
                         </Button>
                         <Button size="sm" className="rounded-full active:scale-[0.98] transition-[transform,background-color,box-shadow] duration-200" asChild>
-                            <Link href="/signup">Get started</Link>
+                            <Link href="/signup">Start free trial</Link>
                         </Button>
                     </div>
 
-                    <button
-                        className="lg:hidden p-2 text-muted-foreground hover:text-foreground"
-                        onClick={() => setMobileOpen(!mobileOpen)}
-                        aria-label="Toggle menu"
-                        aria-expanded={mobileOpen}
-                    >
-                        {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-                    </button>
+                    <div className="flex items-center gap-1 lg:hidden">
+                        <Button size="sm" className="rounded-full" asChild>
+                            <Link href="/signup">Start free trial</Link>
+                        </Button>
+                        <button
+                            className="p-2 text-muted-foreground hover:text-foreground"
+                            onClick={() => setMobileOpen(!mobileOpen)}
+                            aria-label="Toggle menu"
+                            aria-expanded={mobileOpen}
+                        >
+                            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                        </button>
+                    </div>
                 </div>
 
                 {mobileOpen && (
@@ -143,7 +148,7 @@ export function Navbar() {
                                     <Link href="/login">Log in</Link>
                                 </Button>
                                 <Button size="sm" className="flex-1 rounded-full active:scale-[0.98]" asChild>
-                                    <Link href="/signup">Get started</Link>
+                                    <Link href="/signup">Start free trial</Link>
                                 </Button>
                             </div>
                         </div>

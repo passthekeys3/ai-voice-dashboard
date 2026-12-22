@@ -84,7 +84,7 @@ export default function AiInfoPage() {
 
                     <section>
                         <h2 className="text-xl font-semibold mb-2">Pricing</h2>
-                        <p className="mb-2">Every plan starts with a 7-day free trial, no credit card. Unlimited agents on every plan.</p>
+                        <p className="mb-2">Every plan starts with a 7-day free trial that includes every feature, no credit card. Unlimited agents on every plan.</p>
                         <ul className="list-disc pl-5 space-y-1">
                             {tiers.map(({ tier, selfService: s, managed: m }) => (
                                 <li key={tier}>
@@ -93,8 +93,8 @@ export default function AiInfoPage() {
                                 </li>
                             ))}
                             <li>
-                                Voice minutes: with your own provider keys you pay the provider directly, or $
-                                {PLATFORM_PER_MINUTE_RATE}/min on platform keys.
+                                Voice minutes: you connect your own provider account and pay the provider directly. On a paid
+                                plan, BuildVoiceAI can set up an account for you at ${PLATFORM_PER_MINUTE_RATE}/min.
                             </li>
                         </ul>
                     </section>

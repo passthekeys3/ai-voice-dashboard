@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, Loader2 } from 'lucide-react';
-import { getAllTierConfigs, PLATFORM_PER_MINUTE_RATE } from '@/lib/billing/tiers';
+import { getAllTierConfigs, PLATFORM_PER_MINUTE_RATE, SELF_SERVICE_MINUTES } from '@/lib/billing/tiers';
 import type { PlanTier, PlanType } from '@/types/database';
 
 type BillingInterval = 'monthly' | 'yearly';
@@ -66,7 +66,7 @@ export function PricingTable({
             {/* Plan type description */}
             <p className="text-center text-sm text-muted-foreground max-w-lg mx-auto">
                 {planType === 'self_service'
-                    ? `Build and manage your own AI voice agents. Use your own API keys for flat-rate pricing, or our platform keys for $${PLATFORM_PER_MINUTE_RATE}/min.`
+                    ? SELF_SERVICE_MINUTES
                     : `We build and manage your AI agents for you. All calls use our platform at $${PLATFORM_PER_MINUTE_RATE}/min.`}
             </p>
 
@@ -146,7 +146,7 @@ export function PricingTable({
                                     )}
                                     {planType === 'self_service' && (
                                         <span className="block text-xs text-muted-foreground mt-1">
-                                            ${PLATFORM_PER_MINUTE_RATE}/min with platform keys
+                                            Call minutes paid to your voice provider
                                         </span>
                                     )}
                                 </CardDescription>

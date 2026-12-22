@@ -19,6 +19,7 @@ import { toast } from '@/lib/toast';
 import { VOICE_PROVIDERS, PROVIDER_KEY_MAP } from '@/lib/constants/config';
 import type { VoiceProvider } from '@/types';
 import Link from 'next/link';
+import { HeardQuestion } from '@/components/dashboard/HeardQuestion';
 import {
     ONBOARDING_SKIPPED_COOKIE,
     ONBOARDING_SKIPPED_MAX_AGE,
@@ -29,13 +30,15 @@ interface OnboardingWizardProps {
     agency: { name: string };
     userName: string;
     isOnboarded: boolean;
+    /** Ask how they found us, if they haven't said yet */
+    askHeardFrom?: boolean;
 }
 
 type Step = 'welcome' | 'provider' | 'verify' | 'complete';
 
 const STEPS: Step[] = ['welcome', 'provider', 'verify', 'complete'];
 
-export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWizardProps) {
+export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom = false }: OnboardingWizardProps) {
     const [step, setStep] = useState<Step>(isOnboarded ? 'complete' : 'welcome');
     const [provider, setProvider] = useState<VoiceProvider>('retell');
     const [apiKey, setApiKey] = useState('');
@@ -207,6 +210,8 @@ export function OnboardingWizard({ agency, userName, isOnboarded }: OnboardingWi
                                     <ArrowRight className="h-4 w-4 ml-2" />
                                 </Button>
                             </div>
+
+                            {askHeardFrom && <HeardQuestion />}
                         </CardContent>
                     </>
                 )}

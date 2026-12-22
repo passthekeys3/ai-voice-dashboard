@@ -4,12 +4,15 @@ import { NextRequest } from 'next/server';
 const createUser = vi.fn();
 const generateLink = vi.fn();
 const sendEmail = vi.fn();
+const insert = vi.fn((_row: Record<string, unknown>) => ({
+    select: () => ({ single: async () => ({ data: { id: 'agency-1' }, error: null }) }),
+}));
 
 vi.mock('@supabase/supabase-js', () => ({
     createClient: () => ({
         auth: { admin: { createUser, generateLink, deleteUser: vi.fn() } },
         from: () => ({
-            insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'agency-1' }, error: null }) }) }),
+            insert,
             update: () => ({ eq: async () => ({ error: null }) }),
             upsert: async () => ({ error: null }),
         }),
@@ -88,43 +91,39 @@ describe('POST /api/auth/signup promo codes', () => {
     });
 });
 
-describe('POST /api/auth/signup "How did you hear about us"', () => {
+describe('POST /api/auth/signup account details', () => {
     beforeEach(() => {
         vi.resetModules();
-        createUser.mockReset();
-        createUser.mockResolvedValue({ data: { user: null }, error: null });
+        insert.mockClear();
+        createUser.mockReset().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+        generateLink.mockReset().mockResolvedValue({ data: { properties: { hashed_token: 'hash-1' } }, error: null });
+        sendEmail.mockReset().mockResolvedValue(true);
     });
 
-    function heardRequest(extra: Record<string, unknown>) {
-        return new NextRequest('http://localhost/api/auth/signup', {
+    const request = (extra: Record<string, unknown>) =>
+        new NextRequest('http://localhost/api/auth/signup', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                email: 'owner@example.com',
-                password: 'Passw0rdOK',
-                fullName: 'Test Owner',
-                agencyName: 'Test Agency',
-                _t: 30,
-                ...extra,
-            }),
+            body: JSON.stringify({ email: 'owner@example.com', password: 'Passw0rdOK', fullName: 'Test Owner', _t: 30, ...extra }),
         });
-    }
 
-    it('stores the AI assistant and what they asked in the user metadata', async () => {
+    it('does not need an agency name', async () => {
         const { POST } = await import('./route');
-        await POST(heardRequest({ heardFrom: 'claude', aiPrompt: 'white label voice ai for agencies' }));
-        expect(createUser.mock.calls[0][0].user_metadata).toMatchObject({
-            heard_from: 'claude',
-            ai_prompt: 'white label voice ai for agencies',
-        });
+        const res = await POST(request({}));
+
+        expect(res.status).toBe(200);
+        expect(insert.mock.calls[0][0]).toMatchObject({ name: "Test Owner's Agency", branding: { company_name: "Test Owner's Agency" } });
     });
 
-    it('stores nothing extra when the question is skipped or the answer is unknown', async () => {
+    it('starts a trial with Agency access until its end date', async () => {
         const { POST } = await import('./route');
-        await POST(heardRequest({ heardFrom: 'not-a-choice', aiPrompt: 'x' }));
-        const meta = createUser.mock.calls[0][0].user_metadata;
-        expect(meta.heard_from).toBeUndefined();
-        expect(meta.ai_prompt).toBeUndefined();
+        await POST(request({ agencyName: 'Test Agency' }));
+
+        const agency = insert.mock.calls[0][0];
+        expect(agency).toMatchObject({ name: 'Test Agency', subscription_status: 'trialing', subscription_price_id: 'trial_agency' });
+        expect(agency.is_beta).toBeUndefined();
+        expect(agency.beta_ends_at).toBe(agency.subscription_current_period_end);
+        expect(new Date(agency.beta_ends_at as string).getTime()).toBeGreaterThan(Date.now());
     });
 });
 

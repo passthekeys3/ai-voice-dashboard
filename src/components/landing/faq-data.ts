@@ -1,4 +1,4 @@
-import { PLATFORM_PER_MINUTE_RATE } from '@/lib/billing/tiers';
+import { SELF_SERVICE_MINUTES } from '@/lib/billing/tiers';
 
 /**
  * Landing page FAQ. Rendered by FAQSection and mirrored into the page's
@@ -36,11 +36,11 @@ export const faqs = [
     },
     {
         question: 'Can I try it before committing to a plan?',
-        answer: 'Yes. Every plan starts with a 7-day free trial, and no credit card is needed to sign up. Build agents, make test calls, and explore the full platform first.',
+        answer: 'Yes. Every plan starts with a 7-day free trial, and no credit card is needed to sign up. The trial includes every Agency feature, so you can build agents, make test calls and set up a client before you pay.',
     },
     {
         question: 'How are calls billed?',
-        answer: `Plans are priced by number of clients, with unlimited agents. Bring your own provider API keys and you pay the provider directly for call minutes, or use our platform keys at $${PLATFORM_PER_MINUTE_RATE}/min. The dashboard tracks call costs in real time.`,
+        answer: `Plans are priced by number of clients, with unlimited agents. ${SELF_SERVICE_MINUTES} The dashboard tracks call costs in real time.`,
     },
     {
         question: 'Is the platform HIPAA or SOC 2 compliant?',

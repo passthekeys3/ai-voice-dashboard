@@ -223,7 +223,7 @@ export default async function ClientDetailPage({
                     <CardContent>
                         {agents && agents.length > 0 ? (
                             <>
-                                <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
                                     {(agents as (Agent & { clients?: { name: string } | null })[]).slice(0, 6).map((agent) => (
                                         <AgentCard
                                             key={agent.id}

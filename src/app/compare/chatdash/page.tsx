@@ -155,8 +155,8 @@ export default function CompareChatDashPage() {
                             </table>
                         </div>
                         <p className="text-xs text-muted-foreground mt-3">
-                            BuildVoiceAI also offers a 25-client Agency plan and done-for-you Managed plans. Platform-key
-                            minutes are $0.15/min; with your own provider keys you pay the provider directly. See{' '}
+                            BuildVoiceAI also offers a 25-client Agency plan and done-for-you Managed plans. You pay your
+                            voice provider directly for minutes, or $0.15/min on an account we set up for you. See{' '}
                             <Link href="/#pricing" className="underline underline-offset-2">full pricing</Link>.
                         </p>
                     </div>

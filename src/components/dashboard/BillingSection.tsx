@@ -300,7 +300,7 @@ export function BillingSection() {
                                                     </p>
                                                     {planType === 'self_service' && perMinuteRate != null && (
                                                         <p className="text-xs text-muted-foreground mt-1">
-                                                            Only when using platform keys
+                                                            Only on a voice account we set up for you
                                                         </p>
                                                     )}
                                                 </div>

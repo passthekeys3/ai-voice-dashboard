@@ -52,7 +52,7 @@ const usSummary =
     'Builds voice agents from a plain-English description, runs them on Retell, Vapi, Bland or ElevenLabs, and gives each of your clients a branded portal with calls, analytics and billing.';
 
 const minutes = () =>
-    `Plus voice minutes: with your own provider keys you pay the provider directly, or $${PLATFORM_PER_MINUTE_RATE}/min on platform keys.`;
+    `Plus voice minutes: you pay your voice provider directly, or $${PLATFORM_PER_MINUTE_RATE}/min on a provider account we set up for you.`;
 
 export function getComparisons(): Comparison[] {
     return [
@@ -188,7 +188,7 @@ export function getComparisons(): Comparison[] {
             priceNote: "HighLevel's plan price covers the whole CRM, not just Voice AI. Quote monthly prices; check HighLevel's pricing page for annual terms.",
             price: [
                 { label: 'Plan', ours: `${ourPrice('starter')} to ${ourPrice('agency')}`, theirs: 'HighLevel plans $97, $297 or $497/mo, Voice AI on each' },
-                { label: 'Voice minutes', ours: `Your provider's rates with your own keys, or $${PLATFORM_PER_MINUTE_RATE}/min on platform keys`, theirs: '$0.045/min voice engine, plus text-to-speech ($0.015 to $0.17/min), AI model tokens and phone charges' },
+                { label: 'Voice minutes', ours: `Your own provider's rates, or $${PLATFORM_PER_MINUTE_RATE}/min on an account we set up for you`, theirs: '$0.045/min voice engine, plus text-to-speech ($0.015 to $0.17/min), AI model tokens and phone charges' },
                 { label: 'Free trial', ours: '7 days, no credit card', theirs: '14 days' },
             ],
             features: [

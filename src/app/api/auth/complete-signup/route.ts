@@ -4,6 +4,7 @@ import { waitUntil } from '@vercel/functions';
 import { sendEmail } from '@/lib/email/send';
 import { welcomeEmail } from '@/lib/email/templates';
 import { safeParseJson } from '@/lib/validation';
+import { agencyNameOrDefault, cleanName } from '@/lib/agency-name';
 import { BETA_PRICE_ID, TRIAL_PRICE_ID } from '@/lib/billing/tiers';
 
 /**
@@ -37,27 +38,18 @@ export async function POST(request: NextRequest) {
 
         const bodyOrError = await safeParseJson(request);
         if (bodyOrError instanceof NextResponse) return bodyOrError;
-        const { agencyName, promoCode } = bodyOrError;
-
-        if (!agencyName) {
-            return NextResponse.json({ error: 'Agency name is required' }, { status: 400 });
-        }
+        const { agencyName = '', promoCode } = bodyOrError;
 
         if (typeof agencyName !== 'string' || agencyName.length > 200) {
             return NextResponse.json({ error: 'Agency name is too long' }, { status: 400 });
-        }
-
-        // Sanitize: strip HTML-sensitive chars and control characters
-        const sanitizedAgencyName = agencyName.replace(/[<>&]/g, '').replace(/[\x00-\x1f]/g, '').trim();
-        if (!sanitizedAgencyName) {
-            return NextResponse.json({ error: 'Agency name contains invalid characters' }, { status: 400 });
         }
 
         // Get the user's name from their Google profile metadata
         const fullName = user.user_metadata?.full_name
             || user.user_metadata?.name
             || user.email.split('@')[0];
-        const sanitizedName = String(fullName).replace(/[<>&]/g, '').replace(/[\x00-\x1f]/g, '').trim() || 'User';
+        const sanitizedName = cleanName(String(fullName)) || 'User';
+        const sanitizedAgencyName = agencyNameOrDefault(agencyName, sanitizedName);
 
         // Determine if this is a beta signup via promo code
         const betaPromoCode = process.env.BETA_PROMO_CODE;

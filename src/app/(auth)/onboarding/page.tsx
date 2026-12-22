@@ -1,5 +1,6 @@
 import { requireAuth, isAgencyAdmin } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import { createAuthClient } from '@/lib/supabase/server';
 import { getPoolKey } from '@/lib/providers/retell-pool';
 import { OnboardingWizard } from '@/components/dashboard/OnboardingWizard';
 
@@ -15,6 +16,8 @@ export default async function OnboardingPage() {
     const isOnboarded = user.agency.plan_type === 'managed' || !!user.agency.retell_api_key || !!user.agency.vapi_api_key || !!user.agency.bland_api_key || !!user.agency.elevenlabs_api_key
         || !!(await getPoolKey(user.agency.id));
 
+    const { data: { user: authUser } } = await (await createAuthClient()).auth.getUser();
+
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
             <div>
@@ -22,6 +25,7 @@ export default async function OnboardingPage() {
                     agency={{ name: user.agency.name }}
                     userName={user.profile.full_name}
                     isOnboarded={isOnboarded}
+                    askHeardFrom={!user.isImpersonating && !!authUser && !authUser.user_metadata?.heard_from}
                 />
             </div>
         </div>

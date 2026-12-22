@@ -98,22 +98,22 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
             'relative overflow-hidden transition-all duration-200',
             'hover:shadow-md',
         )}>
-            <CardHeader className="flex flex-row items-start justify-between pb-2">
-                <div className="flex items-center gap-3">
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 pb-2">
+                <div className="flex min-w-0 items-center gap-3">
                     <div className={cn(
                         'p-2 rounded-lg transition-colors duration-200',
                         providerIconStyles[agent.provider]
                     )}>
                         <Bot className="h-5 w-5" />
                     </div>
-                    <div>
-                        <CardTitle className="text-lg">{agent.name}</CardTitle>
+                    <div className="min-w-0">
+                        <CardTitle className="text-lg break-words">{agent.name}</CardTitle>
                         <p className="text-sm text-muted-foreground">
                             {agent.clients?.name || 'Unassigned'}
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                     {deletedAtProvider && (
                         <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-amber-700 border-amber-300 dark:text-amber-400 dark:border-amber-700">
                             Deleted in {providerDisplayName}
@@ -136,7 +136,7 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
                         <span className="font-mono">{formatPhoneNumber(phoneNumber)}</span>
                     </div>
                 )}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className={cn(
                         'flex items-center gap-2 px-2 py-1 rounded-full text-sm transition-colors',
                         agent.is_active

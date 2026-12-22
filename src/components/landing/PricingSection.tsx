@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useInView } from '@/hooks/useInView';
-import { getAllTierConfigs, PLATFORM_PER_MINUTE_RATE } from '@/lib/billing/tiers';
+import { getAllTierConfigs, PLATFORM_PER_MINUTE_RATE, SELF_SERVICE_MINUTES } from '@/lib/billing/tiers';
 
 type PlanType = 'self_service' | 'managed';
 
@@ -14,9 +14,9 @@ const TIER_CONFIGS = getAllTierConfigs();
 
 // Landing-page-specific metadata per tier
 const LANDING_META: Record<string, { cta: string; href: string; recommended: boolean }> = {
-    starter: { cta: 'Get started', href: '/signup', recommended: false },
-    growth: { cta: 'Get started', href: '/signup', recommended: true },
-    agency: { cta: 'Get started', href: '/signup', recommended: false },
+    starter: { cta: 'Start free trial', href: '/signup', recommended: false },
+    growth: { cta: 'Start free trial', href: '/signup', recommended: true },
+    agency: { cta: 'Start free trial', href: '/signup', recommended: false },
 };
 
 export function PricingSection() {
@@ -73,7 +73,7 @@ export function PricingSection() {
                 {/* Plan type description */}
                 <p className={`text-center text-sm text-muted-foreground max-w-lg mx-auto mt-4 mb-6 animate-on-scroll stagger-3 ${headerVisible ? 'is-visible' : ''}`}>
                     {isSelfService
-                        ? `Build and manage your own AI voice agents. Use your own API keys for flat-rate pricing, or our platform keys for $${PLATFORM_PER_MINUTE_RATE}/min.`
+                        ? SELF_SERVICE_MINUTES
                         : `We build and manage your AI agents for you. All calls use our platform at $${PLATFORM_PER_MINUTE_RATE}/min.`}
                 </p>
 
@@ -162,7 +162,7 @@ export function PricingSection() {
                                     )}
                                     {isSelfService && (
                                         <p className="text-xs text-muted-foreground mt-1">
-                                            ${PLATFORM_PER_MINUTE_RATE}/min with platform keys
+                                            Call minutes paid to your voice provider
                                         </p>
                                     )}
                                 </div>
@@ -199,7 +199,7 @@ export function PricingSection() {
                 <p
                     className={`text-center text-sm text-muted-foreground/60 mt-6 animate-on-scroll stagger-4 ${gridVisible ? 'is-visible' : ''}`}
                 >
-                    7-day free trial on all plans · Pay yearly and save 2 months
+                    7-day free trial with every feature, no credit card · Pay yearly and save 2 months
                 </p>
             </div>
         </section>

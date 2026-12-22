@@ -11,7 +11,7 @@ import { Loader2, Mail, Eye, EyeOff, ChevronDown, ChevronUp } from 'lucide-react
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton';
-import { HEARD_OPTIONS, isAiSource } from '@/lib/marketing/heard';
+import { TermsNote } from '@/components/auth/TermsNote';
 
 export default function SignupPage() {
     const [email, setEmail] = useState('');
@@ -19,8 +19,6 @@ export default function SignupPage() {
     const [fullName, setFullName] = useState('');
     const [agencyName, setAgencyName] = useState('');
     const [promoCode, setPromoCode] = useState('');
-    const [heardFrom, setHeardFrom] = useState('');
-    const [aiPrompt, setAiPrompt] = useState('');
     const [showPromo, setShowPromo] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
@@ -59,8 +57,6 @@ export default function SignupPage() {
                 body: JSON.stringify({
                     email, password, fullName, agencyName,
                     ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
-                    ...(heardFrom ? { heardFrom } : {}),
-                    ...(isAiSource(heardFrom) && aiPrompt.trim() ? { aiPrompt: aiPrompt.trim() } : {}),
                     ...(honeypot ? { _hp: honeypot } : {}),
                     _t: elapsed,
                 }),
@@ -129,7 +125,8 @@ export default function SignupPage() {
     return (
         <Card className="w-full max-w-md">
             <CardHeader className="text-center pb-2">
-                <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+                <h1 className="text-2xl font-bold tracking-tight">Start your free trial</h1>
+                <p className="text-sm text-muted-foreground">7 days with every feature. No credit card.</p>
             </CardHeader>
 
             <CardContent>
@@ -206,44 +203,6 @@ export default function SignupPage() {
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="agencyName">Agency Name</Label>
-                    <Input
-                        id="agencyName"
-                        type="text"
-                        placeholder="Acme Voice AI"
-                        value={agencyName}
-                        onChange={(e) => setAgencyName(e.target.value)}
-                        required
-                    />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="heardFrom">How did you hear about BuildVoiceAI? (optional)</Label>
-                    <select
-                        id="heardFrom"
-                        value={heardFrom}
-                        onChange={(e) => setHeardFrom(e.target.value)}
-                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    >
-                        <option value="">Choose one</option>
-                        {HEARD_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>{o.label}</option>
-                        ))}
-                    </select>
-                </div>
-                {isAiSource(heardFrom) && (
-                    <div className="space-y-2">
-                        <Label htmlFor="aiPrompt">What did you ask it? (optional, roughly is fine)</Label>
-                        <Input
-                            id="aiPrompt"
-                            type="text"
-                            maxLength={500}
-                            placeholder="e.g. best white-label voice AI platform"
-                            value={aiPrompt}
-                            onChange={(e) => setAiPrompt(e.target.value)}
-                        />
-                    </div>
-                )}
-                <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input
                         id="email"
@@ -299,6 +258,17 @@ export default function SignupPage() {
                         </p>
                     )}
                 </div>
+                <div className="space-y-2">
+                    <Label htmlFor="agencyName">Agency name (optional)</Label>
+                    <Input
+                        id="agencyName"
+                        type="text"
+                        placeholder="Acme Voice AI"
+                        value={agencyName}
+                        onChange={(e) => setAgencyName(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">Your clients see this. You can add or change it later.</p>
+                </div>
                 <div>
                     <button
                         type="button"
@@ -329,9 +299,10 @@ export default function SignupPage() {
                             Creating account...
                         </>
                     ) : (
-                        'Create account'
+                        'Start free trial'
                     )}
                 </Button>
+                <TermsNote />
             </form>
 
             <div className="mt-8 border-t border-border pt-6 text-center text-sm text-muted-foreground">

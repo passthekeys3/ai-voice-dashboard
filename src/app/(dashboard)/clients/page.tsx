@@ -4,6 +4,7 @@ import { requireAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { CreateClientDialog } from '@/components/dashboard/CreateClientDialog';
+import { Card, CardContent } from '@/components/ui/card';
 import { FilterableClientGrid } from '@/components/dashboard/FilterableClientGrid';
 
 export const metadata: Metadata = { title: 'Clients' };
@@ -13,11 +14,12 @@ export default async function ClientsPage() {
     const supabase = await createClient();
 
     // Fetch clients with embedded agent providers + call counts for card summaries
-    const { data: clients } = await supabase
+    const { data: clients, error } = await supabase
         .from('clients')
         .select('id, name, email, is_active, created_at, agents(id, provider), calls(count)')
         .eq('agency_id', user.agency.id)
         .order('created_at', { ascending: false });
+    if (error) console.error('Failed to load clients:', error.code);
 
     return (
         <div className="flex flex-col h-full">
@@ -32,7 +34,16 @@ export default async function ClientsPage() {
                     <h2 className="text-lg font-semibold">Clients</h2>
                     <CreateClientDialog />
                 </div>
-                <FilterableClientGrid clients={clients || []} />
+                {error ? (
+                    <Card className="border-dashed">
+                        <CardContent className="py-12 text-center">
+                            <h3 className="font-medium">We couldn&apos;t load your clients</h3>
+                            <p className="mt-1 text-sm text-muted-foreground">Nothing has been lost. Refresh the page to try again.</p>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <FilterableClientGrid clients={clients || []} />
+                )}
             </div>
         </div>
     );

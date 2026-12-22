@@ -1,5 +1,5 @@
 /**
- * "How did you hear about BuildVoiceAI?" on the sign-up form. The AI choices
+ * "How did you hear about BuildVoiceAI?", asked on the first setup screen after sign-up. The AI choices
  * also ask what the person typed, so we learn which questions make AI
  * assistants recommend BuildVoiceAI (the Tally playbook, Dec 2026).
  * Stored in the auth user's metadata (heard_from, ai_prompt); no table change.
@@ -26,7 +26,7 @@ export const isAiSource = (value: unknown): boolean =>
     HEARD_OPTIONS.some((o) => o.value === value && o.ai);
 
 /**
- * The metadata to store from untrusted sign-up input: a known choice, and the
+ * The metadata to store from the answer: a known choice, and the
  * AI prompt only for an AI choice, cleaned and capped at 500 characters.
  * Anything else is dropped, never an error, because the question is optional.
  */
