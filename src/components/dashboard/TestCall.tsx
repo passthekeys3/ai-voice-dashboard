@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Phone, PhoneOff, Mic, MicOff, Loader2, PhoneOutgoing, CheckCircle2 } from 'lucide-react';
 import type { RetellWebClient as BaseRetellWebClient } from 'retell-client-js-sdk';
 import type { VoiceProvider } from '@/types';
+import { vapiErrorMessage } from '@/lib/providers/vapi-error';
 import { subscribeToCallTranscript } from '@/lib/realtime/subscribe-transcript';
 
 // Extend the SDK type with methods that exist at runtime but aren't in the type definitions
@@ -246,9 +247,13 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         });
 
         vapiClient.on('error', (err: unknown) => {
-            const errorMsg = err instanceof Error ? err.message : String(err);
+            if (connectionTimeoutRef.current) {
+                clearTimeout(connectionTimeoutRef.current);
+                connectionTimeoutRef.current = null;
+            }
+            const errorMsg = vapiErrorMessage(err);
             console.error('[TestCall] Vapi error:', errorMsg);
-            setError(errorMsg || 'Call failed');
+            setError(errorMsg);
             setIsCallActive(false);
             setIsConnecting(false);
             isCallInFlightRef.current = false;

@@ -2,6 +2,11 @@ import type { NextConfig } from 'next';
 // v11 moved build-time config helpers to the /config entry point
 import { withSentryConfig } from '@sentry/nextjs/config';
 
+/** Vapi test calls run on Daily, which needs its fallback domains too: docs.daily.co, "Setting up your CSP" */
+const VAPI_CALL_HOSTS = ['https', 'wss'].flatMap((scheme) =>
+    ['daily.co', 'dailywebrtc.com', 'dailywebrtc.net'].map((domain) => `${scheme}://*.${domain}`),
+).concat('https://prod-ks.pluot.blue').join(' ');
+
 const securityHeaders = [
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -13,11 +18,12 @@ const securityHeaders = [
         key: 'Content-Security-Policy',
         value: [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://va.vercel-scripts.com",
+            // blob: is for the noise cancellation in Vapi calls
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://js.stripe.com https://va.vercel-scripts.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
             "img-src 'self' data: blob: https:",
-            "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.retellai.com https://api.vapi.ai https://api.bland.ai https://api.elevenlabs.io https://api.anthropic.com https://*.ingest.us.sentry.io https://*.sentry.io https://va.vercel-scripts.com https://vitals.vercel-analytics.com",
+            `connect-src 'self' ${VAPI_CALL_HOSTS} https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://api.retellai.com https://api.vapi.ai https://api.bland.ai https://api.elevenlabs.io https://api.anthropic.com https://*.ingest.us.sentry.io https://*.sentry.io https://va.vercel-scripts.com https://vitals.vercel-analytics.com`,
             "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
             "media-src 'self' https: blob:",
             "worker-src 'self' blob:",
