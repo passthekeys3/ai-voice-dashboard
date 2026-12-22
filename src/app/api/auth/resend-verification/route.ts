@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { waitUntil } from '@vercel/functions';
 import { sendVerificationEmail } from '@/lib/auth/verification-email';
-import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 import { safeParseJson } from '@/lib/validation';
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -47,8 +47,8 @@ export async function POST(request: NextRequest) {
         request.headers.get('x-real-ip') ||
         'unknown';
     const [byIp, byEmail] = await Promise.all([
-        checkRateLimitAsync(`resend-verification:ip:${ip}`, { windowMs: WINDOW_MS, maxRequests: 10 }),
-        checkRateLimitAsync(`resend-verification:email:${email}`, { windowMs: WINDOW_MS, maxRequests: 3 }),
+        checkSharedRateLimit(`resend-verification:ip:${ip}`, { windowMs: WINDOW_MS, maxRequests: 10 }),
+        checkSharedRateLimit(`resend-verification:email:${email}`, { windowMs: WINDOW_MS, maxRequests: 3 }),
     ]);
     if (!byIp.allowed || !byEmail.allowed) {
         return NextResponse.json({ error: 'Too many requests. Try again in a few minutes.' }, { status: 429 });

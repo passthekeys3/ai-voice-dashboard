@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import type { checkRateLimit } from '@/lib/rate-limit';
 
 let profile: { id: string; full_name: string } | null;
 let user: { email: string; email_confirmed_at?: string } | null;
@@ -28,6 +29,12 @@ vi.mock('@supabase/supabase-js', () => ({
 }));
 vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => { background.push(p); } }));
 vi.mock('@/lib/email/send', () => ({ sendEmail }));
+// Count in memory here; the database counter has its own tests
+vi.mock('@/lib/shared-rate-limit', () => ({
+    // Imported on each call so vi.resetModules() clears the counts
+    checkSharedRateLimit: async (...args: Parameters<typeof checkRateLimit>) =>
+        (await import('@/lib/rate-limit')).checkRateLimit(...args),
+}));
 
 async function resend(email: unknown, ip = '1.1.1.1') {
     const { POST } = await import('./route');

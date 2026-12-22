@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateAgentConfigStream } from '@/lib/agent-builder/llm';
-import { checkRateLimitAsync, getRateLimitKey } from '@/lib/rate-limit';
+import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 
 // Aggressive rate limit for public endpoint: 3 per hour per IP
 const PREVIEW_RATE_LIMIT = {
@@ -19,8 +19,9 @@ export async function POST(request: NextRequest) {
             request.headers.get('x-real-ip') ||
             'unknown';
 
-        const key = getRateLimitKey(ip, '/api/landing/generate-preview');
-        const rateResult = await checkRateLimitAsync(key, PREVIEW_RATE_LIMIT);
+        // Not the proxy's key for this path: its window differs, and the fallback shares its memory
+        const key = `landing-preview:${ip}`;
+        const rateResult = await checkSharedRateLimit(key, PREVIEW_RATE_LIMIT);
 
         if (!rateResult.allowed) {
             return NextResponse.json(

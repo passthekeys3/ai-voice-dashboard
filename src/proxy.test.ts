@@ -8,7 +8,7 @@ vi.mock('@/lib/supabase/middleware', () => ({
 vi.mock('@/lib/rate-limit', () => ({
     RATE_LIMITS: { webhook: {}, auth: {}, api: {} },
     getRateLimitKey: (ip: string, path: string) => `${ip}:${path}`,
-    checkRateLimitAsync: async () => ({ allowed: true, resetTime: 0, source: 'memory' }),
+    checkRateLimit: () => ({ allowed: true, resetTime: 0 }),
 }));
 
 import { proxy } from './proxy';

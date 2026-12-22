@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createServiceClient } from '@/lib/supabase/server';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
-import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 import { isValidUuid } from '@/lib/validation';
 import { transcriptChannelName } from '@/lib/realtime/transcript-channel';
 
@@ -53,7 +53,7 @@ export async function POST(
         }
 
         // In-code rate limit per agent (defense-in-depth alongside middleware IP-based limiting)
-        const rl = await checkRateLimitAsync(`widget:${agentId}`, WIDGET_SESSION_RATE_LIMIT);
+        const rl = await checkSharedRateLimit(`widget:${agentId}`, WIDGET_SESSION_RATE_LIMIT);
         if (!rl.allowed) {
             return NextResponse.json(
                 { error: 'Too many requests. Please try again later.' },

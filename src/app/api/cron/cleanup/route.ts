@@ -11,6 +11,7 @@ import { createServiceClient } from '@/lib/supabase/server';
  * - Trigger logs (api, ghl, hubspot): 90 days retention
  * - Workflow execution logs: 90 days retention
  * - Completed scheduled calls: 30 days retention
+ * - Rate limit counters: removed once expired
  *
  * Protected by CRON_SECRET bearer token.
  */
@@ -113,6 +114,17 @@ export async function POST(request: NextRequest) {
             table: 'webhook_events',
             deleted: webhookEventsCount || 0,
             ...(webhookEventsErr && { error: webhookEventsErr.code }),
+        });
+
+        const { count: rateLimitCount, error: rateLimitErr } = await supabase
+            .from('rate_limits')
+            .delete({ count: 'exact' })
+            .lt('expires_at', now.toISOString());
+
+        results.push({
+            table: 'rate_limits',
+            deleted: rateLimitCount || 0,
+            ...(rateLimitErr && { error: rateLimitErr.code }),
         });
 
         const totalDeleted = results.reduce((sum, r) => sum + r.deleted, 0);

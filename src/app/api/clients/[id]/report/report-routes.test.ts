@@ -48,8 +48,8 @@ vi.mock('@/lib/auth', () => ({
 
 vi.mock('@/lib/billing/tiers', () => ({ checkFeatureAccess: () => tierError }));
 
-vi.mock('@/lib/rate-limit', () => ({
-    checkRateLimitAsync: async () => ({ allowed: rateAllowed, remaining: 0, resetTime: Date.now() + 1000, source: 'memory' }),
+vi.mock('@/lib/shared-rate-limit', () => ({
+    checkSharedRateLimit: async () => ({ allowed: rateAllowed, remaining: 0, resetTime: Date.now() + 1000 }),
 }));
 
 vi.mock('@/lib/email/send', () => ({

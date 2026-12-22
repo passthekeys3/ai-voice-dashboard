@@ -7,7 +7,7 @@ import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { isValidUuid } from '@/lib/validation';
 import { decrypt } from '@/lib/crypto';
-import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 import { transcriptChannelName } from '@/lib/realtime/transcript-channel';
 import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
-        const rl = await checkRateLimitAsync(`webcall:${user.id}`, WEBCALL_RATE_LIMIT);
+        const rl = await checkSharedRateLimit(`webcall:${user.id}`, WEBCALL_RATE_LIMIT);
         if (!rl.allowed) {
             return NextResponse.json(
                 { error: 'Too many test calls. Please wait a minute before trying again.' },

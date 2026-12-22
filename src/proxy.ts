@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
-import { checkRateLimitAsync, getRateLimitKey, RATE_LIMITS } from '@/lib/rate-limit';
+import { checkRateLimit, getRateLimitKey, RATE_LIMITS } from '@/lib/rate-limit';
 
 // Routes that don't require authentication
 const publicRoutes = [
@@ -95,7 +95,7 @@ export async function proxy(request: NextRequest) {
             : RATE_LIMITS.api;
 
         const key = getRateLimitKey(ip, pathname.split('/').slice(0, 4).join('/'));
-        const result = await checkRateLimitAsync(key, rateLimitConfig);
+        const result = checkRateLimit(key, rateLimitConfig);
 
         if (!result.allowed) {
             return NextResponse.json(
@@ -105,7 +105,6 @@ export async function proxy(request: NextRequest) {
                     headers: {
                         'X-RateLimit-Remaining': '0',
                         'X-RateLimit-Reset': result.resetTime.toString(),
-                        'X-RateLimit-Source': result.source,
                         'Retry-After': Math.ceil((result.resetTime - Date.now()) / 1000).toString(),
                     },
                 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { generateAgentConfigStream } from '@/lib/agent-builder/llm';
-import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 import { withErrorHandling } from '@/lib/api/response';
 import { MAX_PROMPT_LENGTH } from '@/lib/constants/config';
 
@@ -35,7 +35,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
         // Per-agency burst rate limit (10 req/min)
         const burstKey = `agent-builder:burst:${user.agency.id}`;
-        const burstResult = await checkRateLimitAsync(burstKey, AGENCY_BURST_LIMIT);
+        const burstResult = await checkSharedRateLimit(burstKey, AGENCY_BURST_LIMIT);
         if (!burstResult.allowed) {
             return NextResponse.json(
                 { error: 'Slow down — too many requests. Please wait a moment.' },
@@ -45,7 +45,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
         // Per-agency daily cap (200 req/day)
         const dailyKey = `agent-builder:daily:${user.agency.id}`;
-        const dailyResult = await checkRateLimitAsync(dailyKey, AGENCY_DAILY_LIMIT);
+        const dailyResult = await checkSharedRateLimit(dailyKey, AGENCY_DAILY_LIMIT);
         if (!dailyResult.allowed) {
             return NextResponse.json(
                 { error: 'Daily AI usage limit reached. Limits reset every 24 hours.' },

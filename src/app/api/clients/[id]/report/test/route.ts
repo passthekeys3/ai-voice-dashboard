@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { apiError, apiSuccess, externalServiceError, forbidden, internalError, rateLimited, withErrorHandling } from '@/lib/api/response';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { sendEmail } from '@/lib/email/send';
-import { checkRateLimitAsync } from '@/lib/rate-limit';
+import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 import { authorizeReportClient } from '@/lib/reports/access';
 import { loadClientReportData, renderClientReport } from '@/lib/reports/build';
 
@@ -27,7 +27,7 @@ export const POST = withErrorHandling(async (_request: NextRequest, context?: Ro
     );
     if (denied) return forbidden(denied);
 
-    const limit = await checkRateLimitAsync(`client-report-test:${user.id}`, TEST_SEND_LIMIT);
+    const limit = await checkSharedRateLimit(`client-report-test:${user.id}`, TEST_SEND_LIMIT);
     if (!limit.allowed) {
         return rateLimited(
             'You can send up to 5 test reports per hour. Please try again later.',

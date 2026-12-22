@@ -8,7 +8,7 @@ vi.mock('@/lib/auth', () => ({
     getCurrentUser: async () => ({ id: 'u1', agency: { id: 'ag1' } }),
     isAgencyAdmin: () => true,
 }));
-vi.mock('@/lib/rate-limit', () => ({ checkRateLimitAsync: async () => ({ allowed: true }) }));
+vi.mock('@/lib/shared-rate-limit', () => ({ checkSharedRateLimit: async () => ({ allowed: true }) }));
 vi.mock('@/lib/agent-builder/llm', () => ({
     generateAgentConfigStream: (history: Msg[], ...rest: unknown[]) => generate(history, ...rest),
 }));

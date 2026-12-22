@@ -14,7 +14,7 @@ vi.mock('@/lib/auth', () => ({
     getCurrentUser: async () => ({ id: 'user-1', profile: { role: 'agency_admin' }, agency: { id: AGENCY_ID } }),
     isAgencyAdmin: () => true,
 }));
-vi.mock('@/lib/rate-limit', () => ({ checkRateLimitAsync: async () => ({ allowed: true, resetTime: 0 }) }));
+vi.mock('@/lib/shared-rate-limit', () => ({ checkSharedRateLimit: async () => ({ allowed: true, resetTime: 0 }) }));
 vi.mock('@/lib/providers/resolve-keys', () => ({
     resolveProviderApiKeys: async () => ({}),
     getProviderKey: () => 'bland-key',
