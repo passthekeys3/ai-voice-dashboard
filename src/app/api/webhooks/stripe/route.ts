@@ -29,7 +29,23 @@ function mapStripeStatus(stripeStatus: Stripe.Subscription.Status): Subscription
     return statusMap[stripeStatus] || 'incomplete';
 }
 
-async function handleSubscriptionChange(subscription: Stripe.Subscription) {
+/** Statuses of a subscription that has ended or never got paid for. */
+const DEAD_STATUSES = new Set<string>(['canceled', 'incomplete', 'incomplete_expired']);
+
+/** True when `incoming` is a dead subscription and the agency is on a different, live one. */
+function isStaleSubscription(
+    agency: { subscription_id?: string | null; subscription_status?: string | null },
+    incoming: Stripe.Subscription
+): boolean {
+    return !!agency.subscription_id &&
+        agency.subscription_id !== incoming.id &&
+        !DEAD_STATUSES.has(agency.subscription_status ?? '') &&
+        DEAD_STATUSES.has(incoming.status);
+}
+
+async function handleSubscriptionChange(eventSubscription: Stripe.Subscription) {
+    // Events can arrive out of order, so store what Stripe says now, not what the event said
+    const subscription = await getStripe().subscriptions.retrieve(eventSubscription.id);
     const supabase = createServiceClient();
     const customerId = subscription.customer as string;
 
@@ -51,7 +67,7 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
     // Get agency by stripe_customer_id
     const { data: agency, error: agencyError } = await supabase
         .from('agencies')
-        .select('id')
+        .select('id, subscription_id, subscription_status')
         .eq('stripe_customer_id', customerId)
         .maybeSingle();
 
@@ -70,7 +86,7 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
         // Defense-in-depth: verify the target agency doesn't already belong to a different Stripe customer
         const { data: targetAgency, error: targetError } = await supabase
             .from('agencies')
-            .select('id, stripe_customer_id')
+            .select('id, stripe_customer_id, subscription_id, subscription_status')
             .eq('id', agencyId)
             .maybeSingle();
 
@@ -83,6 +99,11 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
 
         if (targetAgency.stripe_customer_id && targetAgency.stripe_customer_id !== customerId) {
             console.error(`SECURITY: Agency ${agencyId} already has stripe_customer_id ${targetAgency.stripe_customer_id}, refusing to overwrite with ${customerId}`);
+            return;
+        }
+
+        if (isStaleSubscription(targetAgency, subscription)) {
+            console.info(`Ignoring ${subscription.status} subscription ${subscription.id}: agency ${agencyId} is on another one`);
             return;
         }
 
@@ -103,6 +124,11 @@ async function handleSubscriptionChange(subscription: Stripe.Subscription) {
 
         if (updateError) throw new Error(`Error updating agency subscription: ${updateError.code}`);
         console.info(`Updated subscription for agency ${agencyId}: ${subscription.status}`);
+        return;
+    }
+
+    if (isStaleSubscription(agency, subscription)) {
+        console.info(`Ignoring ${subscription.status} subscription ${subscription.id}: agency ${agency.id} is on another one`);
         return;
     }
 
@@ -131,7 +157,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     // Get agency by stripe_customer_id or subscription_id
     const { data: agency, error: agencyError } = await supabase
         .from('agencies')
-        .select('id')
+        .select('id, subscription_id')
         .or(`stripe_customer_id.eq.${customerId},subscription_id.eq.${subscription.id}`)
         .maybeSingle();
 
@@ -139,6 +165,12 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
     if (!agency) {
         console.error(`No agency found for deleted subscription ${subscription.id}`);
+        return;
+    }
+
+    // A late cancellation of an old subscription must not clear a newer plan
+    if (agency.subscription_id && agency.subscription_id !== subscription.id) {
+        console.info(`Ignoring deletion of old subscription ${subscription.id} for agency ${agency.id}`);
         return;
     }
 
@@ -154,7 +186,9 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
             subscription_current_period_end: null,
             subscription_cancel_at_period_end: false,
         })
-        .eq('id', agency.id);
+        .eq('id', agency.id)
+        // Repeated in the write in case a new subscription was stored since the read
+        .or(`subscription_id.is.null,subscription_id.eq.${subscription.id}`);
 
     if (updateError) throw new Error(`Error clearing agency subscription: ${updateError.code}`);
     console.info(`Subscription deleted for agency ${agency.id}`);

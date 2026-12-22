@@ -7,6 +7,7 @@ let event: { id: string; type: string; data: { object: Record<string, unknown> }
 let db: { seen: Result; insert: Result; agency: Result; update: Result };
 const sendEmail = vi.fn(async () => ({}));
 const background: Promise<unknown>[] = [];
+const retrieve = vi.fn();
 
 vi.hoisted(() => { process.env.STRIPE_WEBHOOK_SECRET = 'test-secret'; });
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'stripe-signature': 'sig' }) }));
@@ -14,7 +15,10 @@ vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => { back
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => fake.client }));
 vi.mock('@/lib/email/send', () => ({ sendEmail: () => sendEmail() }));
 vi.mock('@/lib/stripe', () => ({
-    getStripe: () => ({ webhooks: { constructEvent: () => event } }),
+    getStripe: () => ({
+        webhooks: { constructEvent: () => event },
+        subscriptions: { retrieve: (id: string) => retrieve(id) },
+    }),
 }));
 
 import { POST } from './route';
@@ -51,6 +55,7 @@ beforeEach(() => {
     background.length = 0;
     event = { id: 'evt_1', type: 'customer.subscription.updated', data: { object: subscription } };
     db = { seen: {}, insert: {}, agency: { data: { id: 'ag1' } }, update: {} };
+    retrieve.mockReset().mockResolvedValue(subscription);
 });
 
 describe('POST /api/webhooks/stripe', () => {
@@ -100,5 +105,57 @@ describe('POST /api/webhooks/stripe', () => {
         db.insert = { error: { code } };
         expect((await deliver()).status).toBe(code === '23505' ? 200 : 500);
         expect(sendEmail).not.toHaveBeenCalled();
+    });
+});
+
+const stored = (id: string | null, status: string) => ({
+    data: { id: 'ag1', subscription_id: id, subscription_status: status },
+});
+const written = () => fake.on('agencies', 'update')
+    .map((q) => q.ops.find((o) => o.method === 'update')!.args[0] as Record<string, unknown>);
+
+describe('subscription ordering', () => {
+    const deleted = () => {
+        event = { id: 'evt_d', type: 'customer.subscription.deleted', data: { object: subscription } };
+    };
+
+    it('keeps a newer plan when an old subscription is deleted', async () => {
+        deleted();
+        db.agency = stored('sub_new', 'active');
+        expect((await deliver()).status).toBe(200);
+        expect(written()).toEqual([]);
+    });
+
+    it.each(['sub_1', null])('clears the plan when the stored subscription is %s', async (id) => {
+        deleted();
+        db.agency = stored(id, 'active');
+        await deliver();
+        expect(written()).toMatchObject([{ subscription_id: null, subscription_status: 'canceled' }]);
+    });
+
+    it('stores what Stripe says now, not the older state in the event', async () => {
+        retrieve.mockResolvedValue({ ...subscription, status: 'past_due' });
+        await deliver();
+        expect(retrieve).toHaveBeenCalledWith('sub_1');
+        expect(written()).toMatchObject([{ subscription_status: 'past_due' }]);
+    });
+
+    it.each(['canceled', 'incomplete', 'incomplete_expired'])('ignores a %s subscription beside a live one', async (status) => {
+        retrieve.mockResolvedValue({ ...subscription, status });
+        db.agency = stored('sub_new', 'active');
+        expect((await deliver()).status).toBe(200);
+        expect(written()).toEqual([]);
+    });
+
+    it('replaces a dead stored subscription', async () => {
+        db.agency = stored('sub_old', 'canceled');
+        await deliver();
+        expect(written()).toMatchObject([{ subscription_id: 'sub_1' }]);
+    });
+
+    it('returns 500 when Stripe cannot be reached', async () => {
+        retrieve.mockRejectedValue(new Error('down'));
+        expect((await deliver()).status).toBe(500);
+        expect(recorded()).toBe(0);
     });
 });
