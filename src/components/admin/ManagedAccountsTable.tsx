@@ -27,6 +27,7 @@ import {
 import { Search, ArrowRight, Bot, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 type PlanType = 'self_service' | 'managed';
 type PlanTier = 'starter' | 'growth' | 'agency';
@@ -119,7 +120,7 @@ export function ManagedAccountsTable({ agencies }: ManagedAccountsTableProps) {
 
             if (!res.ok) {
                 const data = await res.json();
-                toast.error('Failed to start impersonation', { description: data.error });
+                toast.error('Failed to start impersonation', { description: errorText(data, 'Please try again.') });
                 setLoadingId(null);
                 return;
             }

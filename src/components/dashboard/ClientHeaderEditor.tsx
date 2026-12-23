@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Pencil, Check, X, Loader2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 interface ClientHeaderEditorProps {
     clientId: string;
@@ -62,7 +63,7 @@ export function ClientHeaderEditor({
 
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                throw new Error(data.error || 'Failed to update client');
+                throw new Error(errorText(data, 'Failed to update client'));
             }
 
             setDisplayName(trimmedName);

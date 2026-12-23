@@ -34,6 +34,7 @@ import { PersonaSelector } from './PersonaSelector';
 import { CriteriaEditor } from './CriteriaEditor';
 import { TestCaseGeneratorDialog } from './TestCaseGeneratorDialog';
 import type { TestSuite, TestCase, TestRun, TestPersona, SuccessCriterion } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface TestSuiteEditorProps {
     suite: TestSuite & {
@@ -147,7 +148,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
 
                 if (!res.ok) {
                     const data = await res.json();
-                    throw new Error(data.error || 'Failed to create test case');
+                    throw new Error(errorText(data, 'Failed to create test case'));
                 }
 
                 const data = await res.json();
@@ -176,7 +177,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
 
                 if (!res.ok) {
                     const data = await res.json();
-                    throw new Error(data.error || 'Failed to update test case');
+                    throw new Error(errorText(data, 'Failed to update test case'));
                 }
 
                 setCases((prev) =>
@@ -214,7 +215,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
             });
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || 'Failed to delete test case');
+                throw new Error(errorText(errData, 'Failed to delete test case'));
             }
             setCases((prev) => prev.filter((_, i) => i !== index));
             toast.success('Test case deleted');
@@ -237,7 +238,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
 
             if (!res.ok) {
                 const data = await res.json();
-                throw new Error(data.error || 'Failed to update suite');
+                throw new Error(errorText(data, 'Failed to update suite'));
             }
 
             setSuiteNameDirty(false);
@@ -267,7 +268,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
 
             if (!createRes.ok) {
                 const data = await createRes.json();
-                throw new Error(data.error || 'Failed to create test run');
+                throw new Error(errorText(data, 'Failed to create test run'));
             }
 
             const { data: run } = await createRes.json();

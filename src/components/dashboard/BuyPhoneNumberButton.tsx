@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Plus, Loader2, PhoneIcon, MapPin, Info } from 'lucide-react';
 import { PROVIDER_LABELS } from '@/lib/constants/config';
+import { errorText } from '@/lib/error-text';
 
 interface BuyPhoneNumberButtonProps {
     agents: { id: string; name: string; provider?: string }[];
@@ -103,7 +104,7 @@ export function BuyPhoneNumberButton({ agents, configuredProviders, onPurchaseCo
 
             if (!response.ok) {
                 const data = await response.json();
-                throw new Error(data.error || 'Failed to purchase number');
+                throw new Error(errorText(data, 'Failed to purchase number'));
             }
 
             setOpen(false);

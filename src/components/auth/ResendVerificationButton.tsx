@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { errorText } from '@/lib/error-text';
 import { Loader2 } from 'lucide-react';
 
 export function ResendVerificationButton({ email }: { email: string }) {
@@ -18,7 +19,7 @@ export function ResendVerificationButton({ email }: { email: string }) {
                 body: JSON.stringify({ email }),
             });
             const data = await response.json();
-            setStatus(response.ok ? data.message : data.error || 'Could not send the email');
+            setStatus(response.ok ? data.message : errorText(data, 'Could not send the email'));
         } catch {
             setStatus('Could not send the email');
         } finally {

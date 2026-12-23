@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { errorText } from '@/lib/error-text';
 import {
     Key,
     Copy,
@@ -219,7 +220,7 @@ export function ApiWebhooksConfig({
                 let errorMsg = `Failed to save (${res.status})`;
                 try {
                     const data = await res.json();
-                    if (data.error) errorMsg = data.error;
+                    errorMsg = errorText(data, errorMsg);
                 } catch {
                     // Response was not JSON (e.g. 502 gateway error)
                 }

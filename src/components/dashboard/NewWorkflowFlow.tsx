@@ -12,6 +12,7 @@ import type { WorkflowTemplate } from '@/lib/workflows/templates';
 import type { Workflow, WorkflowTrigger, WorkflowAction, WorkflowCondition } from '@/types';
 import type { AIWorkflowResponse } from '@/lib/workflows/ai-builder';
 import { aiActionTypes, type WorkflowConnections } from '@/lib/workflows/connections';
+import { errorText } from '@/lib/error-text';
 
 interface NewWorkflowFlowProps {
     agents: { id: string; name: string }[];
@@ -98,7 +99,7 @@ export function NewWorkflowFlow({ agents, clientId, connections }: NewWorkflowFl
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || 'Failed to generate workflow');
+                throw new Error(errorText(errorData, 'Failed to generate workflow'));
             }
 
             if (!response.body) {

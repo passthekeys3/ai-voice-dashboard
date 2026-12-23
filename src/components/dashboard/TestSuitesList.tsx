@@ -23,6 +23,7 @@ import {
 import { TestTube2, MoreHorizontal, Trash2, Bot, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import type { TestSuite, TestRun } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface TestSuitesListProps {
     suites: (TestSuite & {
@@ -75,7 +76,7 @@ export function TestSuitesList({ suites }: TestSuitesListProps) {
             const res = await fetch(`/api/test-suites/${suiteId}`, { method: 'DELETE' });
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                throw new Error(data.error || 'Failed to delete test suite');
+                throw new Error(errorText(data, 'Failed to delete test suite'));
             }
             toast.success('Test suite deleted');
             router.refresh();

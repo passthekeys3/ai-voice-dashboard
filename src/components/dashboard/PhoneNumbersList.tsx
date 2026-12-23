@@ -31,6 +31,7 @@ import {
 import { formatPhoneNumber } from '@/lib/calls/display';
 import { toast } from '@/lib/toast';
 import type { PhoneNumber } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface PhoneNumbersListProps {
     phoneNumbers: PhoneNumber[];
@@ -64,7 +65,7 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
             });
             if (!response.ok) {
                 const data = await response.json().catch(() => ({}));
-                throw new Error(data.error || 'Failed to assign agent');
+                throw new Error(errorText(data, 'Failed to assign agent'));
             }
             toast.success('Agent assigned successfully');
             onDataChange?.();
@@ -92,7 +93,7 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
             const response = await fetch(`/api/phone-numbers/${phoneId}`, { method: 'DELETE' });
             if (!response.ok) {
                 const data = await response.json().catch(() => ({}));
-                throw new Error(data.error || 'Failed to release number');
+                throw new Error(errorText(data, 'Failed to release number'));
             }
             const { outcome } = await response.json().catch(() => ({ outcome: 'released' }));
             if (outcome === 'no_key') {

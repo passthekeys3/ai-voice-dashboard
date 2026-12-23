@@ -21,6 +21,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 export interface Workspace {
     id: string;
@@ -68,7 +69,7 @@ export function RetellWorkspaces({ workspaces, agencies }: { workspaces: Workspa
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                toast.error(data.error || 'Something went wrong');
+                toast.error(errorText(data, 'Something went wrong'));
                 return null;
             }
             router.refresh();

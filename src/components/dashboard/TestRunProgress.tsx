@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import type { TestProgressUpdate } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface TestRunProgressProps {
     runId: string;
@@ -46,7 +47,7 @@ export function TestRunProgress({ runId, onComplete }: TestRunProgressProps) {
 
                 if (!res.ok) {
                     const data = await res.json();
-                    setError(data.error || 'Execution failed');
+                    setError(errorText(data, 'Execution failed'));
                     return;
                 }
 

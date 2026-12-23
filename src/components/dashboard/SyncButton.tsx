@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { RefreshCw } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 export function SyncButton() {
     const [syncing, setSyncing] = useState(false);
@@ -22,7 +23,7 @@ export function SyncButton() {
 
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
-                setResult(`Error: ${errData.error || 'Sync failed'}`);
+                setResult(`Error: ${errorText(errData, 'Sync failed')}`);
                 return;
             }
 

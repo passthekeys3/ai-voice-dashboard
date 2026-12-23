@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import type { Experiment, ExperimentVariant } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface ExperimentResultsProps {
     experiment: Experiment & { variants: ExperimentVariant[] };
@@ -64,7 +65,7 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
             });
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || 'Failed to update experiment');
+                throw new Error(errorText(errData, 'Failed to update experiment'));
             }
             toast.success(newStatus === 'running' ? 'Experiment started' : 'Experiment paused');
             router.refresh();
@@ -104,7 +105,7 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || 'Failed to promote winner');
+                throw new Error(errorText(result, 'Failed to promote winner'));
             }
 
             toast.success('Winner Promoted!', {

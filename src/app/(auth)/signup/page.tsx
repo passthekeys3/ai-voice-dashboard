@@ -14,6 +14,7 @@ import { ResendVerificationButton } from '@/components/auth/ResendVerificationBu
 import { TermsNote } from '@/components/auth/TermsNote';
 import { SignupIntentNote } from '@/components/auth/SignupIntentNote';
 import { forgetIntent, planFromSearch, readIntent, rememberIntent, type SignupIntent } from '@/lib/onboarding/signup-intent';
+import { errorText } from '@/lib/error-text';
 
 export default function SignupPage() {
     const [email, setEmail] = useState('');
@@ -76,7 +77,7 @@ export default function SignupPage() {
             const data = await response.json();
 
             if (!response.ok) {
-                setError(data.error || 'Failed to create account');
+                setError(errorText(data, 'Failed to create account'));
                 return;
             }
 

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import type { ScheduledCall } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface ScheduledCallsListProps {
     upcomingCalls: ScheduledCall[];
@@ -85,7 +86,7 @@ export function ScheduledCallsList({ upcomingCalls, pastCalls }: ScheduledCallsL
             const res = await fetch(`/api/scheduled-calls/${id}`, { method: 'DELETE' });
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || 'Failed to cancel call');
+                throw new Error(errorText(errData, 'Failed to cancel call'));
             }
             router.refresh();
         } catch (err) {

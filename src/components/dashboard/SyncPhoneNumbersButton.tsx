@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { RefreshCw, Loader2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 interface SyncPhoneNumbersButtonProps {
     onSyncComplete?: () => void;
@@ -19,7 +20,7 @@ export function SyncPhoneNumbersButton({ onSyncComplete }: SyncPhoneNumbersButto
 
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
-                toast.error(errData.error || 'Sync failed');
+                toast.error(errorText(errData, 'Sync failed'));
                 return;
             }
 

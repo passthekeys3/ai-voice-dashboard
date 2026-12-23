@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { TermsNote } from '@/components/auth/TermsNote';
 import { SignupIntentNote } from '@/components/auth/SignupIntentNote';
 import { forgetIntent, readIntent, type SignupIntent } from '@/lib/onboarding/signup-intent';
+import { errorText } from '@/lib/error-text';
 
 export default function CompleteSignupPage() {
     const [agencyName, setAgencyName] = useState('');
@@ -45,7 +46,7 @@ export default function CompleteSignupPage() {
             const data = await response.json();
 
             if (!response.ok) {
-                setError(data.error || 'Failed to complete signup');
+                setError(errorText(data, 'Failed to complete signup'));
                 return;
             }
 

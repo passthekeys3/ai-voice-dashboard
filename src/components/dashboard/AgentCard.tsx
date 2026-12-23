@@ -28,6 +28,7 @@ import { formatPhoneNumber } from '@/lib/calls/display';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import type { Agent } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface AgentCardProps {
     agent: Agent & { clients?: { name: string } | null };
@@ -79,7 +80,7 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
             } else {
                 const data = await response.json().catch(() => ({}));
                 toast.error('Failed to delete agent', {
-                    description: data.error || 'An unexpected error occurred',
+                    description: errorText(data, 'An unexpected error occurred'),
                 });
             }
         } catch (error) {

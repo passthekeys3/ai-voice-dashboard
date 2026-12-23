@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { errorText } from '@/lib/error-text';
 
 const CAN = [
     'See your clients, agents, calls and transcripts, campaigns, phone numbers and analytics',
@@ -39,7 +40,7 @@ export function ConsentForm({ authorizationId, name, destination, email, agencyN
                 body: JSON.stringify({ authorization_id: authorizationId, action }),
             });
             const body = await response.json();
-            if (!response.ok) throw new Error(body.error);
+            if (!response.ok) throw new Error(errorText(body, 'Something went wrong. Please try again.'));
             // Stay in the loading state while the browser leaves
             window.location.assign(body.redirect_url);
         } catch (err) {

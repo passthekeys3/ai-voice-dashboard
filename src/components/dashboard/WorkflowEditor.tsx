@@ -22,6 +22,7 @@ import { ActionConfigFields } from './workflows/ActionConfigFields';
 import { ConditionBuilder } from './workflows/ConditionBuilder';
 import { TriggerConfig } from './workflows/TriggerConfig';
 import { canOfferAction, missingConnection, CONNECTION_LABELS, type ConnectionKey, type WorkflowConnections } from '@/lib/workflows/connections';
+import { errorText } from '@/lib/error-text';
 
 interface WorkflowEditorProps {
     workflow?: Workflow;
@@ -185,7 +186,7 @@ export function WorkflowEditor({ workflow, agents, clientId, connections }: Work
 
             if (!response.ok) {
                 const data = await response.json();
-                throw new Error(data.error || 'Failed to save workflow');
+                throw new Error(errorText(data, 'Failed to save workflow'));
             }
 
             window.location.href = clientId ? `/clients/${clientId}` : '/workflows';

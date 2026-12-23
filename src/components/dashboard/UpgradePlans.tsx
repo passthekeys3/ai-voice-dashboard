@@ -10,6 +10,7 @@ import { describePlanSwitch } from '@/lib/billing/describe-plan-switch';
 import { toast } from '@/lib/toast';
 import type { PlanChoice } from '@/lib/onboarding/signup-intent';
 import type { PlanTier, PlanType } from '@/types/database';
+import { errorText } from '@/lib/error-text';
 
 type BillingInterval = 'monthly' | 'yearly';
 
@@ -34,7 +35,7 @@ export function UpgradePlans({ picked, current, clientCount = 0 }: UpgradePlansP
         const send = async (path: string, method: string, body: object) => {
             const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Something went wrong. Your plan has not changed.');
+            if (!response.ok) throw new Error(errorText(data, 'Something went wrong. Your plan has not changed.'));
             return data;
         };
 
@@ -75,7 +76,7 @@ export function UpgradePlans({ picked, current, clientCount = 0 }: UpgradePlansP
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to create checkout session');
+                throw new Error(errorText(data, 'Failed to create checkout session'));
             }
 
             if (data.url) {

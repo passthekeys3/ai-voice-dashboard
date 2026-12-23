@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { errorText } from '@/lib/error-text';
 import { Code, Copy, Check, Globe, Palette } from 'lucide-react';
 
 interface WidgetConfig {
@@ -85,7 +86,7 @@ export function WidgetSettings({
 
             if (!response.ok) {
                 const data = await response.json();
-                throw new Error(data.error || 'Failed to save widget settings');
+                throw new Error(errorText(data, 'Failed to save widget settings'));
             }
 
             setSaved(true);

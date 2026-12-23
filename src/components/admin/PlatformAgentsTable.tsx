@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import { Loader2, Link2, Link2Off } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 interface PlatformAgent {
     external_id: string;
@@ -65,7 +66,7 @@ export function PlatformAgentsTable({ agencies }: PlatformAgentsTableProps) {
             const res = await fetch('/api/admin/agents/platform');
             if (!res.ok) {
                 const data = await res.json();
-                setError(data.error || 'Failed to fetch platform agents');
+                setError(errorText(data, 'Failed to fetch platform agents'));
                 return;
             }
             const data = await res.json();
@@ -93,7 +94,7 @@ export function PlatformAgentsTable({ agencies }: PlatformAgentsTableProps) {
 
             if (!res.ok) {
                 const data = await res.json();
-                toast.error('Failed to assign agent', { description: data.error });
+                toast.error('Failed to assign agent', { description: errorText(data, 'Please try again.') });
                 return;
             }
 
@@ -117,7 +118,7 @@ export function PlatformAgentsTable({ agencies }: PlatformAgentsTableProps) {
 
             if (!res.ok) {
                 const data = await res.json();
-                toast.error('Failed to unassign agent', { description: data.error });
+                toast.error('Failed to unassign agent', { description: errorText(data, 'Please try again.') });
                 return;
             }
 

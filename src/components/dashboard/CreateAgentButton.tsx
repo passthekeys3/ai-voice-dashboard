@@ -25,6 +25,7 @@ import {
 import { Plus, Loader2, Bot, Volume2, Play, Pause } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { PROVIDER_LABELS } from '@/lib/constants/config';
+import { errorText } from '@/lib/error-text';
 
 interface Voice {
     id: string;
@@ -198,7 +199,7 @@ export function CreateAgentButton({ clients, phoneNumbers, availableProviders, b
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to create agent');
+                throw new Error(errorText(data, 'Failed to create agent'));
             }
 
             setOpen(false);

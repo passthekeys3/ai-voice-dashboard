@@ -27,6 +27,7 @@ import {
     ONBOARDING_SKIPPED_MAX_AGE,
     buildPreferenceCookie,
 } from '@/lib/onboarding/cookies';
+import { errorText } from '@/lib/error-text';
 
 interface OnboardingWizardProps {
     agency: { name: string };
@@ -93,7 +94,7 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
 
             if (!response.ok) {
                 const data = await response.json();
-                throw new Error(data.error || 'Failed to save API key');
+                throw new Error(errorText(data, 'Failed to save API key'));
             }
 
             toast.success('API key saved');

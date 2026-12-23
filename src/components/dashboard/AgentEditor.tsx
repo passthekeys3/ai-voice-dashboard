@@ -25,6 +25,7 @@ import { VAPI_VOICE_OPTIONS } from '@/lib/constants/vapi-voices';
 import { CostEstimate } from './CostEstimate';
 import { cn } from '@/lib/utils';
 import type { VoiceProvider } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface PromptSuggestion {
     title: string;
@@ -355,7 +356,7 @@ export function AgentEditor({
 
             if (!dbResponse.ok) {
                 const data = await dbResponse.json();
-                setMessage({ type: 'error', text: data.error || 'Failed to update agent' });
+                setMessage({ type: 'error', text: errorText(data, 'Failed to update agent') });
                 return;
             }
 
@@ -410,7 +411,7 @@ export function AgentEditor({
 
             if (!providerResponse.ok) {
                 const data = await providerResponse.json();
-                setMessage({ type: 'error', text: data.error || 'Failed to update provider' });
+                setMessage({ type: 'error', text: errorText(data, 'Failed to update provider') });
                 return;
             }
 

@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/lib/toast';
 import type { BillingType } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface ClientBillingEditorProps {
     clientId: string;
@@ -157,7 +158,7 @@ export function ClientBillingEditor({
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to create payment setup');
+                throw new Error(errorText(data, 'Failed to create payment setup'));
             }
 
             // For now, show the client_secret in a toast — a full Stripe Elements modal

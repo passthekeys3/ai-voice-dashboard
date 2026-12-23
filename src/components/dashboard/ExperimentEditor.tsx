@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select';
 import { Plus, Trash2, Save, Loader2, FlaskConical } from 'lucide-react';
 import type { Experiment, ExperimentGoal } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface ExperimentEditorProps {
     experiment?: Experiment;
@@ -120,7 +121,7 @@ export function ExperimentEditor({ experiment, agents }: ExperimentEditorProps) 
                 });
                 if (!expRes.ok) {
                     const errData = await expRes.json().catch(() => ({}));
-                    throw new Error(errData.error || 'Failed to update experiment');
+                    throw new Error(errorText(errData, 'Failed to update experiment'));
                 }
                 // Update variants
                 const varRes = await fetch(`/api/experiments/${experiment.id}/variants`, {
@@ -130,7 +131,7 @@ export function ExperimentEditor({ experiment, agents }: ExperimentEditorProps) 
                 });
                 if (!varRes.ok) {
                     const errData = await varRes.json().catch(() => ({}));
-                    throw new Error(errData.error || 'Failed to update variants');
+                    throw new Error(errorText(errData, 'Failed to update variants'));
                 }
             } else {
                 // Create new
@@ -147,7 +148,7 @@ export function ExperimentEditor({ experiment, agents }: ExperimentEditorProps) 
                 });
                 if (!createRes.ok) {
                     const errData = await createRes.json().catch(() => ({}));
-                    throw new Error(errData.error || 'Failed to create experiment');
+                    throw new Error(errorText(errData, 'Failed to create experiment'));
                 }
             }
 

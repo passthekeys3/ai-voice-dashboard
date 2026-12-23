@@ -12,6 +12,7 @@ import { Loader2, Plus, Trash2, FileText, Link, Type, Database, Upload } from 'l
 import { PROVIDER_LABELS } from '@/lib/constants/config';
 import type { AttachedVapiKB } from '@/lib/providers/vapi-kb';
 import type { VoiceProvider } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 interface KBSource {
     source_id: string;
@@ -142,7 +143,7 @@ export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorPr
             if (response.ok) {
                 setKb(data.data);
             } else {
-                setError(data.error || 'Failed to create knowledge base');
+                setError(errorText(data, 'Failed to create knowledge base'));
             }
         } catch (err) {
             console.error('Error creating KB:', err);
@@ -177,7 +178,7 @@ export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorPr
                 fetchKB();
             } else {
                 const data = await response.json();
-                setError(data.error || 'Failed to add text source');
+                setError(errorText(data, 'Failed to add text source'));
             }
         } catch (err) {
             console.error('Error adding text source:', err);
@@ -208,7 +209,7 @@ export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorPr
                 fetchKB();
             } else {
                 const data = await response.json();
-                setError(data.error || 'Failed to add URL source');
+                setError(errorText(data, 'Failed to add URL source'));
             }
         } catch (err) {
             console.error('Error adding URL source:', err);
@@ -244,7 +245,7 @@ export function KnowledgeBaseEditor({ agentId, provider }: KnowledgeBaseEditorPr
                 fetchKB();
             } else {
                 const data = await response.json();
-                setError(data.error || 'Failed to upload file');
+                setError(errorText(data, 'Failed to upload file'));
             }
         } catch (err) {
             console.error('Error uploading file:', err);

@@ -23,6 +23,7 @@ import {
 import { toast } from '@/lib/toast';
 import { OAuthResultToast } from './OAuthResultToast';
 import type { IntegrationSource } from '@/lib/integrations/resolve';
+import { errorText } from '@/lib/error-text';
 
 /* ── Types ─────────────────────────────────────────────────────── */
 
@@ -225,7 +226,7 @@ export function ClientIntegrationsEditor({ clientId, isPortal = false, unavailab
 
             if (!res.ok) {
                 const data = await res.json();
-                throw new Error(data.error || 'Failed to save');
+                throw new Error(errorText(data, 'Failed to save'));
             }
 
             toast.success('Integration settings saved');

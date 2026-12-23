@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Loader2, TestTube2, Bot } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 interface Agent {
     id: string;
@@ -74,7 +75,7 @@ export default function NewTestSuitePage() {
 
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || 'Failed to create test suite');
+                throw new Error(errorText(errData, 'Failed to create test suite'));
             }
 
             const data = await res.json();

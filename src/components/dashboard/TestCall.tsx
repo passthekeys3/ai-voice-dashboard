@@ -9,6 +9,7 @@ import type { RetellWebClient as BaseRetellWebClient } from 'retell-client-js-sd
 import type { VoiceProvider } from '@/types';
 import { vapiErrorMessage } from '@/lib/providers/vapi-error';
 import { subscribeToCallTranscript } from '@/lib/realtime/subscribe-transcript';
+import { errorText } from '@/lib/error-text';
 
 // Extend the SDK type with methods that exist at runtime but aren't in the type definitions
 interface RetellWebClient extends BaseRetellWebClient {
@@ -127,7 +128,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         const response = await fetch(`/api/agents/${agentId}/webcall`, { method: 'POST' });
         const result = await response.json();
         if (!response.ok) {
-            throw new Error(result.error || 'Failed to create call');
+            throw new Error(errorText(result, 'Failed to create call'));
         }
         const accessToken = result.data?.access_token;
         const _callId = result.data?.call_id;
@@ -201,7 +202,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
         const response = await fetch(`/api/agents/${agentId}/webcall`, { method: 'POST' });
         const result = await response.json();
         if (!response.ok) {
-            throw new Error(result.error || 'Failed to create call');
+            throw new Error(errorText(result, 'Failed to create call'));
         }
         const publicKey = result.data?.vapi_public_key;
         const assistantId = result.data?.assistant_id;
@@ -289,7 +290,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
 
         const result = await response.json();
         if (!response.ok) {
-            throw new Error(result.error || 'Failed to initiate call');
+            throw new Error(errorText(result, 'Failed to initiate call'));
         }
 
         setBlandCallId(result.data?.call_id || null);

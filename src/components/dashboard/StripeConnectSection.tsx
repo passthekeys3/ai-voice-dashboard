@@ -14,6 +14,7 @@ import { ExternalLink, Link2, Link2Off, AlertCircle, CheckCircle2, Loader2, Save
 import { TierGateCard } from '@/components/ui/tier-gate';
 import { hasFeature } from '@/lib/billing/tiers';
 import type { PlanTier } from '@/lib/billing/tiers';
+import { errorText } from '@/lib/error-text';
 
 interface ConnectStatus {
     connected: boolean;
@@ -104,7 +105,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to update platform fee');
+                throw new Error(errorText(data, 'Failed to update platform fee'));
             }
 
             setSuccessMessage('Platform fee updated successfully');
@@ -131,7 +132,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to start Stripe Connect onboarding');
+                throw new Error(errorText(data, 'Failed to start Stripe Connect onboarding'));
             }
 
             if (data.url) {
@@ -156,7 +157,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to open Stripe Dashboard');
+                throw new Error(errorText(data, 'Failed to open Stripe Dashboard'));
             }
 
             if (data.url) {
@@ -189,7 +190,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to disconnect');
+                throw new Error(errorText(data, 'Failed to disconnect'));
             }
 
             setStatus({ connected: false });

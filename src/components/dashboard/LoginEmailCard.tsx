@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 interface Props {
     email: string;
@@ -35,7 +36,7 @@ export function LoginEmailCard({ email, pending: initialPending, usesGoogle, isP
             });
             const data = await res.json().catch(() => null);
             if (!res.ok) {
-                setError(typeof data?.error === 'string' ? data.error : 'Something went wrong. Please try again.');
+                setError(errorText(data, 'Something went wrong. Please try again.'));
                 return;
             }
             setPending(data.pending);

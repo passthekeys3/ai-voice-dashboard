@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { RefreshCw, Key, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import type { Agency } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 // Values masked by the server look like "...abc1" — they are not real keys
 const isMasked = (v?: string | null): boolean => !!v?.startsWith('...');
@@ -72,7 +73,7 @@ export function ProviderKeysForm({ agency }: { agency: Agency }) {
 
             if (!response.ok) {
                 const data = await response.json();
-                setKeysError(data.error || 'Failed to save API keys');
+                setKeysError(errorText(data, 'Failed to save API keys'));
                 return;
             }
 
@@ -97,7 +98,7 @@ export function ProviderKeysForm({ agency }: { agency: Agency }) {
 
             if (!response.ok) {
                 const data = await response.json();
-                setSyncResult(`Error: ${data.error || 'Sync failed'}`);
+                setSyncResult(`Error: ${errorText(data, 'Sync failed')}`);
                 return;
             }
 

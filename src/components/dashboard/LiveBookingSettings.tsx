@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CalendarCheck, Loader2 } from 'lucide-react';
 import { hourLabel } from '@/lib/timezone/calling-window';
+import { errorText } from '@/lib/error-text';
 
 type CalendarKind = 'google' | 'ghl' | 'calendly';
 
@@ -65,7 +66,7 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
         try {
             const res = await fetch(`/api/agents/${agentId}/live-booking`);
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error || 'Failed to load live booking');
+            if (!res.ok) throw new Error(errorText(json, 'Failed to load live booking'));
             const d = json.data as LoadedData;
             setData(d);
             const calendar: CalendarKind = d.settings?.calendar
@@ -104,7 +105,7 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
                 body: JSON.stringify(next),
             });
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error || 'Failed to save');
+            if (!res.ok) throw new Error(errorText(json, 'Failed to save'));
             setForm(json.data.settings);
             setSaved(next.enabled ? 'Live booking is on for this agent.' : 'Saved. Live booking is off.');
         } catch (e) {

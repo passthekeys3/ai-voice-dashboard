@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { errorText } from '@/lib/error-text';
 
 interface Props {
     link: { a: 'confirm' | 'cancel'; u: string; i: string; t: string } | null;
@@ -28,7 +29,7 @@ export function ConfirmEmailChange({ link, email }: Props) {
             });
             const data = await res.json().catch(() => null);
             if (res.ok) setDone(true);
-            else setError(typeof data?.error === 'string' ? data.error : 'Something went wrong. Please try again.');
+            else setError(errorText(data, 'Something went wrong. Please try again.'));
         } catch {
             setError('Something went wrong. Please try again.');
         } finally {

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Key, Eye, EyeOff, X } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { API_KEY_PATTERN, API_KEY_MAX_LENGTH } from '@/lib/integrations/validate-integrations';
+import { errorText } from '@/lib/error-text';
 
 interface ClientApiKeysEditorProps {
     clientId: string;
@@ -128,7 +129,7 @@ export function ClientApiKeysEditor({
 
             if (!response.ok) {
                 const data = await response.json().catch(() => ({}));
-                throw new Error(data.error?.message || data.error || 'Failed to save API keys');
+                throw new Error(errorText(data, 'Failed to save API keys'));
             }
 
             toast.success('API keys updated');

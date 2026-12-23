@@ -37,6 +37,7 @@ import {
     type KpiMetric,
 } from '@/lib/kpis/definition';
 import { describeKpi } from '@/lib/kpis/describe';
+import { errorText } from '@/lib/error-text';
 
 interface KpiManagerProps {
     kpis: CustomKpi[];
@@ -242,7 +243,7 @@ export function KpiManager({ kpis, clients, agents }: KpiManagerProps) {
                 body: JSON.stringify(payload),
             });
             const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Failed to save KPI');
+            if (!response.ok) throw new Error(errorText(data, 'Failed to save KPI'));
 
             toast.success(isNew ? 'KPI created' : 'KPI updated');
             setEditing(null);
@@ -266,7 +267,7 @@ export function KpiManager({ kpis, clients, agents }: KpiManagerProps) {
         try {
             const response = await fetch(`/api/kpis/${kpi.id}`, { method: 'DELETE' });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || 'Failed to delete KPI');
+            if (!response.ok) throw new Error(errorText(data, 'Failed to delete KPI'));
             toast.success('KPI deleted');
             router.refresh();
         } catch (err) {

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { RetellWebClient as BaseRetellWebClient } from 'retell-client-js-sdk';
 import { subscribeToCallTranscript } from '@/lib/realtime/subscribe-transcript';
+import { errorText } from '@/lib/error-text';
 
 // Extend the SDK type with methods that exist at runtime but aren't in the type definitions
 interface RetellWebClient extends BaseRetellWebClient {
@@ -177,7 +178,7 @@ export function WidgetCallUI({ agentId, agentName, provider, widgetConfig, brand
 
             if (!response.ok) {
                 const data = await response.json();
-                throw new Error(data.error || 'Failed to create call session');
+                throw new Error(errorText(data, 'Failed to create call session'));
             }
 
             const { access_token, call_id, transcript_channel, transport, ice_servers } = await response.json();

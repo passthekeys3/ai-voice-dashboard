@@ -11,6 +11,7 @@ import type { PlanTier, PlanType } from '@/types/database';
 import { formatDuration } from '@/lib/utils';
 import { maxAgentsDisplay } from '@/lib/billing/format-limit';
 import { getTrialStatus, trialHeadline } from '@/lib/billing/trial';
+import { errorText } from '@/lib/error-text';
 
 type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'unpaid' | 'incomplete' | 'incomplete_expired' | 'paused' | 'expired' | null;
 
@@ -125,7 +126,8 @@ export function BillingSection() {
                 if (err instanceof Error && err.name === 'AbortError') return;
                 setError('Failed to load billing information');
             } finally {
-                setLoading(false);
+                // A cancelled request is followed by another one
+                if (!controller.signal.aborted) setLoading(false);
             }
         }
 
@@ -149,7 +151,7 @@ export function BillingSection() {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to open billing portal');
+                throw new Error(errorText(data, 'Failed to open billing portal'));
             }
 
             if (data.url) {

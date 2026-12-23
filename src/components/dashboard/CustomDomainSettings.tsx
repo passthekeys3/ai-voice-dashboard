@@ -23,6 +23,7 @@ import { TierGateCard } from '@/components/ui/tier-gate';
 import { hasFeature } from '@/lib/billing/tiers';
 import { toast } from '@/lib/toast';
 import type { PlanTier } from '@/lib/billing/tiers';
+import { errorText } from '@/lib/error-text';
 
 interface DomainConfig {
     custom_domain: string | null;
@@ -137,7 +138,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
             const data = await response.json();
 
             if (!response.ok) {
-                setError(data.error || 'Failed to save domain');
+                setError(errorText(data, 'Failed to save domain'));
                 return;
             }
 
@@ -177,7 +178,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
             const data = await response.json();
 
             if (!response.ok) {
-                setError(data.error || 'Failed to save subdomain');
+                setError(errorText(data, 'Failed to save subdomain'));
                 return;
             }
 
@@ -204,7 +205,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
             const data = await response.json();
 
             if (!response.ok) {
-                setError(data.error || 'Verification failed');
+                setError(errorText(data, 'Verification failed'));
                 return;
             }
 
@@ -248,7 +249,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
 
             if (!response.ok) {
                 const data = await response.json();
-                setError(data.error || 'Failed to remove domain');
+                setError(errorText(data, 'Failed to remove domain'));
                 return;
             }
 

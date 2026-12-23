@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LocalTime } from '@/components/ui/local-time';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 export interface ConnectedAssistant {
     id: string;
@@ -38,7 +39,7 @@ export function ConnectedAssistants({ initial, serverUrl }: ConnectedAssistantsP
         setBusyId(assistant.id);
         try {
             const response = await fetch(`/api/assistants/${assistant.id}`, { method: 'DELETE' });
-            if (!response.ok) throw new Error((await response.json()).error);
+            if (!response.ok) throw new Error(errorText(await response.json().catch(() => null), 'Could not disconnect. Please try again.'));
             setAssistants((list) => list?.filter((a) => a.id !== assistant.id) ?? null);
             toast.success(`${assistant.name} disconnected`);
         } catch (err) {

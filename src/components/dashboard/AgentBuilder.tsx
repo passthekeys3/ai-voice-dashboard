@@ -19,6 +19,7 @@ import { clearDraft, loadDraft, storeDraft } from '@/lib/agent-builder/saved-dra
 import { ConnectProviderDialog } from './ConnectProviderDialog';
 import { createClient } from '@/lib/supabase/client';
 import { defaultModelsFor } from '@/lib/constants/config';
+import { errorText } from '@/lib/error-text';
 
 /** Data returned from the apply API after successful agent creation */
 export interface CreatedAgentData {
@@ -271,7 +272,7 @@ export function AgentBuilder({
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || 'Failed to generate response');
+                throw new Error(errorText(errorData, 'Failed to generate response'));
             }
 
             if (!response.body) {
@@ -406,7 +407,7 @@ export function AgentBuilder({
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || 'Failed to create agent');
+                throw new Error(errorText(errorData, 'Failed to create agent'));
             }
 
             const { data } = await response.json();

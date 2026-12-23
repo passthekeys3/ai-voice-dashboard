@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { errorText } from '@/lib/error-text';
 import { Loader2, Sparkles, AlertCircle } from 'lucide-react';
 
 interface GeneratedCase {
@@ -56,7 +57,7 @@ export function TestCaseGeneratorDialog({
 
             if (!res.ok) {
                 const data = await res.json();
-                throw new Error(data.error || 'Generation failed');
+                throw new Error(errorText(data, 'Generation failed'));
             }
 
             const reader = res.body?.getReader();
@@ -130,7 +131,7 @@ export function TestCaseGeneratorDialog({
 
             if (!res.ok) {
                 const data = await res.json();
-                throw new Error(data.error || 'Failed to save test cases');
+                throw new Error(errorText(data, 'Failed to save test cases'));
             }
 
             onCasesAdded();

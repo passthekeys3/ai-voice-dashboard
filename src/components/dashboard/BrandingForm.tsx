@@ -13,6 +13,7 @@ import { Eye, Palette, Mail, Phone, Globe, Loader2, CheckCircle2 } from 'lucide-
 import { toast } from '@/lib/toast';
 import { HEX_COLOR_PATTERN } from '@/lib/validation';
 import type { Agency } from '@/types';
+import { errorText } from '@/lib/error-text';
 
 export function BrandingForm({ agency }: { agency: Agency }) {
     const router = useRouter();
@@ -74,7 +75,7 @@ export function BrandingForm({ agency }: { agency: Agency }) {
 
             if (!response.ok) {
                 const data = await response.json();
-                setBrandingError(data.error || 'Failed to save branding');
+                setBrandingError(errorText(data, 'Failed to save branding'));
                 return;
             }
 

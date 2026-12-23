@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Plus, Loader2, CalendarClock } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import { errorText } from '@/lib/error-text';
 
 /** The day on the user's own calendar, as a date input wants it. toISOString() would give the UTC day. */
 function localDay(date: Date): string {
@@ -101,7 +102,7 @@ export function ScheduleCallButton({ agents }: ScheduleCallButtonProps) {
 
             if (!response.ok) {
                 const data = await response.json();
-                throw new Error(data.error || 'Failed to schedule call');
+                throw new Error(errorText(data, 'Failed to schedule call'));
             }
 
             const { timezone_info: moved } = await response.json().catch(() => ({}));

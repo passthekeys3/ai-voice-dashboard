@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { rememberIntent } from '@/lib/onboarding/signup-intent';
 import type { LLMBuilderResponse } from '@/lib/agent-builder/types';
+import { errorText } from '@/lib/error-text';
 
 const STARTER_PROMPTS = [
     {
@@ -118,7 +119,7 @@ export function AgentPreviewDemo() {
                 if (response.status === 429) {
                     setError('You\'ve reached the preview limit. Sign up for unlimited access.');
                 } else {
-                    setError(data.error || 'Something went wrong. Please try again.');
+                    setError(errorText(data, 'Something went wrong. Please try again.'));
                 }
                 return;
             }
