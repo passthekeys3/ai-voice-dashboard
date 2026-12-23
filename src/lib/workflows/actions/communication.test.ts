@@ -50,6 +50,11 @@ describe('handleSendEmail with extracted fields', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it('comes from the agency by name', async () => {
+        await handleSendEmail(action({ to: 'a@b.com', subject: 'x' }), call(), 'Bright Agency');
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toMatch(/^"Bright Agency" <[^<>\s]+@[^<>\s]+>$/);
+    });
+
     it('validates reply_to', async () => {
         const res = await handleSendEmail(action({ to: 'a@b.com', subject: 'x', reply_to: 'nope' }), call());
         expect(res.success).toBe(false);

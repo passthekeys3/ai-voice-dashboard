@@ -6,6 +6,7 @@ import type { WorkflowAction } from '@/types';
 import type { CallData, ActionHandlerResult } from './types';
 import { resolveTemplate, renderTemplate, escapeHtml, EXTERNAL_API_TIMEOUT } from '../executor';
 import { extractedToString } from '../extracted';
+import { fromWithName } from '@/lib/email/send';
 
 export async function handleSendSms(
     action: WorkflowAction,
@@ -84,6 +85,8 @@ export async function sendSms(to: string, message: string): Promise<ActionHandle
 export async function handleSendEmail(
     action: WorkflowAction,
     callData: CallData,
+    /** The agency's name, shown as the sender in place of ours */
+    senderName?: string,
 ): Promise<ActionHandlerResult> {
     const rawConfig = action.config as Record<string, string>;
     // Sanitize resolved values to prevent header injection
@@ -143,7 +146,7 @@ export async function handleSendEmail(
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            from: fromEmail,
+            from: fromWithName(fromEmail, senderName),
             to: [to],
             ...(replyTo ? { reply_to: replyTo } : {}),
             subject,

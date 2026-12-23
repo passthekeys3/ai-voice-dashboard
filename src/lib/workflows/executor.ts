@@ -5,6 +5,7 @@
  */
 
 import { logWarning } from '@/lib/error-logger';
+import { emailIdentity } from '@/lib/email/white-label';
 import { extractedToString } from './extracted';
 import type { Workflow, WorkflowAction, WorkflowCondition, ActionResult } from '@/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -212,13 +213,14 @@ async function executeActionWithRetry(
     hubspotConfig?: { accessToken: string },
     gcalConfig?: { accessToken: string; calendarId: string },
     calendlyConfig?: { apiToken: string; userUri: string; defaultEventTypeUri?: string },
+    senderName?: string,
     maxRetries: number = 2,
     baseDelayMs: number = 1000
 ): Promise<{ success: boolean; error?: string; attempts: number }> {
     let lastError: string | undefined;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        const result = await executeAction(action, callData, ghlConfig, hubspotConfig, gcalConfig, calendlyConfig);
+        const result = await executeAction(action, callData, ghlConfig, hubspotConfig, gcalConfig, calendlyConfig, senderName);
 
         if (result.success) {
             return { success: true, attempts: attempt + 1 };
@@ -250,7 +252,8 @@ async function executeAction(
     ghlConfig?: { apiKey: string; locationId: string },
     hubspotConfig?: { accessToken: string },
     gcalConfig?: { accessToken: string; calendarId: string },
-    calendlyConfig?: { apiToken: string; userUri: string; defaultEventTypeUri?: string }
+    calendlyConfig?: { apiToken: string; userUri: string; defaultEventTypeUri?: string },
+    senderName?: string
 ): Promise<{ success: boolean; error?: string }> {
     try {
         switch (action.type) {
@@ -342,7 +345,7 @@ async function executeAction(
                 return await handleSendSms(action, callData);
 
             case 'send_email':
-                return await handleSendEmail(action, callData);
+                return await handleSendEmail(action, callData, senderName);
 
             case 'send_slack':
                 return await handleSendSlack(action, callData);
@@ -369,6 +372,13 @@ async function executeAction(
     }
 }
 
+/** The name an agency's emails come from. If it can't be read, a neutral one, never ours. */
+async function agencySenderName(supabase: SupabaseClient, agencyId: string): Promise<string> {
+    const { data, error } = await supabase.from('agencies').select('name, branding').eq('id', agencyId).single();
+    if (error) console.error('Sender name lookup failed:', error.code);
+    return emailIdentity({ name: data?.name ?? '', branding: data?.branding }).fromName;
+}
+
 /**
  * Execute all matching workflows for a call event
  */
@@ -383,6 +393,7 @@ export async function executeWorkflows(
 ): Promise<ExecutionResult[]> {
     const results: ExecutionResult[] = [];
     const { supabase, agencyId } = options || {};
+    let senderName: string | undefined;
 
     for (const workflow of workflows) {
         if (!workflow.is_active) continue;
@@ -452,7 +463,11 @@ export async function executeWorkflows(
             const actionStartTime = Date.now();
             const actionStartedAt = new Date().toISOString();
 
-            const actionResult = await executeActionWithRetry(action, callData, ghlConfig, hubspotConfig, gcalConfig, calendlyConfig);
+            if (action.type === 'send_email' && supabase && agencyId) {
+                senderName ??= await agencySenderName(supabase, agencyId);
+            }
+
+            const actionResult = await executeActionWithRetry(action, callData, ghlConfig, hubspotConfig, gcalConfig, calendlyConfig, senderName);
 
             const actionEndTime = Date.now();
 
