@@ -68,7 +68,7 @@ export function FilterableClientGrid({ clients }: FilterableClientGridProps) {
             />
 
             {filteredClients.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {filteredClients.map((client) => {
                         const agentCount = client.agents?.length || 0;
                         const uniqueProviders = [...new Set(client.agents?.map(a => a.provider) || [])];
@@ -96,35 +96,30 @@ export function FilterableClientGrid({ clients }: FilterableClientGridProps) {
                                         </Badge>
                                     </CardHeader>
                                     <CardContent>
-                                        <div className="flex items-center justify-between gap-2">
-                                            <div className="flex items-center gap-3 text-sm text-muted-foreground min-w-0">
-                                                <div className="flex items-center gap-1.5">
-                                                    <Bot className="h-3.5 w-3.5" />
-                                                    <span>{agentCount} agent{agentCount !== 1 ? 's' : ''}</span>
-                                                    {uniqueProviders.length > 0 && (
-                                                        <div className="flex gap-1 ml-0.5">
-                                                            {uniqueProviders.map(p => (
-                                                                <span
-                                                                    key={p}
-                                                                    className={cn(
-                                                                        'inline-block h-2 w-2 rounded-full',
-                                                                        providerDotColor[p] || 'bg-gray-400 dark:bg-gray-500'
-                                                                    )}
-                                                                    title={p.charAt(0).toUpperCase() + p.slice(1)}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <span className="text-border">·</span>
-                                                <div className="flex items-center gap-1.5">
-                                                    <Phone className="h-3.5 w-3.5" />
-                                                    <span>{callCount.toLocaleString()} call{callCount !== 1 ? 's' : ''}</span>
-                                                </div>
+                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                                            <div className="flex items-center gap-1.5">
+                                                <Bot className="h-3.5 w-3.5" />
+                                                <span>{agentCount} agent{agentCount !== 1 ? 's' : ''}</span>
+                                                {uniqueProviders.length > 0 && (
+                                                    <div className="flex gap-1 ml-0.5">
+                                                        {uniqueProviders.map(p => (
+                                                            <span
+                                                                key={p}
+                                                                className={cn(
+                                                                    'inline-block h-2 w-2 rounded-full',
+                                                                    providerDotColor[p] || 'bg-gray-400 dark:bg-gray-500'
+                                                                )}
+                                                                title={p.charAt(0).toUpperCase() + p.slice(1)}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
-                                            <span className="text-sm text-muted-foreground hover:text-foreground">
-                                                View Details &rarr;
-                                            </span>
+                                            <span className="text-border">·</span>
+                                            <div className="flex items-center gap-1.5">
+                                                <Phone className="h-3.5 w-3.5" />
+                                                <span>{callCount.toLocaleString()} call{callCount !== 1 ? 's' : ''}</span>
+                                            </div>
                                         </div>
                                     </CardContent>
                                 </Card>
