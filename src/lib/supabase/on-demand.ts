@@ -8,7 +8,19 @@ export async function loadClient() {
     return createClient();
 }
 
+/**
+ * Signs out here even if Supabase can't be reached, or if the site was updated since this tab
+ * opened and the client can no longer be downloaded.
+ */
 export async function signOut() {
-    const supabase = await loadClient();
-    await supabase.auth.signOut();
+    try {
+        const supabase = await loadClient();
+        await supabase.auth.signOut();
+    } catch (error) {
+        console.error('Sign-out could not reach the server:', error instanceof Error ? error.message : 'Unknown error');
+    }
+    for (const cookie of document.cookie.split('; ')) {
+        const name = cookie.split('=')[0];
+        if (/^sb-.+-auth-token/.test(name)) document.cookie = `${name}=; path=/; max-age=0`;
+    }
 }
