@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,6 +36,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [platformFee, setPlatformFee] = useState<string>('0');
     const [feeLoading, setFeeLoading] = useState(false);
+    const { confirm, confirmDialog } = useConfirm();
 
     // Auto-clear success message with cleanup
     useEffect(() => {
@@ -168,9 +170,13 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
     };
 
     const handleDisconnect = async () => {
-        if (!confirm('Are you sure you want to disconnect your Stripe account? This will remove payment methods for all your clients.')) {
-            return;
-        }
+        const confirmed = await confirm({
+            title: 'Disconnect your Stripe account?',
+            description: 'This removes the saved payment methods for all your clients.',
+            actionLabel: 'Disconnect Stripe',
+            destructive: true,
+        });
+        if (!confirmed) return;
 
         setActionLoading('disconnect');
         setError(null);
@@ -249,13 +255,13 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
             <CardContent className="space-y-6">
                 {/* Messages */}
                 {error && (
-                    <div className="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/20 rounded-md flex items-start gap-2">
+                    <div className="p-3 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/20 rounded-md flex items-start gap-2">
                         <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                         {error}
                     </div>
                 )}
                 {successMessage && (
-                    <div className="p-3 text-sm text-green-600 bg-green-50 dark:bg-green-950/20 rounded-md flex items-start gap-2">
+                    <div className="p-3 text-sm text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/20 rounded-md flex items-start gap-2">
                         <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
                         {successMessage}
                     </div>
@@ -404,7 +410,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
 
                         {/* Requirements Warning */}
                         {hasRequirements && (
-                            <div className="p-3 text-sm text-amber-600 bg-amber-50 dark:bg-amber-950/20 rounded-md flex items-start gap-2">
+                            <div className="p-3 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 rounded-md flex items-start gap-2">
                                 <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                                 Your Stripe account has {status.requirements!.currently_due} pending requirement(s).
                                 Open your Stripe Dashboard to resolve them.
@@ -455,6 +461,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
                     </div>
                 )}
             </CardContent>
+            {confirmDialog}
         </Card>
     );
 }

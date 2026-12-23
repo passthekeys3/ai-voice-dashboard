@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Badge } from '@/components/ui/badge';
 import {
     Table,
@@ -24,6 +25,7 @@ import {
     Clock,
     Loader2,
 } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import type { ScheduledCall } from '@/types';
 
 interface ScheduledCallsListProps {
@@ -32,10 +34,10 @@ interface ScheduledCallsListProps {
 }
 
 const statusConfig: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-    pending: { label: 'Pending', icon: Clock, color: 'text-yellow-500' },
+    pending: { label: 'Pending', icon: Clock, color: 'text-yellow-700 dark:text-yellow-400' },
     in_progress: { label: 'In Progress', icon: Loader2, color: 'text-blue-500' },
-    completed: { label: 'Completed', icon: CheckCircle, color: 'text-green-500' },
-    failed: { label: 'Failed', icon: AlertCircle, color: 'text-red-500' },
+    completed: { label: 'Completed', icon: CheckCircle, color: 'text-green-700 dark:text-green-400' },
+    failed: { label: 'Failed', icon: AlertCircle, color: 'text-red-700 dark:text-red-400' },
     cancelled: { label: 'Cancelled', icon: XCircle, color: 'text-slate-500' },
 };
 
@@ -66,9 +68,17 @@ function formatTimeUntil(dateString: string) {
 export function ScheduledCallsList({ upcomingCalls, pastCalls }: ScheduledCallsListProps) {
     const router = useRouter();
     const [cancelling, setCancelling] = useState<string | null>(null);
+    const { confirm, confirmDialog } = useConfirm();
 
     const handleCancel = async (id: string) => {
-        if (!confirm('Are you sure you want to cancel this scheduled call?')) return;
+        const confirmed = await confirm({
+            title: 'Cancel this scheduled call?',
+            description: 'The call won\'t be made. You can schedule it again later.',
+            actionLabel: 'Cancel call',
+            cancelLabel: 'Keep it',
+            destructive: true,
+        });
+        if (!confirmed) return;
 
         setCancelling(id);
         try {
@@ -80,7 +90,9 @@ export function ScheduledCallsList({ upcomingCalls, pastCalls }: ScheduledCallsL
             router.refresh();
         } catch (err) {
             console.error('Failed to cancel call:', err);
-            alert(err instanceof Error ? err.message : 'Failed to cancel call');
+            toast.error('Failed to cancel call', {
+                description: err instanceof Error ? err.message : 'Please try again',
+            });
         } finally {
             setCancelling(null);
         }
@@ -127,7 +139,7 @@ export function ScheduledCallsList({ upcomingCalls, pastCalls }: ScheduledCallsL
                                 )}
                             </div>
                             {call.error_message && (
-                                <div className="text-xs text-red-500 truncate">{call.error_message}</div>
+                                <div className="text-xs text-red-700 dark:text-red-400 truncate">{call.error_message}</div>
                             )}
                             {showActions && call.status === 'pending' && (
                                 <Button
@@ -206,7 +218,7 @@ export function ScheduledCallsList({ upcomingCalls, pastCalls }: ScheduledCallsL
                                             <span>{status.label}</span>
                                         </div>
                                         {call.error_message && (
-                                            <div className="text-xs text-red-500 mt-1 truncate max-w-[200px]">
+                                            <div className="text-xs text-red-700 dark:text-red-400 mt-1 truncate max-w-[200px]">
                                                 {call.error_message}
                                             </div>
                                         )}
@@ -304,6 +316,7 @@ export function ScheduledCallsList({ upcomingCalls, pastCalls }: ScheduledCallsL
                     </CardContent>
                 </Card>
             </TabsContent>
+            {confirmDialog}
         </Tabs>
     );
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Badge } from '@/components/ui/badge';
 import {
     Table,
@@ -59,9 +60,16 @@ function getRunStatusBadge(run: TestRun) {
 
 export function TestSuitesList({ suites }: TestSuitesListProps) {
     const router = useRouter();
+    const { confirm, confirmDialog } = useConfirm();
 
-    const handleDelete = async (suiteId: string) => {
-        if (!confirm('Are you sure you want to delete this test suite? All test cases and run history will be lost.')) return;
+    const handleDelete = async (suiteId: string, name: string) => {
+        const confirmed = await confirm({
+            title: `Delete "${name}"?`,
+            description: 'This also deletes its test cases and run history. This can\'t be undone.',
+            actionLabel: 'Delete suite',
+            destructive: true,
+        });
+        if (!confirmed) return;
 
         try {
             const res = await fetch(`/api/test-suites/${suiteId}`, { method: 'DELETE' });
@@ -131,10 +139,10 @@ export function TestSuitesList({ suites }: TestSuitesListProps) {
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                             <DropdownMenuItem
-                                                className="text-red-600 focus:text-red-600"
+                                                className="text-red-600 dark:text-red-400 focus:text-red-600"
                                                 onClick={(e: React.MouseEvent) => {
                                                     e.stopPropagation();
-                                                    handleDelete(suite.id);
+                                                    handleDelete(suite.id, suite.name);
                                                 }}
                                             >
                                                 <Trash2 className="h-4 w-4 mr-2" />
@@ -159,9 +167,9 @@ export function TestSuitesList({ suites }: TestSuitesListProps) {
                                     </div>
                                     {latestRun?.avg_score != null && (
                                         <span className={`text-sm font-medium ${
-                                            latestRun.avg_score >= 80 ? 'text-green-600' :
-                                            latestRun.avg_score >= 60 ? 'text-amber-600' :
-                                            'text-red-600'
+                                            latestRun.avg_score >= 80 ? 'text-green-700 dark:text-green-400' :
+                                            latestRun.avg_score >= 60 ? 'text-amber-700 dark:text-amber-400' :
+                                            'text-red-600 dark:text-red-400'
                                         }`}>
                                             {latestRun.avg_score}%
                                         </span>
@@ -225,9 +233,9 @@ export function TestSuitesList({ suites }: TestSuitesListProps) {
                                     <TableCell className="text-center">
                                         {latestRun?.avg_score != null ? (
                                             <span className={`text-sm font-medium ${
-                                                latestRun.avg_score >= 80 ? 'text-green-600' :
-                                                latestRun.avg_score >= 60 ? 'text-amber-600' :
-                                                'text-red-600'
+                                                latestRun.avg_score >= 80 ? 'text-green-700 dark:text-green-400' :
+                                                latestRun.avg_score >= 60 ? 'text-amber-700 dark:text-amber-400' :
+                                                'text-red-600 dark:text-red-400'
                                             }`}>
                                                 {latestRun.avg_score}%
                                             </span>
@@ -244,10 +252,10 @@ export function TestSuitesList({ suites }: TestSuitesListProps) {
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
-                                                    className="text-red-600 focus:text-red-600"
+                                                    className="text-red-600 dark:text-red-400 focus:text-red-600"
                                                     onClick={(e: React.MouseEvent) => {
                                                         e.stopPropagation();
-                                                        handleDelete(suite.id);
+                                                        handleDelete(suite.id, suite.name);
                                                     }}
                                                 >
                                                     <Trash2 className="h-4 w-4 mr-2" />
@@ -263,6 +271,7 @@ export function TestSuitesList({ suites }: TestSuitesListProps) {
                 </Table>
                 </div>
             </CardContent>
+            {confirmDialog}
         </Card>
     );
 }

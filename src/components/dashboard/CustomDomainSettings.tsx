@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +63,7 @@ interface VerificationResult {
 export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier | null }) {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const { confirm, confirmDialog } = useConfirm();
     const [verifying, setVerifying] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
@@ -228,9 +230,13 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
     };
 
     const handleRemoveDomain = async () => {
-        if (!confirm('Are you sure you want to remove your custom domain?')) {
-            return;
-        }
+        const confirmed = await confirm({
+            title: 'Remove your custom domain?',
+            description: `${config?.custom_domain ?? 'Your domain'} will stop opening your client portal.`,
+            actionLabel: 'Remove domain',
+            destructive: true,
+        });
+        if (!confirmed) return;
 
         setSaving(true);
         setError(null);
@@ -298,13 +304,13 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
             <CardContent className="space-y-6">
                 {/* Success/Error Messages */}
                 {success && (
-                    <div className="p-3 text-sm text-green-600 bg-green-50 dark:bg-green-950 dark:text-green-400 rounded-lg flex items-center gap-2">
+                    <div className="p-3 text-sm text-green-700 bg-green-50 dark:bg-green-950 dark:text-green-400 rounded-lg flex items-center gap-2">
                         <CheckCircle className="h-4 w-4" />
                         {success}
                     </div>
                 )}
                 {error && (
-                    <div className="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950 dark:text-red-400 rounded-lg flex items-center gap-2">
+                    <div className="p-3 text-sm text-red-700 bg-red-50 dark:bg-red-950 dark:text-red-400 rounded-lg flex items-center gap-2">
                         <XCircle className="h-4 w-4" />
                         {error}
                     </div>
@@ -356,7 +362,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
                     <div className="flex items-center justify-between">
                         <Label htmlFor="customDomain">Custom Domain</Label>
                         {config?.domain_verified && (
-                            <Badge variant="default" className="bg-green-600">
+                            <Badge variant="default" className="bg-green-700 text-white">
                                 <CheckCircle className="h-3 w-3 mr-1" />
                                 Verified
                             </Badge>
@@ -384,7 +390,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
                                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Add Domain'}
                             </Button>
                         ) : config?.domain_verified ? (
-                            <Button variant="destructive" onClick={handleRemoveDomain} disabled={saving}>
+                            <Button variant="destructive" onClick={handleRemoveDomain} disabled={saving} aria-label="Remove custom domain">
                                 <Trash2 className="h-4 w-4" />
                             </Button>
                         ) : (
@@ -399,7 +405,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
                                         </>
                                     )}
                                 </Button>
-                                <Button variant="destructive" onClick={handleRemoveDomain} disabled={saving}>
+                                <Button variant="destructive" onClick={handleRemoveDomain} disabled={saving} aria-label="Remove custom domain">
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </>
@@ -505,7 +511,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
                             <CheckCircle className="h-5 w-5" />
                             <span className="font-medium">Your custom domain is active!</span>
                         </div>
-                        <p className="text-sm text-green-600 dark:text-green-400">
+                        <p className="text-sm text-green-700 dark:text-green-400">
                             Clients can now access your dashboard at{' '}
                             {/* Validate domain format before rendering as link to prevent URL injection */}
                             {/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(config.custom_domain) ? (
@@ -521,12 +527,13 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
                                 <span className="font-medium">{config.custom_domain}</span>
                             )}
                         </p>
-                        <p className="text-xs text-green-600/70 dark:text-green-400/70">
+                        <p className="text-xs text-green-700 dark:text-green-400">
                             If users encounter login issues on this domain, ensure it is added to your authentication provider&apos;s allowed redirect URLs.
                         </p>
                     </div>
                 )}
             </CardContent>
+            {confirmDialog}
         </Card>
     );
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ShieldAlert } from 'lucide-react';
+import { toast } from '@/lib/toast';
 
 interface ImpersonationBannerProps {
     agencyName: string;
@@ -18,14 +19,14 @@ export function ImpersonationBanner({ agencyName }: ImpersonationBannerProps) {
         try {
             const res = await fetch('/api/admin/impersonate', { method: 'DELETE' });
             if (!res.ok) {
-                alert('Failed to exit impersonation. Please try again.');
+                toast.error('Failed to exit impersonation. Please try again.');
                 setExiting(false);
                 return;
             }
             router.push('/admin/accounts');
             router.refresh();
         } catch {
-            alert('Failed to exit impersonation. Please try again.');
+            toast.error('Failed to exit impersonation. Please try again.');
             setExiting(false);
         }
     };

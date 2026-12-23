@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -175,6 +176,7 @@ export function KpiManager({ kpis, clients, agents }: KpiManagerProps) {
     const [editing, setEditing] = useState<CustomKpi | 'new' | null>(null);
     const [form, setForm] = useState<FormState>(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
+    const { confirm, confirmDialog } = useConfirm();
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -253,7 +255,13 @@ export function KpiManager({ kpis, clients, agents }: KpiManagerProps) {
     };
 
     const handleDelete = async (kpi: CustomKpi) => {
-        if (!window.confirm(`Delete the KPI "${kpi.name}"? This can't be undone.`)) return;
+        const confirmed = await confirm({
+            title: `Delete "${kpi.name}"?`,
+            description: 'This removes the KPI from every page that shows it. This can\'t be undone.',
+            actionLabel: 'Delete KPI',
+            destructive: true,
+        });
+        if (!confirmed) return;
         setDeletingId(kpi.id);
         try {
             const response = await fetch(`/api/kpis/${kpi.id}`, { method: 'DELETE' });
@@ -546,6 +554,7 @@ export function KpiManager({ kpis, clients, agents }: KpiManagerProps) {
                         </DialogFooter>
                     </div>
                 )}
+                {confirmDialog}
             </DialogContent>
         </Dialog>
     );

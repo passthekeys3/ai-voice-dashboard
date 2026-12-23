@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Badge } from '@/components/ui/badge';
 import {
     Table,
@@ -42,6 +43,7 @@ type AssignmentType = 'inbound' | 'outbound';
 export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNumbersListProps) {
     const [assigning, setAssigning] = useState<{ phoneId: string; type: AssignmentType } | null>(null);
     const [deleting, setDeleting] = useState<string | null>(null);
+    const { confirm, confirmDialog } = useConfirm();
 
     const handleAssign = async (phoneId: string, agentId: string | null, type: AssignmentType) => {
         setAssigning({ phoneId, type });
@@ -69,10 +71,14 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
         }
     };
 
-    const handleDelete = async (phoneId: string) => {
-        if (!confirm('Are you sure you want to release this phone number? This cannot be undone.')) {
-            return;
-        }
+    const handleDelete = async ({ id: phoneId, phone_number }: PhoneNumber) => {
+        const confirmed = await confirm({
+            title: `Release ${formatPhoneNumber(phone_number)}?`,
+            description: 'Calls to this number will stop working, and you may not be able to get it back.',
+            actionLabel: 'Release number',
+            destructive: true,
+        });
+        if (!confirmed) return;
 
         setDeleting(phoneId);
         try {
@@ -110,7 +116,7 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Your Phone Numbers</CardTitle>
+                <CardTitle>Your numbers</CardTitle>
                 <CardDescription>
                     {phoneNumbers.length} number{phoneNumbers.length !== 1 ? 's' : ''} active
                 </CardDescription>
@@ -135,10 +141,10 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"
-                                    onClick={() => handleDelete(phone.id)}
+                                    onClick={() => handleDelete(phone)}
                                     disabled={deleting === phone.id}
-                                    className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0"
-                                    aria-label="Unassign phone number"
+                                    className="text-red-700 dark:text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0"
+                                    aria-label={`Release ${formatPhoneNumber(phone.phone_number)}`}
                                 >
                                     {deleting === phone.id ? (
                                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -334,10 +340,10 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            onClick={() => handleDelete(phone.id)}
+                                            onClick={() => handleDelete(phone)}
                                             disabled={deleting === phone.id}
-                                            className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                            aria-label={`Delete phone number ${formatPhoneNumber(phone.phone_number)}`}
+                                            className="text-red-700 dark:text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                            aria-label={`Release ${formatPhoneNumber(phone.phone_number)}`}
                                         >
                                             {deleting === phone.id ? (
                                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -352,6 +358,7 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
                     </Table>
                 </div>
             </CardContent>
+            {confirmDialog}
         </Card>
     );
 }

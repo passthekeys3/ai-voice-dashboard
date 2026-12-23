@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,6 +60,7 @@ interface EditableCase {
 
 export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
     const router = useRouter();
+    const { confirm, confirmDialog } = useConfirm();
     const [suiteName, setSuiteName] = useState(suite.name);
     const [suiteDescription, setSuiteDescription] = useState(suite.description || '');
     const [suiteNameDirty, setSuiteNameDirty] = useState(false);
@@ -198,7 +200,13 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
             return;
         }
 
-        if (!confirm('Delete this test case?')) return;
+        const confirmed = await confirm({
+            title: 'Delete this test case?',
+            description: 'This can\'t be undone.',
+            actionLabel: 'Delete test case',
+            destructive: true,
+        });
+        if (!confirmed) return;
 
         try {
             const res = await fetch(`/api/test-suites/${suite.id}/cases/${tc.id}`, {
@@ -319,11 +327,11 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
                 {/* Suite Info */}
                 <Card>
                     <CardHeader>
-                        <div className="flex items-start justify-between">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="space-y-1">
                                 <CardTitle className="flex items-center gap-2">
                                     <TestTube2 className="h-5 w-5" />
-                                    {suite.name}
+                                    <h1>{suite.name}</h1>
                                 </CardTitle>
                                 <CardDescription className="flex items-center gap-2">
                                     <Bot className="h-3.5 w-3.5" />
@@ -335,7 +343,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
                                     )}
                                 </CardDescription>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 <Button
                                     variant="outline"
                                     onClick={() => setGeneratorOpen(true)}
@@ -437,7 +445,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
                                                 }
                                                 className={
                                                     run.status === 'completed' && run.failed_cases === 0
-                                                        ? 'bg-green-600'
+                                                        ? 'bg-green-700 text-white'
                                                         : ''
                                                 }
                                             >
@@ -485,7 +493,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
                                 <p className="text-sm text-muted-foreground mb-4">
                                     No test cases yet. Add them manually or use AI generation.
                                 </p>
-                                <div className="flex gap-2 justify-center">
+                                <div className="flex flex-wrap gap-2 justify-center">
                                     <Button variant="outline" size="sm" onClick={handleAddCase}>
                                         <Plus className="h-4 w-4 mr-2" />
                                         Add Manually
@@ -525,7 +533,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
                                                         <Badge variant="outline" className="text-xs">New</Badge>
                                                     )}
                                                     {tc.isDirty && !tc.isNew && (
-                                                        <Badge variant="outline" className="text-xs text-amber-600">Unsaved</Badge>
+                                                        <Badge variant="outline" className="text-xs text-amber-700 dark:text-amber-400">Unsaved</Badge>
                                                     )}
                                                     {!tc.is_active && (
                                                         <Badge variant="secondary" className="text-xs">Inactive</Badge>
@@ -628,7 +636,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
                         ))}
 
                         {hasUnsavedCases && (
-                            <p className="text-xs text-amber-600 dark:text-amber-400">
+                            <p className="text-xs text-amber-700 dark:text-amber-400">
                                 Some test cases have unsaved changes. Click &quot;Save Case&quot; on each to persist them.
                             </p>
                         )}
@@ -642,6 +650,7 @@ export function TestSuiteEditor({ suite, personas }: TestSuiteEditorProps) {
                 suiteId={suite.id}
                 onCasesAdded={handleCasesAdded}
             />
+            {confirmDialog}
         </>
     );
 }
