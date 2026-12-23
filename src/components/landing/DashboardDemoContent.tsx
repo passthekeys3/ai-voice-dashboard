@@ -377,7 +377,7 @@ function DemoChart({ isInView }: { isInView: boolean }) {
             <div className="text-[11px] font-semibold mb-2">Call Volume</div>
             <div className="h-[130px] sm:h-[160px]">
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={MOCK_CHART_DATA} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                    <AreaChart data={MOCK_CHART_DATA} margin={{ top: 4, right: 4, left: -6, bottom: 0 }}>
                         <defs>
                             <linearGradient id="demoCallsGradient" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="0%" stopColor="hsl(221, 83%, 53%)" stopOpacity={0.15} />
@@ -645,7 +645,7 @@ function DemoChartLarge() {
             <div className="text-[11px] font-semibold mb-2">Call Volume</div>
             <div className="h-[180px] sm:h-[220px]">
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={MOCK_CHART_DATA} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                    <AreaChart data={MOCK_CHART_DATA} margin={{ top: 4, right: 4, left: -6, bottom: 0 }}>
                         <defs>
                             <linearGradient id="analyticsCallsGradient" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="0%" stopColor="hsl(221, 83%, 53%)" stopOpacity={0.15} />
