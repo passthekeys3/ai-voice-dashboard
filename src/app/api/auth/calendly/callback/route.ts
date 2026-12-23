@@ -3,6 +3,8 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { verifyOAuthState, storeOAuthTokens, extractRedirectBase } from '@/lib/auth/oauth-helpers';
+import { CALENDLY_VERIFIER_COOKIE } from '@/lib/auth/pkce';
+import { calendlyTokenHeaders } from '@/lib/integrations/calendly';
 import { DEFAULT_TOKEN_EXPIRY_SECONDS } from '@/lib/constants/config';
 
 const CALENDLY_CLIENT_ID = process.env.CALENDLY_CLIENT_ID;
@@ -96,16 +98,23 @@ export async function GET(request: NextRequest) {
             );
         }
 
+        const codeVerifier = request.cookies.get(CALENDLY_VERIFIER_COOKIE)?.value;
+        if (!codeVerifier) {
+            return NextResponse.redirect(
+                new URL(`${redirectBase}?calendly=error&message=OAuth+session+expired`, request.url)
+            );
+        }
+
         // Exchange code for tokens
         const tokenResponse = await fetch('https://auth.calendly.com/oauth/token', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: calendlyTokenHeaders(CALENDLY_CLIENT_ID, CALENDLY_CLIENT_SECRET),
             body: new URLSearchParams({
                 grant_type: 'authorization_code',
                 client_id: CALENDLY_CLIENT_ID,
-                client_secret: CALENDLY_CLIENT_SECRET,
                 code,
                 redirect_uri: CALENDLY_REDIRECT_URI,
+                code_verifier: codeVerifier,
             }),
             signal: AbortSignal.timeout(OAUTH_TOKEN_TIMEOUT),
         });

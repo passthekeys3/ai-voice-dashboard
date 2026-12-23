@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { signOAuthState, validateClientOwnership } from '@/lib/auth/oauth-helpers';
+import { CALENDLY_VERIFIER_COOKIE, createPkcePair } from '@/lib/auth/pkce';
 
 const CALENDLY_CLIENT_ID = process.env.CALENDLY_CLIENT_ID;
 const CALENDLY_CLIENT_SECRET = process.env.CALENDLY_CLIENT_SECRET;
@@ -123,7 +124,20 @@ export async function GET(request: NextRequest) {
         authUrl.searchParams.set('response_type', 'code');
         authUrl.searchParams.set('state', state);
 
-        return NextResponse.redirect(authUrl.toString());
+        // Calendly refuses any request without PKCE. The verifier waits in a cookie for the callback.
+        const { verifier, challenge } = createPkcePair();
+        authUrl.searchParams.set('code_challenge_method', 'S256');
+        authUrl.searchParams.set('code_challenge', challenge);
+
+        const response = NextResponse.redirect(authUrl.toString());
+        response.cookies.set(CALENDLY_VERIFIER_COOKIE, verifier, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            path: '/api/auth/calendly',
+            maxAge: 5 * 60, // as long as the state is valid
+        });
+        return response;
     } catch (error) {
         console.error('Calendly OAuth initiation error:', error instanceof Error ? error.message : 'Unknown error');
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

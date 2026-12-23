@@ -300,6 +300,14 @@ export async function getScheduledEvents(
 // Token Refresh (OAuth)
 // ============================================================================
 
+/** Calendly takes a server app's credentials as Basic auth on its token endpoint. */
+export function calendlyTokenHeaders(clientId: string, clientSecret: string): Record<string, string> {
+    return {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
+    };
+}
+
 /**
  * Get a valid Calendly access token, refreshing if expired.
  * Concurrent refreshes of the same token are shared.
@@ -334,11 +342,10 @@ export async function getValidCalendlyToken(
         try {
             const response = await fetch('https://auth.calendly.com/oauth/token', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                headers: calendlyTokenHeaders(clientId, clientSecret),
                 body: new URLSearchParams({
                     grant_type: 'refresh_token',
                     client_id: clientId,
-                    client_secret: clientSecret,
                     refresh_token: refreshToken,
                 }),
                 signal: AbortSignal.timeout(CALENDLY_API_TIMEOUT),

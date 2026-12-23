@@ -10,9 +10,11 @@ const HUBSPOT_REDIRECT_URI = process.env.HUBSPOT_REDIRECT_URI || `${process.env.
 
 // OAuth scopes — split into required vs optional per HubSpot's
 // advanced scope settings (mandatory since Oct 2024).
-// Required: always needed for core contact sync.
+// Required: always needed for core contact sync. Must list every scope the HubSpot
+// app itself requires (`oauth` is on every app), or HubSpot's page shows an error.
 // Optional: deals access — not all HubSpot plans include deals.
 const HUBSPOT_REQUIRED_SCOPES = [
+    'oauth',
     'crm.objects.contacts.read',
     'crm.objects.contacts.write',
 ].join(' ');
