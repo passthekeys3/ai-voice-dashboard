@@ -3,6 +3,7 @@
  */
 
 import { logCallToGHL } from '@/lib/integrations/ghl';
+import { CALL_SOURCE } from '@/lib/integrations/contact-source';
 import type { WorkflowAction } from '@/types';
 import type { CallData, ActionHandlerResult, GhlConfig } from './types';
 import { resolveTemplate, safeParseInt } from '../executor';
@@ -71,7 +72,7 @@ export async function handleGhlCreateContact(
 
     const contact = await createContact(ghlConfig, {
         phone: phoneNumber,
-        source: 'BuildVoiceAI Call',
+        source: CALL_SOURCE,
         tags,
     });
 
@@ -342,7 +343,7 @@ export async function handleGhlUpsertContact(
     }
 
     const result = await upsertContact(ghlConfig, phoneNumber, {
-        source: rawConfig.source || 'BuildVoiceAI Call',
+        source: rawConfig.source || CALL_SOURCE,
         tags: tags.length > 0 ? tags : ['ai-voice-call'],
         customFields: rawConfig.custom_field_key ? [{
             key: rawConfig.custom_field_key,

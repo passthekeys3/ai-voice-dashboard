@@ -55,6 +55,15 @@ describe('handleSendEmail with extracted fields', () => {
         expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toMatch(/^"Bright Agency" <[^<>\s]+@[^<>\s]+>$/);
     });
 
+    it.each([
+        ['Acme Plumbing', 'Acme Plumbing'],
+        ['  ', 'Bright Agency'],
+        ['Acme" <evil@x.com>\r\nBcc: a@b.com', 'Acme evilx.com Bcc ab.com'], // can't change the address or add headers
+    ])('uses the name set on the step (%j)', async (from_name, shown) => {
+        await handleSendEmail(action({ to: 'a@b.com', subject: 'x', from_name }), call(), 'Bright Agency');
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body).from).toMatch(new RegExp(`^"${shown}" <[^<>\\s]+@[^<>\\s]+>$`));
+    });
+
     it('validates reply_to', async () => {
         const res = await handleSendEmail(action({ to: 'a@b.com', subject: 'x', reply_to: 'nope' }), call());
         expect(res.success).toBe(false);

@@ -183,11 +183,11 @@ export async function testSlackWebhook(
     webhookUrl: string,
 ): Promise<{ success: boolean; error?: string }> {
     const payload: SlackPayload = {
-        text: 'BuildVoiceAI — Test notification',
+        text: 'Test notification: Slack is connected',
         blocks: [
             {
                 type: 'header',
-                text: { type: 'plain_text', text: ':white_check_mark: BuildVoiceAI Connected!', emoji: true },
+                text: { type: 'plain_text', text: ':white_check_mark: Slack is connected', emoji: true },
             },
             {
                 type: 'section',

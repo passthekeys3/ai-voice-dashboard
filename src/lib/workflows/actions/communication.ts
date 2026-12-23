@@ -7,6 +7,7 @@ import type { CallData, ActionHandlerResult } from './types';
 import { resolveTemplate, renderTemplate, escapeHtml, EXTERNAL_API_TIMEOUT } from '../executor';
 import { extractedToString } from '../extracted';
 import { fromWithName } from '@/lib/email/send';
+import { safeDisplayName } from '@/lib/email/white-label';
 
 export async function handleSendSms(
     action: WorkflowAction,
@@ -85,7 +86,7 @@ export async function sendSms(to: string, message: string): Promise<ActionHandle
 export async function handleSendEmail(
     action: WorkflowAction,
     callData: CallData,
-    /** The agency's name, shown as the sender in place of ours */
+    /** The agency's name, shown as the sender unless the action sets its own */
     senderName?: string,
 ): Promise<ActionHandlerResult> {
     const rawConfig = action.config as Record<string, string>;
@@ -146,7 +147,7 @@ export async function handleSendEmail(
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            from: fromWithName(fromEmail, senderName),
+            from: fromWithName(fromEmail, safeDisplayName(rawConfig.from_name || '') || senderName),
             to: [to],
             ...(replyTo ? { reply_to: replyTo } : {}),
             subject,

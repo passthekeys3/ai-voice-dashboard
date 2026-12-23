@@ -119,7 +119,6 @@ export async function upsertContact(
         firstName?: string;
         lastName?: string;
         email?: string;
-        source?: string;
         tags?: string[];
         properties?: Record<string, string>;
     },
@@ -146,7 +145,6 @@ export async function upsertContact(
         if (data?.firstName && (isNew || data.firstName !== 'Unknown')) updates.firstname = data.firstName;
         if (data?.lastName) updates.lastname = data.lastName;
         if (data?.email) updates.email = data.email;
-        if (data?.source) updates.hs_analytics_source = data.source;
         if (data?.properties) Object.assign(updates, data.properties);
 
         // Merge tags into the semicolon-separated ai_call_tags custom property
@@ -400,7 +398,7 @@ export async function logCallToHubSpot(
 
         // Step 3: Create call engagement
         const result = await createCallEngagement(config, contact.id, {
-            title: `AI Voice Call - ${callData.agentName || 'BuildVoiceAI'}`,
+            title: callData.agentName ? `AI Voice Call - ${callData.agentName}` : 'AI Voice Call',
             body: lines.join('\n'),
             direction: callData.direction === 'inbound' ? 'INBOUND' : 'OUTBOUND',
             status: callData.durationSeconds > 0 ? 'COMPLETED' : 'NO_ANSWER',

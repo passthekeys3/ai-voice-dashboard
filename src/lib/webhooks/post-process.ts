@@ -16,6 +16,7 @@ import { forwardToWebhook } from '@/lib/webhooks/forward';
 import { accumulateUsage, UsageAccumulationError } from '@/lib/billing/usage';
 import { analyzeCallTranscript, shouldAnalyzeCall } from '@/lib/analysis/call-analyzer';
 import { resolveIntegrations, createTokenRefreshCallback } from '@/lib/integrations/resolve';
+import { INBOUND_CALL_SOURCE } from '@/lib/integrations/contact-source';
 import { executeWorkflows } from '@/lib/workflows/executor';
 import { getExtractedFromMetadata } from '@/lib/workflows/extracted';
 import { detectOptOut } from '@/lib/dnc/detect';
@@ -465,7 +466,7 @@ async function processInboundStarted(supabase: SupabaseClient, call: ProcessedCa
         if (configs.ghl && call.fromNumber) {
             const { upsertContact } = await import('@/lib/integrations/ghl');
             await upsertContact(configs.ghl, call.fromNumber, {
-                source: 'BuildVoiceAI Inbound Call',
+                source: INBOUND_CALL_SOURCE,
                 tags: ['inbound-call', 'ai-receptionist'],
             });
         }
@@ -473,7 +474,6 @@ async function processInboundStarted(supabase: SupabaseClient, call: ProcessedCa
         if (configs.hubspot && call.fromNumber) {
             const { upsertContact } = await import('@/lib/integrations/hubspot');
             await upsertContact(configs.hubspot, call.fromNumber, {
-                source: 'BuildVoiceAI Inbound Call',
                 tags: ['inbound-call', 'ai-receptionist'],
             });
         }
@@ -523,14 +523,13 @@ async function processCallEnded(supabase: SupabaseClient, call: ProcessedCall): 
             if (configs.ghl && call.fromNumber) {
                 const { upsertContact } = await import('@/lib/integrations/ghl');
                 await upsertContact(configs.ghl, call.fromNumber, {
-                    source: 'BuildVoiceAI Inbound Call',
+                    source: INBOUND_CALL_SOURCE,
                     tags: ['inbound-call', 'ai-receptionist'],
                 });
             }
             if (configs.hubspot && call.fromNumber) {
                 const { upsertContact } = await import('@/lib/integrations/hubspot');
                 await upsertContact(configs.hubspot, call.fromNumber, {
-                    source: 'BuildVoiceAI Inbound Call',
                     tags: ['inbound-call', 'ai-receptionist'],
                 });
             }

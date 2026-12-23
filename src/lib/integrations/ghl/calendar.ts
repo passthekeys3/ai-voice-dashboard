@@ -4,6 +4,7 @@
 
 import { type GHLConfig, ghlFetch } from './shared';
 import { searchContactByPhone, createContact } from './contacts';
+import { CALL_SOURCE } from '../contact-source';
 
 // ── Types ────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ export async function bookNextAvailableAppointment(
         if (!contact) {
             contact = await createContact(config, {
                 phone: params.phoneNumber,
-                source: 'BuildVoiceAI Call',
+                source: CALL_SOURCE,
                 tags: ['ai-voice-call', 'appointment-booked'],
             });
         }

@@ -3,6 +3,7 @@
  */
 
 import { GHL_API_BASE, type GHLConfig, type GHLContact, ghlFetch } from './shared';
+import { CALL_SOURCE } from '../contact-source';
 
 interface GHLContactSearchResponse {
     contacts: GHLContact[];
@@ -46,7 +47,7 @@ export async function saveCaller(
             lastName: rest.join(' ') || undefined,
             phone: caller.phone,
             email: caller.email,
-            source: 'BuildVoiceAI Call',
+            source: CALL_SOURCE,
         },
     });
     return data?.contact || null;
@@ -72,7 +73,7 @@ export async function createContact(
             lastName: contact.lastName,
             phone: contact.phone,
             email: contact.email,
-            source: contact.source || 'BuildVoiceAI Call',
+            source: contact.source || CALL_SOURCE,
             tags: contact.tags || ['ai-voice-call'],
         },
     });
@@ -128,7 +129,7 @@ export async function upsertContact(
                 firstName: data.firstName,
                 lastName: data.lastName,
                 email: data.email,
-                source: data.source || 'BuildVoiceAI Call',
+                source: data.source || CALL_SOURCE,
                 tags: data.tags || ['ai-voice-call'],
             });
             isNew = true;
@@ -311,7 +312,7 @@ export async function logCallToGHL(
         if (!contact) {
             contact = await createContact(config, {
                 phone: callData.phoneNumber,
-                source: 'BuildVoiceAI Call',
+                source: CALL_SOURCE,
                 tags: ['ai-voice-call'],
             });
         }

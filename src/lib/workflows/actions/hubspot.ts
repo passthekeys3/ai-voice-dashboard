@@ -383,7 +383,6 @@ export async function handleHubspotUpsertContact(
 
     const result = await upsertContact(hubspotConfig, phoneNumber, {
         firstName: resolveTemplate(rawConfig.first_name || '', callData) || undefined,
-        source: rawConfig.source || 'BuildVoiceAI Call',
         tags: tags.length > 0 ? tags : ['ai-voice-call'],
     });
 

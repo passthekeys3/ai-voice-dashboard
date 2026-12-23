@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Webhook } from 'lucide-react';
+import { CALL_SOURCE } from '@/lib/integrations/contact-source';
 import type { WorkflowAction } from '@/types';
 
 // ── Types ────────────────────────────────────────────────
@@ -98,7 +99,7 @@ export const ACTION_FIELD_DEFINITIONS: Record<string, FieldDefinition[]> = {
     ],
     ghl_upsert_contact: [
         { key: 'default_tags', label: 'Tags (comma-separated)', type: 'input', placeholder: 'ai-call, inbound', help: 'Inbound and sentiment tags are added automatically.' },
-        { key: 'source', label: 'Contact Source', type: 'input', placeholder: 'BuildVoiceAI Call', help: 'Source for new contacts' },
+        { key: 'source', label: 'Contact Source', type: 'input', placeholder: CALL_SOURCE, help: 'Source for new contacts' },
         { key: 'custom_field_key', label: 'Custom Field Key', type: 'input', placeholder: 'ai_call_summary', help: 'Optional: also save something from the call to this field.' },
         { key: 'custom_field_value', label: 'Custom Field Value', type: 'input', placeholder: '{{summary}}', help: `Leave empty to save the call summary. ${TEMPLATE_VARS_HELP}` },
     ],
@@ -146,7 +147,6 @@ export const ACTION_FIELD_DEFINITIONS: Record<string, FieldDefinition[]> = {
     hubspot_upsert_contact: [
         { key: 'first_name', label: 'First Name', type: 'input', placeholder: '{{extracted.caller_name}}', help: TEMPLATE_VARS_HELP },
         { key: 'default_tags', label: 'Tags (comma-separated)', type: 'input', placeholder: 'ai-call, inbound', help: 'Inbound and sentiment tags are added automatically.' },
-        { key: 'source', label: 'Contact Source', type: 'input', placeholder: 'BuildVoiceAI Call' },
     ],
     hubspot_add_tags: TAG_FIELDS,
     hubspot_add_call_note: NOTE_FIELDS,
@@ -200,6 +200,7 @@ export const ACTION_FIELD_DEFINITIONS: Record<string, FieldDefinition[]> = {
     ],
     send_email: [
         { key: 'to', label: 'Recipient Email *', type: 'input', placeholder: 'customer@example.com or {{extracted.caller_email}}', help: 'Use {{extracted.<field>}} for a field extracted from the call (needs the "After call analysis" trigger). Skipped if empty.' },
+        { key: 'from_name', label: 'Sender Name', type: 'input', placeholder: 'Your company name', help: "Optional. Who the email shows as coming from, such as your client's business. Leave empty to use your company name." },
         { key: 'reply_to', label: 'Reply-To Email', type: 'input', placeholder: 'sales@youragency.com', help: 'Optional. Replies from the recipient go here.' },
         { key: 'subject', label: 'Subject *', type: 'input', placeholder: 'Call Summary from {{agent_name}}' },
         { key: 'body', label: 'Email Body (HTML supported)', type: 'textarea', placeholder: '<p>Hi,</p><p>Here is a summary of your call: {{summary}}</p>', rows: 5, help: TEMPLATE_VARS_HELP },
