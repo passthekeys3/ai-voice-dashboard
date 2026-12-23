@@ -142,7 +142,7 @@ export function getComparisons(): Comparison[] {
                 { label: 'Outbound or batch calling', ours: 'Growth and up', theirs: 'Business and up' },
                 { label: 'GoHighLevel', ours: 'Integration on Growth and up', theirs: 'Marketplace app on Scale' },
                 { label: 'A/B testing agent versions', ours: 'Growth and up', theirs: 'Not listed' },
-                { label: 'Workflows after calls (CRM, calendar, Slack)', ours: 'Yes', theirs: 'Not listed' },
+                { label: 'Workflows after calls (CRM, calendar, webhooks)', ours: 'Yes', theirs: 'Not listed' },
             ],
             pickUs: [
                 'You want Retell, Bland or ElevenLabs as well as Vapi.',
@@ -193,16 +193,14 @@ export function getComparisons(): Comparison[] {
             ],
             features: [
                 { label: 'Voice providers', ours: 'Retell, Vapi, Bland, ElevenLabs, chosen per client', theirs: "HighLevel's own engine; voices include OpenAI, Cartesia and ElevenLabs" },
-                { label: 'Lives inside the CRM', ours: 'Connects to GoHighLevel and HubSpot', theirs: 'Yes, built into GoHighLevel' },
+                { label: 'Lives inside the CRM', ours: 'Connects to GoHighLevel', theirs: 'Yes, built into GoHighLevel' },
                 { label: 'Branded client portal outside the CRM', ours: 'Every plan', theirs: 'Not listed' },
                 { label: 'A/B testing agent versions', ours: 'Growth and up', theirs: 'Not listed' },
                 { label: 'Automated agent test suites', ours: 'Agency plan', theirs: 'Not listed' },
-                { label: 'Clients on HubSpot', ours: 'Yes', theirs: 'Not listed' },
             ],
             pickUs: [
                 'You want to pick Retell, Vapi, Bland or ElevenLabs for each client.',
                 'You want a branded portal and analytics for clients, separate from the CRM.',
-                'You have clients on HubSpot as well as GoHighLevel.',
             ],
             pickThem: [
                 "You want voice AI inside the CRM you already pay for, with no extra login or tool.",

@@ -39,7 +39,7 @@ const FLOW_CARDS: FlowCard[] = [
         type: 'action',
         icon: Calendar,
         title: 'Book Appointment',
-        subtitle: 'Calendly',
+        subtitle: 'Google Calendar',
         detail: 'Next available slot',
     },
     {

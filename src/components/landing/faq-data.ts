@@ -16,7 +16,7 @@ export const faqs = [
     },
     {
         question: 'Which CRMs do you integrate with?',
-        answer: 'GoHighLevel and HubSpot are natively supported. When a call ends, workflows can update contacts, book appointments, and trigger follow-ups automatically. Calendly, Google Calendar, and Slack are supported too.',
+        answer: 'GoHighLevel connects directly. When a call ends, workflows can update contacts, book appointments there or in Google Calendar, and trigger follow-ups. Other tools can be reached with webhooks, including through Zapier, Make or n8n. HubSpot, Calendly and Slack connections are coming soon.',
     },
     {
         question: 'How does white-labeling work?',

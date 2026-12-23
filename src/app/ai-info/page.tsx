@@ -77,7 +77,7 @@ export default function AiInfoPage() {
                             <li>Runs agents on Retell, Vapi, Bland or ElevenLabs, chosen per agent and per client.</li>
                             <li>Branded client portals on the agency&rsquo;s own domain, with calls, transcripts and analytics.</li>
                             <li>Client billing through Stripe Connect (Growth plan and up).</li>
-                            <li>After each call, updates GoHighLevel or HubSpot, books in Google Calendar or Calendly, posts to Slack or sends a webhook.</li>
+                            <li>After each call, updates GoHighLevel, books in GoHighLevel or Google Calendar, or sends a webhook. HubSpot, Calendly and Slack connections are not available yet.</li>
                             <li>A/B tests between agent versions, outbound campaigns and automated test suites.</li>
                         </ul>
                     </section>

@@ -222,7 +222,7 @@ const TIER_CONFIGS: TierConfig[] = [
         },
         features: [
             'All Starter features',
-            'CRM integrations (GHL + HubSpot)',
+            'CRM integration (GoHighLevel)',
             'Stripe Connect client billing',
             'A/B Experiments',
             'Custom KPIs per client',
@@ -294,7 +294,7 @@ const TIER_CONFIGS: TierConfig[] = [
         features: [
             'All Starter features',
             'Done-for-you integrations',
-            'CRM integrations (GHL + HubSpot)',
+            'CRM integration (GoHighLevel)',
             'Stripe Connect client billing',
             'A/B Experiments',
             'Custom KPIs per client',

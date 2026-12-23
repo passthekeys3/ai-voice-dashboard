@@ -94,15 +94,16 @@ function ElevenLabsLogo({ className }: BrandProps) {
     );
 }
 
-const integrations: { name: string; Logo?: (props: BrandProps) => React.JSX.Element }[] = [
+// `soon`: built, but nobody can connect it until its app keys are in Vercel
+const integrations: { name: string; soon?: boolean; Logo?: (props: BrandProps) => React.JSX.Element }[] = [
     { name: 'GoHighLevel', Logo: GoHighLevelLogo },
-    { name: 'HubSpot', Logo: HubSpotLogo },
-    { name: 'Calendly', Logo: CalendlyLogo },
-    { name: 'Slack', Logo: SlackLogo },
     { name: 'Retell', Logo: RetellLogo },
     { name: 'Vapi', Logo: VapiLogo },
     { name: 'Bland' }, // text only: no vector mark available
     { name: 'ElevenLabs', Logo: ElevenLabsLogo },
+    { name: 'HubSpot', Logo: HubSpotLogo, soon: true },
+    { name: 'Calendly', Logo: CalendlyLogo, soon: true },
+    { name: 'Slack', Logo: SlackLogo, soon: true },
 ];
 
 export function IntegrationLogosSection() {
@@ -119,13 +120,16 @@ export function IntegrationLogosSection() {
                 <div
                     className={`grid grid-cols-2 sm:grid-cols-4 justify-items-start sm:justify-items-center gap-x-6 gap-y-6 sm:gap-x-10 max-w-3xl mx-auto animate-on-scroll stagger-2 ${isInView ? 'is-visible' : ''}`}
                 >
-                    {integrations.map(({ name, Logo }) => (
+                    {integrations.map(({ name, Logo, soon }) => (
                         <div
                             key={name}
                             className="flex items-center gap-2.5 text-muted-foreground grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition duration-200"
                         >
                             {Logo && <Logo />}
-                            <span className="text-sm font-medium">{name}</span>
+                            <span className="text-sm font-medium">
+                                {name}
+                                {soon && <span className="block text-xs font-normal">Coming soon</span>}
+                            </span>
                         </div>
                     ))}
                 </div>

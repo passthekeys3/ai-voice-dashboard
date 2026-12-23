@@ -20,7 +20,7 @@ const Footer = dynamic(() => import('@/components/landing/Footer').then(m => ({ 
 export const metadata: Metadata = {
     title: 'BuildVoiceAI — AI Voice Agent Platform for Agencies & Businesses',
     description:
-        'BuildVoiceAI is a white-label AI voice agent platform for agencies. Build voice agents from natural language, white-label them for clients, and integrate with GoHighLevel and HubSpot. Plans from $67/month.',
+        'BuildVoiceAI is a white-label AI voice agent platform for agencies. Build voice agents from natural language, white-label them for clients, and integrate with GoHighLevel and Google Calendar. Plans from $67/month.',
     robots: { index: true, follow: true },
 };
 
@@ -59,12 +59,12 @@ const softwareJsonLd = {
     operatingSystem: 'Web',
     url: SITE_URL,
     description:
-        'BuildVoiceAI is a white-label AI voice agent platform for agencies and businesses. Build AI phone agents from natural language descriptions, no code required. Supports Retell AI, Vapi, Bland, and ElevenLabs providers with GoHighLevel and HubSpot CRM integrations.',
+        'BuildVoiceAI is a white-label AI voice agent platform for agencies and businesses. Build AI phone agents from natural language descriptions, no code required. Supports Retell AI, Vapi, Bland, and ElevenLabs providers with GoHighLevel and Google Calendar integrations.',
     featureList: [
         'Natural language AI agent builder',
         'Multi-provider support (Retell AI, Vapi, Bland, ElevenLabs)',
         'White-label client portals with custom domains',
-        'GoHighLevel and HubSpot CRM integrations',
+        'GoHighLevel and Google Calendar integrations',
         'Post-call workflow automation',
         'Real-time call analytics and transcripts',
         'Phone number purchasing and management',
@@ -159,7 +159,7 @@ export default function LandingPage() {
                     <ProductSection
                         label="Automate"
                         headline="Connect calls to the rest of your stack."
-                        description="When a call ends, update your CRM, book the appointment, and send the follow-up. Works with GoHighLevel, HubSpot, Calendly, and Slack."
+                        description="When a call ends, update your CRM, book the appointment, and send the follow-up. Works with GoHighLevel, Google Calendar and webhooks."
                         visual="workflows"
                     />
 

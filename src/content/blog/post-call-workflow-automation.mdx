@@ -56,7 +56,7 @@ The actual work the workflow performs. Actions execute in sequence, and you can 
 **Setup:**
 1. Trigger: Post-call on your inbound agent
 2. Condition: Call duration > 30 seconds
-3. Action 1: Create/update contact in HubSpot (or GoHighLevel)
+3. Action 1: Create/update contact in GoHighLevel
    - Map caller phone number to contact
    - Set first name and other details from the conversation
 4. Action 2: Log the call activity
@@ -90,7 +90,7 @@ The actual work the workflow performs. Actions execute in sequence, and you can 
 **Setup:**
 1. Trigger: Post-call on all agents
 2. Condition: Sentiment = positive AND duration > 60 seconds
-3. Action 1: Send Slack message
+3. Action 1: Send a webhook to Zapier, Make or n8n that posts to Slack
    - Channel: #new-leads
    - Include caller name, phone, summary, and sentiment
 4. Action 2: Send email summary to the account manager
@@ -173,7 +173,7 @@ When every call automatically updates the CRM, books appointments, notifies the 
 
 ### What CRMs do post-call workflows integrate with?
 
-The most common direct integrations are HubSpot and GoHighLevel (GHL), which handle CRM updates, contact creation, and call logging natively. For everything else, webhook integrations with Zapier, Make, and n8n let you connect to virtually any tool — Salesforce, Pipedrive, Close, Slack, Google Sheets, and thousands more. Webhooks forward structured call data (transcript, summary, sentiment, recording URL) in real-time, so your automations trigger the moment a call ends.
+GoHighLevel (GHL) connects directly, which handles CRM updates, contact creation, and call logging natively. For everything else, webhook integrations with Zapier, Make, and n8n let you connect to virtually any tool — HubSpot, Salesforce, Pipedrive, Close, Slack, Google Sheets, and thousands more. Webhooks forward structured call data (transcript, summary, sentiment, recording URL) in real-time, so your automations trigger the moment a call ends.
 
 ### Can workflows run different actions based on call outcome?
 
