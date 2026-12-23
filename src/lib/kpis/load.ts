@@ -12,7 +12,7 @@
 
 import type { createServiceClient } from '@/lib/supabase/server';
 import { computeKpis, toCustomKpi, visibleKpis } from './compute';
-import { MAX_KPIS_PER_AGENCY, type CustomKpi } from './definition';
+import { MAX_KPIS_PER_AGENCY, type CustomKpi } from './options';
 import type { KpiResult } from './evaluate';
 
 type ServiceClient = ReturnType<typeof createServiceClient>;

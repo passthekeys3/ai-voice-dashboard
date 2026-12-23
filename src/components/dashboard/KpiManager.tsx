@@ -35,7 +35,7 @@ import {
     type KpiField,
     type KpiFilters,
     type KpiMetric,
-} from '@/lib/kpis/definition';
+} from '@/lib/kpis/options';
 import { describeKpi } from '@/lib/kpis/describe';
 import { errorText } from '@/lib/error-text';
 

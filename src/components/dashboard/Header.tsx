@@ -18,7 +18,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTheme } from 'next-themes';
 import { FeedbackDialog } from '@/components/dashboard/FeedbackDialog';
 import { describeCall } from '@/lib/calls/display';
-import { createClient } from '@/lib/supabase/client';
+import { loadClient, signOut } from '@/lib/supabase/on-demand';
 import type { Call } from '@/types';
 
 interface SearchResult {
@@ -63,8 +63,7 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
     };
 
     const handleLogout = async () => {
-        const supabase = createClient();
-        await supabase.auth.signOut();
+        await signOut();
         window.location.href = '/login';
     };
 
@@ -104,7 +103,7 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
 
         setIsSearching(true);
         try {
-            const supabase = createClient();
+            const supabase = await loadClient();
             const results: SearchResult[] = [];
             const base = inPortal ? '/portal' : '';
 

@@ -4,7 +4,7 @@
  * Shown in the KPI manager and as the fallback subtitle on KPI cards.
  */
 
-import { OUTCOME_LABELS, type CustomKpi, type KpiFilters, type KpiField } from './definition';
+import { OUTCOME_LABELS, type CustomKpi, type KpiFilters, type KpiField } from './options';
 
 const FIELD_NOUN: Record<KpiField, string> = {
     duration_minutes: 'call duration (minutes)',

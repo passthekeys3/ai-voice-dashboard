@@ -17,7 +17,7 @@ import type { VoiceProvider } from '@/types';
 import { matchVoicesToDescription } from '@/lib/agent-builder/llm';
 import { clearDraft, loadDraft, storeDraft } from '@/lib/agent-builder/saved-draft';
 import { ConnectProviderDialog } from './ConnectProviderDialog';
-import { createClient } from '@/lib/supabase/client';
+import { loadClient } from '@/lib/supabase/on-demand';
 import { defaultModelsFor } from '@/lib/constants/config';
 import { errorText } from '@/lib/error-text';
 
@@ -476,7 +476,7 @@ export function AgentBuilder({
                 if (!initiallyNeedsProvider) void fetchAndMatchVoices(saved.voice ?? {}, provider);
             } else if (initialPrompt) {
                 void handleSendMessage(initialPrompt).then((ok) => {
-                    if (ok) return createClient().auth.updateUser({ data: { builder_prompt: null } });
+                    if (ok) return loadClient().then((supabase) => supabase.auth.updateUser({ data: { builder_prompt: null } }));
                 }).catch(() => { /* worst case, it is offered again next time */ });
             }
         };

@@ -3,7 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { safeParseJson } from '@/lib/validation';
-import { kpiInputSchema, MAX_KPIS_PER_AGENCY } from '@/lib/kpis/definition';
+import { kpiInputSchema } from '@/lib/kpis/definition';
+import { MAX_KPIS_PER_AGENCY } from '@/lib/kpis/options';
 import { toCustomKpi } from '@/lib/kpis/compute';
 import { validateKpiReferences } from '@/lib/kpis/references';
 

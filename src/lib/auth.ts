@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createAuthClient, createServiceClient } from '@/lib/supabase/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -21,8 +22,11 @@ const VALID_ROLES = new Set<string>([...AGENCY_ROLES, ...CLIENT_ROLES]);
  * the target agency (via `createServiceClient`). The returned `AuthUser`
  * includes `isImpersonating: true` and `realAgencyId` so callers can
  * detect impersonation when needed.
+ *
+ * Remembered for one page load, so the layout and the page share a single lookup.
+ * API routes run it on every call.
  */
-export async function getCurrentUser(): Promise<AuthUser | null> {
+export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
     // Always use the auth client for identity — never a service client
     const authSupabase = await createAuthClient();
 
@@ -89,7 +93,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
 
     // ── Normal (non-impersonating) flow ────────────────────────────────
     return withAgency(user.id, user.email, profile as Profile);
-}
+});
 
 /** The full user for a verified login. Null when the role is invalid or the agency is gone. */
 export async function withAgency(id: string, email: string, profile: Profile): Promise<AuthUser | null> {
@@ -98,26 +102,24 @@ export async function withAgency(id: string, email: string, profile: Profile): P
     // Read with the service client: these rows hold provider keys, so client logins can't
     // read them directly. The ids come from the profile the caller verified.
     const serviceSupabase = createServiceClient();
-    const { data: agency } = await serviceSupabase
-        .from('agencies')
-        .select('*')
-        .eq('id', profile.agency_id)
-        .single();
+    const [{ data: agency }, clientResult] = await Promise.all([
+        serviceSupabase
+            .from('agencies')
+            .select('*')
+            .eq('id', profile.agency_id)
+            .single(),
+        profile.client_id
+            ? serviceSupabase
+                .from('clients')
+                .select('*')
+                .eq('id', profile.client_id)
+                .eq('agency_id', profile.agency_id)
+                .single()
+            : null,
+    ]);
 
     if (!agency) {
         return null;
-    }
-
-    // Fetch client if user is a client user
-    let client: Client | undefined;
-    if (profile.client_id) {
-        const { data: clientData } = await serviceSupabase
-            .from('clients')
-            .select('*')
-            .eq('id', profile.client_id)
-            .eq('agency_id', profile.agency_id)
-            .single();
-        client = clientData || undefined;
     }
 
     return {
@@ -125,7 +127,7 @@ export async function withAgency(id: string, email: string, profile: Profile): P
         email,
         profile,
         agency: agency as Agency,
-        client,
+        client: (clientResult?.data as Client | null) ?? undefined,
     };
 }
 

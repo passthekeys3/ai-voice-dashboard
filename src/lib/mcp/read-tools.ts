@@ -9,7 +9,7 @@ import type { LiveBookingSettings } from '@/lib/booking/live-booking';
 import { campaignDisplayStatus } from '@/lib/campaigns/contacts';
 import { loadCampaignCounts } from '@/lib/campaigns/server';
 import { VOICE_PROVIDERS } from '@/lib/constants/config';
-import { KPI_STATUSES } from '@/lib/kpis/definition';
+import { KPI_STATUSES } from '@/lib/kpis/options';
 import { formatKpiValue } from '@/lib/kpis/evaluate';
 import { loadKpisForView } from '@/lib/kpis/load';
 import { loadClientReportData } from '@/lib/reports/build';

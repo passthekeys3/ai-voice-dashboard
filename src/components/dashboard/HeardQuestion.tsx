@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { createClient } from '@/lib/supabase/client';
+import { loadClient } from '@/lib/supabase/on-demand';
 import { HEARD_OPTIONS, heardMetadata, isAiSource } from '@/lib/marketing/heard';
 
 /** Optional, asked once after sign-up. The answer is saved to the person's own auth metadata. */
@@ -15,7 +15,7 @@ export function HeardQuestion() {
 
     const save = async (choice: string, prompt: string) => {
         // Never worth interrupting setup for, so a failure is silent
-        await createClient().auth.updateUser({ data: heardMetadata(choice, prompt) }).catch(() => {});
+        await loadClient().then((supabase) => supabase.auth.updateUser({ data: heardMetadata(choice, prompt) })).catch(() => {});
     };
 
     if (done) return <p className="text-sm text-muted-foreground">Thanks, that helps.</p>;

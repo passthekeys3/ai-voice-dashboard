@@ -5,8 +5,8 @@ import {
     kpiFiltersSchema,
     parseStoredFilters,
     kpiUsesCost,
-    type CustomKpi,
 } from './definition';
+import type { CustomKpi } from './options';
 import {
     evaluateKpi,
     matchesFilters,

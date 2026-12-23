@@ -29,7 +29,7 @@ import {
 import { cn } from '@/lib/utils';
 import { isNavActive, SECTIONS } from '@/lib/nav';
 import { Button } from '@/components/ui/button';
-import { createClient } from '@/lib/supabase/client';
+import { signOut } from '@/lib/supabase/on-demand';
 import { useState } from 'react';
 import {
     Sheet,
@@ -164,8 +164,7 @@ function SidebarContent({
     const pathname = usePathname();
 
     const handleLogout = async () => {
-        const supabase = createClient();
-        await supabase.auth.signOut();
+        await signOut();
         window.location.href = '/login';
     };
 

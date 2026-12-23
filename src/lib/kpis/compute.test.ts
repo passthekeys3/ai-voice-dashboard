@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeKpis, toCustomKpi, toKpiCall, visibleKpis, KPI_CALL_LIMIT } from './compute';
-import type { CustomKpi } from './definition';
+import type { CustomKpi } from './options';
 
 function kpi(overrides: Partial<CustomKpi> = {}): CustomKpi {
     return {

@@ -5,7 +5,7 @@
  * calls for the current period and the period before it; this module does the math.
  */
 
-import type { CustomKpi, KpiField, KpiFilters } from './definition';
+import type { CustomKpi, KpiField, KpiFilters } from './options';
 
 /** The slice of a call row the evaluator needs. */
 export interface KpiCall {

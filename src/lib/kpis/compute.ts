@@ -7,7 +7,8 @@
 
 import type { createServiceClient } from '@/lib/supabase/server';
 import { fetchAll } from '@/lib/supabase/fetch-all';
-import { kpiUsesCost, parseStoredFilters, type CustomKpi } from './definition';
+import { kpiUsesCost, parseStoredFilters } from './definition';
+import type { CustomKpi } from './options';
 import { evaluateKpi, splitPeriods, type KpiCall, type KpiResult } from './evaluate';
 
 type ServiceClient = ReturnType<typeof createServiceClient>;

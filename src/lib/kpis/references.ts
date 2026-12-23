@@ -4,7 +4,7 @@
  * agency's data.
  */
 
-import type { KpiFilters } from './definition';
+import type { KpiFilters } from './options';
 
 interface Queryable {
     from: (table: string) => {
