@@ -110,7 +110,8 @@ export class ListedNumbers {
                 continue;
             }
             const missing = ((data ?? []) as (SavedNumber & { id: string })[])
-                .filter((n) => !listed.has(n.phone_number) && !(n.external_id && listed.has(n.external_id)))
+                // No external_id means it never came from a provider, like the demo agency's made-up numbers
+                .filter((n) => n.external_id && !listed.has(n.external_id) && !listed.has(n.phone_number))
                 .slice(0, MAX_CHECKS);
             for (const number of missing) {
                 if (!(await isGone(number, workspaces))) continue;

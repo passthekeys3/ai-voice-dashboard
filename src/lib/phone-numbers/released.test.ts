@@ -62,6 +62,13 @@ describe('numbers deleted at the provider', () => {
         expect(requests).toEqual([]);
     });
 
+    it('stay when they never came from a provider', async () => {
+        tables.phone_numbers = [{ ...GONE, external_id: null }];
+        expect(await sync([])).toEqual([]);
+        expect(statusOf('gone')).toBe('active');
+        expect(requests).toEqual([]);
+    });
+
     it('leave other agencies and other providers alone', async () => {
         tables.phone_numbers.push({ ...GONE, id: 'other', agency_id: 'b' }, { ...GONE, id: 'vapi', provider: 'vapi' });
         await sync([HERE]);

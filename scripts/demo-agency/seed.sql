@@ -322,8 +322,10 @@ begin
     update agents a set client_id = pg_temp.demo_id(d.client), is_active = true
     from demo_agents d where a.agency_id = agency and a.name = d.name and a.provider = d.provider;
 
-    insert into phone_numbers (id, agency_id, phone_number, nickname, provider, status, agent_id, inbound_agent_id, outbound_agent_id)
-    select pg_temp.demo_id(d.phone), agency, d.phone, d.name, d.provider, 'active', a.id, a.id, a.id
+    -- No external_id, so the nightly sync knows these aren't at Retell or Vapi and leaves them alone
+    insert into phone_numbers (id, agency_id, phone_number, nickname, provider, status, agent_id, inbound_agent_id, outbound_agent_id, monthly_cost_cents)
+    select pg_temp.demo_id(d.phone), agency, d.phone, d.name, d.provider, 'active', a.id, a.id, a.id,
+        case d.provider when 'retell' then 200 else 0 end
     from demo_agents d join agents a on a.agency_id = agency and a.name = d.name and a.provider = d.provider;
 
     insert into do_not_call_numbers (agency_id, phone, source, reason)
