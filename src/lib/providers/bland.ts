@@ -236,6 +236,10 @@ export async function listBlandPhoneNumbers(apiKey: string): Promise<BlandInboun
     return Array.isArray(result) ? result : (result.inbound_numbers || []);
 }
 
+export async function getBlandPhoneNumber(apiKey: string, phoneNumber: string): Promise<BlandInboundNumber> {
+    return blandFetch<BlandInboundNumber>(apiKey, `/inbound/${encodeURIComponent(phoneNumber)}`);
+}
+
 export async function purchaseBlandInboundNumber(
     apiKey: string,
     areaCode?: string

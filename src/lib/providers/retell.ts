@@ -530,6 +530,17 @@ export async function listRetellPhoneNumbers(apiKey: string): Promise<RetellPhon
     ));
 }
 
+/** Throws "Retell API error: 422" when this workspace doesn't have the number. */
+export async function getRetellPhoneNumber(apiKey: string, phoneNumber: string): Promise<RetellPhoneNumber> {
+    return retellFetch<RetellPhoneNumber>(apiKey, `/get-phone-number/${encodeURIComponent(phoneNumber)}`);
+}
+
+export async function deleteRetellPhoneNumber(apiKey: string, phoneNumber: string): Promise<void> {
+    await retellFetch(apiKey, `/delete-phone-number/${encodeURIComponent(phoneNumber)}`, {
+        method: 'DELETE',
+    }, { allowEmptyBody: true });
+}
+
 export async function getRetellCall(
     apiKey: string,
     callId: string

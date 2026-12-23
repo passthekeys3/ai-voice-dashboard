@@ -340,7 +340,7 @@ export async function createAgentFromDraft(
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        inbound_agents: [{ agent_id: externalId, weight: 100 }],
+                        inbound_agents: [{ agent_id: externalId, weight: 1 }],
                     }),
                     signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
                 });

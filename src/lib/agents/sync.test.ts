@@ -65,7 +65,7 @@ describe('agents deleted at the provider', () => {
     });
 
     it.each([
-        ['a phone number', () => { tables.phone_numbers = [{ id: 'n', inbound_agent_id: 'gone' }]; }],
+        ['a phone number', () => { tables.phone_numbers = [{ id: 'n', inbound_agent_id: 'gone', status: 'active' }]; }],
         ['a webhook', () => { tables.agents[1].webhook_url = 'https://hook.test'; }],
         ['the widget', () => { tables.agents[1].widget_enabled = true; }],
         ['live booking', () => { tables.agents[1].config = { live_booking: { enabled: true } }; }],

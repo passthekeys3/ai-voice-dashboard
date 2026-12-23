@@ -87,7 +87,14 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
                 const data = await response.json().catch(() => ({}));
                 throw new Error(data.error || 'Failed to release number');
             }
-            toast.success('Phone number released successfully');
+            const { outcome } = await response.json().catch(() => ({ outcome: 'released' }));
+            if (outcome === 'no_key') {
+                toast.success('Removed from this list', {
+                    description: 'We have no key for its provider, so release it there too or it will keep being billed.',
+                });
+            } else {
+                toast.success(outcome === 'gone' ? 'Removed. It was already deleted at the provider.' : 'Phone number released');
+            }
             onDataChange?.();
         } catch (err) {
             console.error('Failed to release number:', err);

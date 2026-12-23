@@ -94,7 +94,7 @@ export async function handleDeletedAgents(
 async function hasHistory(supabase: SupabaseClient, agentId: string): Promise<boolean> {
     const checks = await Promise.all([
         ...DEPENDENTS.map((table) => supabase.from(table).select('id').eq('agent_id', agentId).limit(1)),
-        supabase.from('phone_numbers').select('id').or(`agent_id.eq.${agentId},inbound_agent_id.eq.${agentId},outbound_agent_id.eq.${agentId}`).limit(1),
+        supabase.from('phone_numbers').select('id').eq('status', 'active').or(`agent_id.eq.${agentId},inbound_agent_id.eq.${agentId},outbound_agent_id.eq.${agentId}`).limit(1),
     ]);
     return checks.some(({ data, error }) => !!error || !data || data.length > 0);
 }

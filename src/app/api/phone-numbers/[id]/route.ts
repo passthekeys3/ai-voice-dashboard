@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { safeParseJson, isValidUuid } from '@/lib/validation';
 import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
+import { PROVIDER_LABELS } from '@/lib/constants/config';
+import type { VoiceProvider } from '@/types';
+import { listWorkspaces } from '@/lib/providers/workspaces';
+import { releaseAtProvider } from '@/lib/phone-numbers/released';
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -154,13 +158,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
                         const agentId = body.inbound_agent_id ?? body.agent_id;
                         const externalId = await resolveAgentExternalId(agentId);
                         retellUpdate.inbound_agents = externalId
-                            ? [{ agent_id: externalId, weight: 100 }]
+                            ? [{ agent_id: externalId, weight: 1 }]
                             : [];
                     }
                     if (body.outbound_agent_id !== undefined) {
                         const externalId = await resolveAgentExternalId(body.outbound_agent_id);
                         retellUpdate.outbound_agents = externalId
-                            ? [{ agent_id: externalId, weight: 100 }]
+                            ? [{ agent_id: externalId, weight: 1 }]
                             : [];
                     }
 
@@ -273,42 +277,20 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
             return NextResponse.json({ error: 'Phone number not found' }, { status: 404 });
         }
 
-        // Release from the appropriate provider
-        const agency = await resolveProviderApiKeys(supabase, user.agency.id);
-
-        if (phoneNumber.external_id) {
-            try {
-                if (phoneNumber.provider === 'retell' && agency.retell_api_key) {
-                    const deleteRes = await fetch(`https://api.retellai.com/v2/delete-phone-number/${encodeURIComponent(phoneNumber.external_id)}`, {
-                        method: 'DELETE',
-                        headers: { 'Authorization': `Bearer ${agency.retell_api_key}` },
-                        signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-                    });
-                    if (!deleteRes.ok) console.error('Retell phone delete failed:', deleteRes.status);
-                } else if (phoneNumber.provider === 'vapi' && agency.vapi_api_key) {
-                    const deleteRes = await fetch(`https://api.vapi.ai/phone-number/${encodeURIComponent(phoneNumber.external_id)}`, {
-                        method: 'DELETE',
-                        headers: { 'Authorization': `Bearer ${agency.vapi_api_key}` },
-                        signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-                    });
-                    if (!deleteRes.ok) console.error('Vapi phone delete failed:', deleteRes.status);
-                } else if (phoneNumber.provider === 'bland' && agency.bland_api_key) {
-                    const deleteRes = await fetch(`https://api.bland.ai/v1/inbound/${encodeURIComponent(phoneNumber.phone_number)}`, {
-                        method: 'DELETE',
-                        headers: { 'Authorization': agency.bland_api_key, 'Content-Type': 'application/json' },
-                        signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
-                    });
-                    if (!deleteRes.ok) console.error('Bland phone delete failed:', deleteRes.status);
-                } else {
-                    console.warn(`Phone number ${id} has unknown provider "${phoneNumber.provider}" or missing API key — skipping provider release`);
-                }
-            } catch (providerErr) {
-                console.error('Provider phone delete error:', providerErr instanceof Error ? providerErr.message : 'Unknown error');
-            }
+        // Give it up at the provider first. If that fails the number still works and is still
+        // billed, so it has to stay on the dashboard.
+        let outcome: Awaited<ReturnType<typeof releaseAtProvider>>;
+        try {
+            outcome = await releaseAtProvider(phoneNumber, await listWorkspaces(createServiceClient(), user.agency.id));
+        } catch (providerErr) {
+            console.error('Provider phone delete error:', providerErr instanceof Error ? providerErr.message : 'Unknown error');
+            return NextResponse.json(
+                { error: `${PROVIDER_LABELS[phoneNumber.provider as VoiceProvider] ?? 'The provider'} did not release this number, so it is still active. Try again, or release it there and then sync.` },
+                { status: 502 },
+            );
         }
 
-        // Mark as released in our DB (agency_id check for defense-in-depth)
-        await supabase
+        const { error: updateError } = await supabase
             .from('phone_numbers')
             .update({
                 status: 'released',
@@ -316,8 +298,12 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
             })
             .eq('id', id)
             .eq('agency_id', user.agency.id);
+        if (updateError) {
+            console.error('Error marking phone number as released:', updateError.code);
+            return NextResponse.json({ error: 'The number was released, but could not be removed from this list. Sync to update it.' }, { status: 500 });
+        }
 
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ success: true, outcome });
     } catch (error) {
         console.error('Error releasing phone number:', error instanceof Error ? error.message : 'Unknown error');
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

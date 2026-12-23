@@ -51,17 +51,18 @@ export async function upsertAgencyPhoneNumbers(
     supabase: SupabaseClient,
     agencyId: string,
     rows: PhoneNumberUpsertRow[],
-): Promise<{ saved: number; errors: string[] }> {
-    if (rows.length === 0) return { saved: 0, errors: [] };
+): Promise<{ saved: number; added: number; errors: string[] }> {
+    if (rows.length === 0) return { saved: 0, added: 0, errors: [] };
     const { data: existing, error } = await supabase
         .from('phone_numbers')
         .select('id, external_id, phone_number')
         .eq('agency_id', agencyId);
-    if (error) return { saved: 0, errors: [error.code ?? 'select_failed'] };
+    if (error) return { saved: 0, added: 0, errors: [error.code ?? 'select_failed'] };
 
     const { updates, inserts } = planPhoneUpserts(rows, (existing ?? []) as ExistingPhoneRow[]);
     const errors: string[] = [];
     let saved = 0;
+    let added = 0;
 
     for (const { id, row } of updates) {
         const { error: updateError } = await supabase.from('phone_numbers').update(row).eq('id', id).eq('agency_id', agencyId);
@@ -71,7 +72,7 @@ export async function upsertAgencyPhoneNumbers(
     if (inserts.length > 0) {
         const { error: insertError } = await supabase.from('phone_numbers').insert(inserts);
         if (insertError) errors.push(insertError.code ?? 'insert_failed');
-        else saved += inserts.length;
+        else added = inserts.length;
     }
-    return { saved, errors };
+    return { saved: saved + added, added, errors };
 }

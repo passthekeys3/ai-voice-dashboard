@@ -11,6 +11,7 @@ import type { VoiceProvider } from '@/types';
 import { decrypt } from '@/lib/crypto';
 import { getPoolKeys } from '@/lib/providers/retell-pool';
 import { upsertAgencyPhoneNumbers } from '@/lib/phone-numbers/upsert';
+import { ListedNumbers } from '@/lib/phone-numbers/released';
 import { retellPhoneRow, vapiPhoneRow, blandPhoneRow } from '@/lib/phone-numbers/rows';
 import { PROVIDER_KEY_MAP, PROVIDER_KEY_SELECT, type ProviderKeyRow } from '@/lib/constants/config';
 
@@ -111,12 +112,12 @@ export async function POST(request: NextRequest) {
                 }
 
                 // Client-level keys (skip duplicates of agency keys)
-                const { data: clientsWithKeys } = await supabase
+                const { data: clientsWithKeys, error: clientsError } = await supabase
                     .from('clients')
                     .select(`id, name, ${PROVIDER_KEY_SELECT}`)
                     .eq('agency_id', agency.id)
                     .or('retell_api_key.neq.null,vapi_api_key.neq.null,bland_api_key.neq.null,elevenlabs_api_key.neq.null')
-                    .limit(500) as { data: (ProviderKeyRow & { id: string; name: string; [key: string]: string | null })[] | null };
+                    .limit(500) as { data: (ProviderKeyRow & { id: string; name: string; [key: string]: string | null })[] | null; error: { code: string } | null };
 
                 for (const clientRecord of clientsWithKeys || []) {
                     for (const { field, provider } of KEY_FIELDS) {
@@ -132,6 +133,7 @@ export async function POST(request: NextRequest) {
                 if (syncEntries.length === 0) return;
 
                 const listed = new ListedAgents();
+                const listedNumbers = new ListedNumbers();
 
                 // Sync agents, webhook configs, and phone numbers from each workspace
                 for (const entry of syncEntries) {
@@ -272,6 +274,7 @@ export async function POST(request: NextRequest) {
 
                         // An empty lookup would clear every number's assignment
                         if (agentsError) {
+                            listedNumbers.fail(provider);
                             console.error(`[CRON SYNC] ${label}: agent lookup failed, skipping ${provider} phone sync:`, agentsError.code);
                             continue;
                         }
@@ -284,9 +287,9 @@ export async function POST(request: NextRequest) {
                             try {
                                 {
                                     const phoneNumbers = await listRetellPhoneNumbers(apiKey);
-                                    if (phoneNumbers.length > 0) {
-                                        const phonesToUpsert = phoneNumbers.map((phone) => retellPhoneRow(agency.id, phone, agentLookupMap));
-
+                                    const phonesToUpsert = phoneNumbers.map((phone) => retellPhoneRow(agency.id, phone, agentLookupMap));
+                                    listedNumbers.add(provider, phonesToUpsert);
+                                    if (phonesToUpsert.length > 0) {
                                         const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
                                         results.total_phone_numbers += saved;
                                         if (errors.length === 0) {
@@ -297,6 +300,7 @@ export async function POST(request: NextRequest) {
                                     }
                                 }
                             } catch (phoneErr) {
+                                listedNumbers.fail(provider);
                                 console.error(`[CRON SYNC] ${label}: Retell phone sync error:`, phoneErr instanceof Error ? phoneErr.message : 'Unknown error');
                             }
                         }
@@ -306,9 +310,9 @@ export async function POST(request: NextRequest) {
                                 const { listVapiPhoneNumbers } = await import('@/lib/providers/vapi');
                                 const vapiNumbers = await listVapiPhoneNumbers(apiKey);
 
-                                if (vapiNumbers.length > 0) {
-                                    const phonesToUpsert = vapiNumbers.map((phone) => vapiPhoneRow(agency.id, phone, agentLookupMap));
-
+                                const phonesToUpsert = vapiNumbers.map((phone) => vapiPhoneRow(agency.id, phone, agentLookupMap));
+                                listedNumbers.add(provider, phonesToUpsert);
+                                if (phonesToUpsert.length > 0) {
                                     const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
                                     results.total_phone_numbers += saved;
                                     if (errors.length === 0) {
@@ -318,6 +322,7 @@ export async function POST(request: NextRequest) {
                                     }
                                 }
                             } catch (phoneErr) {
+                                listedNumbers.fail(provider);
                                 console.error(`[CRON SYNC] ${label}: Vapi phone sync error:`, phoneErr instanceof Error ? phoneErr.message : 'Unknown error');
                             }
                         }
@@ -327,9 +332,9 @@ export async function POST(request: NextRequest) {
                                 const { listBlandPhoneNumbers } = await import('@/lib/providers/bland');
                                 const blandNumbers = await listBlandPhoneNumbers(apiKey);
 
-                                if (blandNumbers.length > 0) {
-                                    const phonesToUpsert = blandNumbers.map((phone) => blandPhoneRow(agency.id, phone, agentLookupMap));
-
+                                const phonesToUpsert = blandNumbers.map((phone) => blandPhoneRow(agency.id, phone, agentLookupMap));
+                                listedNumbers.add(provider, phonesToUpsert);
+                                if (phonesToUpsert.length > 0) {
                                     const { saved, errors } = await upsertAgencyPhoneNumbers(supabase, agency.id, phonesToUpsert);
                                     results.total_phone_numbers += saved;
                                     if (errors.length === 0) {
@@ -339,14 +344,22 @@ export async function POST(request: NextRequest) {
                                     }
                                 }
                             } catch (phoneErr) {
+                                listedNumbers.fail(provider);
                                 console.error(`[CRON SYNC] ${label}: Bland phone sync error:`, phoneErr instanceof Error ? phoneErr.message : 'Unknown error');
                             }
                         }
                     } catch (providerErr) {
                         listed.fail(provider);
+                        listedNumbers.fail(provider);
                         console.error(`[CRON SYNC] ${label}: ${provider} sync error:`, providerErr instanceof Error ? providerErr.message : 'Unknown error');
                         results.errors.push(`${label}: ${provider} sync failed`);
                     }
+                }
+
+                // Without the clients' keys, numbers in their workspaces would look deleted
+                const released = clientsError ? [] : await listedNumbers.handleReleased(supabase, agency.id, syncEntries);
+                if (released.length > 0) {
+                    console.info(`[CRON SYNC] agency ${agency.id}: removed ${released.length} phone numbers deleted at their provider`);
                 }
 
                 const { removed, kept } = await listed.handleDeleted(supabase, agency.id);

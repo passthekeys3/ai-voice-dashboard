@@ -279,6 +279,10 @@ export async function getVapiPhoneNumber(
     return vapiFetch<VapiPhoneNumber>(apiKey, `/phone-number/${encodeURIComponent(phoneNumberId)}`);
 }
 
+export async function deleteVapiPhoneNumber(apiKey: string, phoneNumberId: string): Promise<void> {
+    await vapiFetch(apiKey, `/phone-number/${encodeURIComponent(phoneNumberId)}`, { method: 'DELETE' });
+}
+
 export async function updateVapiPhoneNumber(
     apiKey: string,
     phoneNumberId: string,

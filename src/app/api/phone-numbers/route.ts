@@ -134,7 +134,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
             }
 
             // Purchase number from Retell with weighted agent list (deprecated single-agent fields March 2026)
-            const retellResponse = await fetch('https://api.retellai.com/v2/create-phone-number', {
+            const retellResponse = await fetch('https://api.retellai.com/create-phone-number', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${apiKey}`,
@@ -142,7 +142,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
                 },
                 body: JSON.stringify({
                     area_code: parseInt(area_code),
-                    ...(agentExternalId ? { inbound_agents: [{ agent_id: agentExternalId, weight: 100 }] } : {}),
+                    ...(agentExternalId ? { inbound_agents: [{ agent_id: agentExternalId, weight: 1 }] } : {}),
                 }),
                 signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
             });
@@ -158,7 +158,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
                 .from('phone_numbers')
                 .insert({
                     agency_id: user.agency.id,
-                    external_id: retellNumber.phone_number_id,
+                    external_id: retellNumber.phone_number, // Retell has no separate ID
                     phone_number: retellNumber.phone_number,
                     provider: 'retell',
                     agent_id: agent_id || null,

@@ -24,7 +24,12 @@ export function SyncPhoneNumbersButton({ onSyncComplete }: SyncPhoneNumbersButto
             }
 
             const data = await response.json();
-            toast.success(`Synced: ${data.synced} added, ${data.updated} updated`);
+            const summary = `${data.synced} added, ${data.updated} updated, ${data.removed} removed`;
+            if (data.failedProviders?.length) {
+                toast.error(`Could not reach ${data.failedProviders.join(', ')}`, { description: `Everything else synced: ${summary}` });
+            } else {
+                toast.success(`Synced: ${summary}`);
+            }
             onSyncComplete?.();
         } catch (err) {
             console.error('Failed to sync:', err);
