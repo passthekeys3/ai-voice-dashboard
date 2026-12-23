@@ -5,7 +5,6 @@ import { Sidebar } from '@/components/dashboard/Sidebar';
 import { BackgroundSync } from '@/components/dashboard/BackgroundSync';
 import { getUserPermissions } from '@/lib/permissions';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { FeedbackWidget } from '@/components/dashboard/FeedbackWidget';
 import { ImpersonationBanner } from '@/components/dashboard/ImpersonationBanner';
 import { isPlatformAdmin } from '@/lib/admin';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
@@ -75,7 +74,6 @@ export default async function DashboardLayout({
                     {trial && <TrialBanner trial={trial} />}
                     <div className="min-h-0 flex-1 overflow-auto">{children}</div>
                 </main>
-                <FeedbackWidget />
             </div>
         </ErrorBoundary>
     );

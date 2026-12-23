@@ -13,9 +13,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, Sun, Moon, Settings, LogOut, HelpCircle } from 'lucide-react';
+import { RefreshCw, Sun, Moon, Settings, LogOut, HelpCircle, MessageSquarePlus } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTheme } from 'next-themes';
+import { FeedbackDialog } from '@/components/dashboard/FeedbackDialog';
 import { describeCall } from '@/lib/calls/display';
 import { createClient } from '@/lib/supabase/client';
 import type { Call } from '@/types';
@@ -38,6 +39,7 @@ interface HeaderProps {
 
 export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps) {
     const [syncing, setSyncing] = useState(false);
+    const [feedbackOpen, setFeedbackOpen] = useState(false);
     const { theme, setTheme } = useTheme();
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -299,9 +301,14 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
                                 Documentation
                             </a>
                         </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setFeedbackOpen(true)}>
+                            <MessageSquarePlus className="h-3.5 w-3.5" />
+                            Send feedback
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
                 )}
+                {!inPortal && <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />}
 
                 {/* Dark mode toggle */}
                 <Button
