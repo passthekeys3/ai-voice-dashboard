@@ -39,7 +39,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         title: 'AI Voice Agents for Dental Practices',
         headline: 'Answer every patient call, even after hours',
         description: 'An AI receptionist that answers questions about your practice, takes new-patient and appointment requests, and hands your front desk a clean summary of every call.',
-        metaDescription: 'AI voice agents for dental practices: answer patient calls 24/7, capture appointment requests, book follow-ups in your calendar, and transfer emergencies to on-call staff.',
+        metaDescription: 'AI voice agents for dental practices: answer patient calls 24/7, capture appointment requests, and transfer emergencies to on-call staff.',
         icon: Phone,
         problem: 'The phone rings while your front desk is checking someone in, during lunch, and after you close. Callers who reach voicemail often call the next practice on the list. An AI receptionist picks up every call, answers the routine questions, and makes sure nothing waits until the morning without a record.',
         benefits: [
@@ -89,7 +89,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         title: 'AI Voice Agents for Real Estate',
         headline: 'Qualify every lead while you’re out showing homes',
         description: 'An AI assistant that answers listing calls, qualifies buyers and sellers, schedules showings, and puts every lead in your CRM with notes and tags.',
-        metaDescription: 'AI voice agents for real estate: answer listing inquiries instantly, qualify buyers on budget and timeline, schedule showings, and update GoHighLevel after every call.',
+        metaDescription: 'AI voice agents for real estate: answer listing calls instantly, qualify buyers, schedule showings, and update GoHighLevel after every call.',
         icon: TrendingUp,
         problem: 'Leads call when they see the sign or the listing, which is usually when you’re in a showing, at a closing or driving. Speed matters: the first agent to have a real conversation often wins the client. An AI assistant answers right away, asks the qualifying questions, and leaves you a lead that is ready for a callback.',
         benefits: [

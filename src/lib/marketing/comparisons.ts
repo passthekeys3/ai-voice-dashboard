@@ -59,7 +59,7 @@ export function getComparisons(): Comparison[] {
         {
             slug: 'voiceaiwrapper',
             name: 'VoiceAIWrapper',
-            title: 'BuildVoiceAI vs VoiceAIWrapper: white-label voice AI platforms compared',
+            title: 'BuildVoiceAI vs VoiceAIWrapper: prices and features',
             description:
                 'BuildVoiceAI and VoiceAIWrapper compared on price at 3, 10 and 25 clients, voice providers, trial terms and features, with sources and where each is better.',
             lede: 'Pick VoiceAIWrapper if you want its own built-in voice engine, so clients can go live without a provider account. Pick BuildVoiceAI if you want to choose Retell, Vapi or ElevenLabs per client and pay less as you add clients.',
@@ -117,7 +117,7 @@ export function getComparisons(): Comparison[] {
         {
             slug: 'vapify',
             name: 'Vapify',
-            title: 'BuildVoiceAI vs Vapify: white-label voice agents beyond Vapi',
+            title: 'BuildVoiceAI vs Vapify: white-label beyond Vapi',
             description:
                 'BuildVoiceAI and Vapify compared for agencies reselling Vapi agents: price at 1 to 25 clients, providers, trials and features, with sources.',
             lede: 'Pick Vapify if you build only on Vapi and want the cheapest single-client plan or unlimited clients at a flat price. Pick BuildVoiceAI if you also want Retell or ElevenLabs, an agent builder and A/B tests.',
@@ -176,7 +176,7 @@ export function getComparisons(): Comparison[] {
         {
             slug: 'highlevel-voice-ai',
             name: 'HighLevel Voice AI',
-            title: 'BuildVoiceAI vs HighLevel Voice AI: when to add a dedicated voice platform',
+            title: 'BuildVoiceAI vs HighLevel Voice AI: which to use when',
             description:
                 "HighLevel's built-in Voice AI compared with BuildVoiceAI: pricing, per-minute costs, providers and when agencies use one, the other or both.",
             lede: "Stay with HighLevel Voice AI if you want agents inside the CRM you already pay for and don't need a choice of provider. Add BuildVoiceAI if you want Retell, Vapi or ElevenLabs per client and a branded client portal outside HighLevel.",

@@ -17,7 +17,7 @@ Three providers are supported, each with distinct strengths:
 
 - **Retell AI**: Low-latency conversational agents with built-in LLM, knowledge base support, call transfer, and safety guardrails. Supports A/B testing across prompt variants.
 - **Vapi**: Flexible voice AI with multiple voice providers, a choice of AI models, and custom tool calling.
-- **ElevenLabs**: Best-in-class voice quality with 5,000+ voices in 70+ languages. Choice of AI models and credit-based pricing at ~$0.05-0.08/min.
+- **ElevenLabs**: A large voice library and a choice of AI models. Call minutes cost $0.08 beyond the plan's included minutes, plus AI model and phone costs (December 2026).
 
 All providers support inbound calls, and Retell AI and Vapi also support outbound calls. All support call recording, transcript generation, and webhook-based event delivery.
 
@@ -108,3 +108,19 @@ All plans start with a 7-day free trial, no credit card required. Plans are pric
 - [Privacy Policy](https://buildvoiceai.com/privacy): Data handling and security practices
 - [Terms of Service](https://buildvoiceai.com/terms): Platform usage terms and compliance obligations
 - [FAQ](https://buildvoiceai.com/#faq): Common questions about setup, integrations, and billing
+
+## Guides
+
+- [Vapi vs Retell](https://buildvoiceai.com/blog/vapi-vs-retell): How to choose, and how to run both from one dashboard
+- [Best AI models for voice agents](https://buildvoiceai.com/blog/best-ai-models-for-voice-agents): Prices, speed and shutdown dates, December 2026
+- [What an AI voice agent costs per minute](https://buildvoiceai.com/blog/ai-voice-agent-cost-per-minute): Worked examples on Retell, Vapi and ElevenLabs
+- [Call new GoHighLevel leads with an AI agent](https://buildvoiceai.com/blog/call-new-gohighlevel-leads-with-ai): Setup for speed-to-lead calls
+- [US rules for AI outbound calls](https://buildvoiceai.com/blog/ai-outbound-calling-rules): Consent, calling hours, opt-outs and AI disclosure
+- [Retell vs Vapi vs Bland vs ElevenLabs](https://buildvoiceai.com/blog/retell-vs-vapi-vs-bland): Four voice providers compared
+- [How to white-label AI voice agents](https://buildvoiceai.com/blog/white-label-ai-voice-agents): Branding, domains, permissions and billing
+- [How to launch an AI voice agent business](https://buildvoiceai.com/blog/launch-ai-voice-agent-business): From provider to first client
+- [How to test a voice agent before launch](https://buildvoiceai.com/blog/test-ai-voice-agent-before-launch): Scenarios, callers and scoring
+- [Post-call workflows](https://buildvoiceai.com/blog/post-call-workflow-automation): CRM updates, bookings and alerts after a call
+- [Zapier, Make and n8n](https://buildvoiceai.com/blog/zapier-make-n8n-integrations): Sending call data to other tools
+- [Using ElevenLabs agents](https://buildvoiceai.com/blog/elevenlabs-agents-buildvoiceai): Setup, webhooks and call sync
+- [Five industries for AI voice agents](https://buildvoiceai.com/blog/industries-ai-voice-agents): Where phone calls matter most

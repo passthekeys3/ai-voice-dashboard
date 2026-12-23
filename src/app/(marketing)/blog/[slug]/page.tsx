@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
-import { getAllSlugs, getPostBySlug, getRelatedPosts, extractFAQs } from '@/lib/blog';
+import remarkGfm from 'remark-gfm';
+import { getAllSlugs, getPostBySlug, getRelatedPosts, extractFAQs, searchTitle } from '@/lib/blog';
 import { PostLayout } from '@/components/blog/PostLayout';
 import { Navbar } from '@/components/landing/Navbar';
 import { Footer } from '@/components/landing/Footer';
@@ -24,7 +25,7 @@ export async function generateMetadata({
     const url = `${SITE_URL}/blog/${slug}`;
 
     return {
-        title: `${post.title} - BuildVoiceAI`,
+        title: searchTitle(post),
         description: post.description,
         alternates: { canonical: url },
         robots: { index: true, follow: true },
@@ -35,15 +36,26 @@ export async function generateMetadata({
             siteName: 'BuildVoiceAI',
             type: 'article',
             publishedTime: post.date,
+            modifiedTime: post.lastModified,
             authors: [post.author],
-            images: [{ url: `${SITE_URL}/opengraph-image`, width: 1200, height: 630 }],
+            images: [{ url: `${url}/card.png`, width: 1200, height: 630, alt: post.title }],
         },
         twitter: {
             card: 'summary_large_image',
             title: post.title,
             description: post.description,
+            images: [`${url}/card.png`],
         },
     };
+}
+
+/** Wide tables scroll sideways on phones instead of stretching the page */
+function ScrollableTable(props: React.ComponentProps<'table'>) {
+    return (
+        <div className="overflow-x-auto" role="region" aria-label="Table" tabIndex={0}>
+            <table {...props} />
+        </div>
+    );
 }
 
 export default async function BlogPostPage({
@@ -67,10 +79,11 @@ export default async function BlogPostPage({
         description: post.description,
         datePublished: post.date,
         dateModified: post.lastModified || post.date,
-        image: `${SITE_URL}/opengraph-image`,
+        image: `${postUrl}/card.png`,
         author: {
-            '@type': 'Person',
+            '@type': 'Organization',
             name: post.author,
+            url: SITE_URL,
         },
         publisher: {
             '@type': 'Organization',
@@ -112,22 +125,26 @@ export default async function BlogPostPage({
             <Navbar />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
             />
             {faqJsonLd && (
                 <script
                     type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+                    dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}
                 />
             )}
 
             <main className="pt-28 pb-20 px-4 sm:px-6">
                 <PostLayout meta={post} relatedPosts={relatedPosts}>
-                    <MDXRemote source={post.content} />
+                    <MDXRemote
+                        source={post.content}
+                        options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
+                        components={{ table: ScrollableTable }}
+                    />
                 </PostLayout>
             </main>
 

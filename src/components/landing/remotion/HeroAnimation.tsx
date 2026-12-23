@@ -73,6 +73,7 @@ export function HeroAnimation({ isInView }: HeroAnimationProps) {
                 controls={false}
                 clickToPlay={false}
                 acknowledgeRemotionLicense
+                numberOfSharedAudioTags={0} // no sound here; the default adds silent audio our security policy blocks
             />
         </div>
     );

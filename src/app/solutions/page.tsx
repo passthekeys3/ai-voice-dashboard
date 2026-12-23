@@ -8,7 +8,7 @@ import { ALL_SOLUTIONS } from '@/lib/marketing/solutions';
 const SITE_URL = 'https://buildvoiceai.com';
 const TITLE = 'AI Voice Agents by Industry - BuildVoiceAI';
 const DESCRIPTION =
-    'AI phone agents for dental practices, real estate, sales teams and customer support. See what each agent handles, how calls flow into your CRM, and how to get started.';
+    'AI phone agents for dental practices, real estate, sales teams and customer support: what each one handles and how calls reach your CRM.';
 
 export const metadata: Metadata = {
     title: TITLE,

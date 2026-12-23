@@ -8,7 +8,7 @@ import { CHATDASH } from '@/lib/marketing/competitors';
 
 const SITE_URL = 'https://buildvoiceai.com';
 const URL = `${SITE_URL}/compare/chatdash`;
-const TITLE = 'BuildVoiceAI vs ChatDash: white-label voice AI dashboards compared';
+const TITLE = 'BuildVoiceAI vs ChatDash: prices and features';
 const DESCRIPTION =
     'How BuildVoiceAI and ChatDash compare on price, providers and features for agencies reselling voice AI agents, with sources and what each does better.';
 

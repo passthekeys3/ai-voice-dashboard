@@ -34,6 +34,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+    // Our root metadata reads the host, so Next would stream <title>, the description and the canonical
+    // link into <body> for every visitor not on its own bot list. Googlebot and the AI crawlers aren't
+    // on it, and those that don't run JavaScript would miss the tags. Matching everyone keeps them in <head>.
+    htmlLimitedBots: /.*/,
     turbopack: {
         root: __dirname,
     },

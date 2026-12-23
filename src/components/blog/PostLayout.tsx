@@ -7,6 +7,7 @@ function formatDate(dateStr: string): string {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
+        timeZone: 'UTC',
     });
 }
 
@@ -56,6 +57,11 @@ export function PostLayout({
                         <Calendar className="h-3.5 w-3.5" />
                         <time dateTime={meta.date}>{formatDate(meta.date)}</time>
                     </span>
+                    {meta.lastModified !== meta.date && (
+                        <span>
+                            Updated <time dateTime={meta.lastModified}>{formatDate(meta.lastModified)}</time>
+                        </span>
+                    )}
                     <span className="inline-flex items-center gap-1.5">
                         <Clock className="h-3.5 w-3.5" />
                         {meta.readingTime}
@@ -98,12 +104,12 @@ export function PostLayout({
                         <ArrowLeft className="h-4 w-4" />
                         All posts
                     </Link>
-                    <a
-                        href="https://app.buildvoiceai.com/signup"
+                    <Link
+                        href="/signup"
                         className="inline-flex items-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                     >
                         Try BuildVoiceAI free
-                    </a>
+                    </Link>
                 </div>
             </footer>
         </article>

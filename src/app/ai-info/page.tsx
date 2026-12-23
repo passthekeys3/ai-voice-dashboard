@@ -66,7 +66,7 @@ export default function AiInfoPage() {
                         <ul className="list-disc pl-5 space-y-1">
                             <li>Agencies that sell AI voice agents to local businesses and want them under their own brand.</li>
                             <li>Businesses that want an AI receptionist, lead qualifier or follow-up caller without writing code.</li>
-                            <li>Teams that want to use more than one voice provider, or compare them with A/B tests.</li>
+                            <li>Teams that want to use more than one voice provider from one dashboard.</li>
                         </ul>
                     </section>
 
@@ -137,6 +137,9 @@ export default function AiInfoPage() {
                             <li><Link href="/" className="underline underline-offset-2">Home and pricing</Link></li>
                             <li><Link href="/solutions" className="underline underline-offset-2">Solutions by industry</Link></li>
                             <li><Link href="/blog" className="underline underline-offset-2">Blog</Link></li>
+                            <li><Link href="/blog/vapi-vs-retell" className="underline underline-offset-2">Vapi vs Retell, and how to run both</Link></li>
+                            <li><Link href="/blog/best-ai-models-for-voice-agents" className="underline underline-offset-2">Best AI models for voice agents</Link></li>
+                            <li><Link href="/blog/ai-voice-agent-cost-per-minute" className="underline underline-offset-2">What an AI voice agent costs per minute</Link></li>
                             <li><a href="https://docs.buildvoiceai.com" className="underline underline-offset-2">Documentation</a></li>
                         </ul>
                     </section>

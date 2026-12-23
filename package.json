@@ -50,6 +50,7 @@
     "react-dom": "^19.3.0",
     "reading-time": "^1.5.0",
     "recharts": "^3.6.0",
+    "remark-gfm": "^4.0.1",
     "remotion": "^4.0.422",
     "resend": "^6.9.2",
     "retell-client-js-sdk": "^3.0.5",

@@ -8,6 +8,8 @@ const CONTENT_DIR = path.join(process.cwd(), 'src/content/blog');
 export interface PostMeta {
     slug: string;
     title: string;
+    /** Shorter title for search results, when `title` is too long for one */
+    seoTitle?: string;
     description: string;
     date: string;
     lastModified: string;
@@ -40,6 +42,7 @@ export function getAllPosts(): PostMeta[] {
         return {
             slug,
             title: data.title || slug,
+            seoTitle: data.seoTitle,
             description: data.description || '',
             date: data.date || '',
             lastModified: data.lastModified || data.date || '',
@@ -63,6 +66,7 @@ export function getPostBySlug(slug: string): Post | null {
     return {
         slug,
         title: data.title || slug,
+        seoTitle: data.seoTitle,
         description: data.description || '',
         date: data.date || '',
         lastModified: data.lastModified || data.date || '',
@@ -71,6 +75,21 @@ export function getPostBySlug(slug: string): Post | null {
         readingTime: stats.text,
         content,
     };
+}
+
+/** Search results cut titles at about 60 characters, so the brand is added only where it fits. */
+export function searchTitle({ title, seoTitle }: Pick<PostMeta, 'title' | 'seoTitle'>): string {
+    const base = seoTitle || title;
+    const branded = `${base} - BuildVoiceAI`;
+    return branded.length <= 60 ? branded : base;
+}
+
+/** Plain text for structured data: drops link targets, bold and code marks. */
+function stripMarkdown(text: string): string {
+    return text
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/`([^`]+)`/g, '$1');
 }
 
 /** Extract FAQ Q&A pairs from MDX content (looks for ### headings under ## Frequently Asked Questions) */
@@ -94,7 +113,7 @@ export function extractFAQs(content: string): FAQItem[] {
             .split(/^## /m)[0]
             .trim();
         if (answer) {
-            faqs.push({ question, answer });
+            faqs.push({ question, answer: stripMarkdown(answer) });
         }
     }
 

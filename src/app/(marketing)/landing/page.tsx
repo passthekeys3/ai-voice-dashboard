@@ -20,7 +20,7 @@ const Footer = dynamic(() => import('@/components/landing/Footer').then(m => ({ 
 export const metadata: Metadata = {
     title: 'BuildVoiceAI — AI Voice Agent Platform for Agencies & Businesses',
     description:
-        'BuildVoiceAI is a white-label AI voice agent platform for agencies. Build voice agents from natural language, white-label them for clients, and integrate with GoHighLevel and Google Calendar. Plans from $67/month.',
+        'White-label AI voice agents for agencies. Describe an agent in plain English, run it on Retell, Vapi or ElevenLabs, and give clients a branded portal. From $67.',
     robots: { index: true, follow: true },
 };
 

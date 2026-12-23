@@ -15,7 +15,7 @@ BuildVoiceAI covers four core workflows:
 
 ## Voice providers
 
-Three providers are supported: Retell AI, Vapi, and ElevenLabs. Agents can run A/B experiments across providers to find the best performer. All voices use neural models and sound natural and conversational.
+Three providers are supported: Retell AI, Vapi, and ElevenLabs. Each agent runs on one provider, and A/B experiments compare prompt versions of the same agent. All voices use neural models and sound natural and conversational.
 
 ## Integrations
 
@@ -66,6 +66,22 @@ All data is encrypted at rest and in transit. Call recordings and transcripts ar
 - [BuildVoiceAI vs HighLevel Voice AI](https://buildvoiceai.com/compare/highlevel-voice-ai): When to add a dedicated voice platform to GoHighLevel
 - [Sign up](https://buildvoiceai.com/signup): Start a free 7-day trial
 - [Log in](https://buildvoiceai.com/login): Existing user access
+
+## Guides
+
+- [Vapi vs Retell](https://buildvoiceai.com/blog/vapi-vs-retell): How to choose, and how to run both from one dashboard
+- [Best AI models for voice agents](https://buildvoiceai.com/blog/best-ai-models-for-voice-agents): Prices, speed and shutdown dates, December 2026
+- [What an AI voice agent costs per minute](https://buildvoiceai.com/blog/ai-voice-agent-cost-per-minute): Worked examples on Retell, Vapi and ElevenLabs
+- [Call new GoHighLevel leads with an AI agent](https://buildvoiceai.com/blog/call-new-gohighlevel-leads-with-ai): Setup for speed-to-lead calls
+- [US rules for AI outbound calls](https://buildvoiceai.com/blog/ai-outbound-calling-rules): Consent, calling hours, opt-outs and AI disclosure
+- [Retell vs Vapi vs Bland vs ElevenLabs](https://buildvoiceai.com/blog/retell-vs-vapi-vs-bland): Four voice providers compared
+- [How to white-label AI voice agents](https://buildvoiceai.com/blog/white-label-ai-voice-agents): Branding, domains, permissions and billing
+- [How to launch an AI voice agent business](https://buildvoiceai.com/blog/launch-ai-voice-agent-business): From provider to first client
+- [How to test a voice agent before launch](https://buildvoiceai.com/blog/test-ai-voice-agent-before-launch): Scenarios, callers and scoring
+- [Post-call workflows](https://buildvoiceai.com/blog/post-call-workflow-automation): CRM updates, bookings and alerts after a call
+- [Zapier, Make and n8n](https://buildvoiceai.com/blog/zapier-make-n8n-integrations): Sending call data to other tools
+- [Using ElevenLabs agents](https://buildvoiceai.com/blog/elevenlabs-agents-buildvoiceai): Setup, webhooks and call sync
+- [Five industries for AI voice agents](https://buildvoiceai.com/blog/industries-ai-voice-agents): Where phone calls matter most
 
 ## Optional
 
