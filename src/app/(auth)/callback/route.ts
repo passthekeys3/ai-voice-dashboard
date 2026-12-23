@@ -54,6 +54,6 @@ export async function GET(request: NextRequest) {
         }
     }
 
-    // Return the user to login with error
-    return NextResponse.redirect(`${origin}/login?error=Could not authenticate`);
+    // Cancelled at Google, or the sign-in failed partway. The login page explains it.
+    return NextResponse.redirect(`${origin}/login?error=google_failed`);
 }

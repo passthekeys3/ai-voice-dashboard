@@ -17,6 +17,8 @@ import { ResendVerificationButton } from '@/components/auth/ResendVerificationBu
 const LINK_ERRORS: Record<string, string> = {
     // From /confirm
     invalid_link: 'This link has expired or was already used. Sign in below. If your email still needs verifying, you can get a new link there. If you were invited, ask for a new invite.',
+    // From /callback
+    google_failed: 'Google sign-in didn’t finish. Try again, or sign in with your email and password.',
     // From /callback, on an agency's own address
     no_account: 'There’s no account here for that Google login. Ask your provider for an invite, or sign in with the email they invited.',
 };

@@ -46,4 +46,9 @@ describe('Google sign-in callback', () => {
         expect(await signIn('https://voice.agency.com')).toBe('https://voice.agency.com/');
         expect(state.signOut).not.toHaveBeenCalled();
     });
+
+    it('says so when the sign-in was cancelled at Google', async () => {
+        const res = await GET(new NextRequest('https://buildvoiceai.com/callback?error=access_denied', { headers: { host: 'buildvoiceai.com' } }));
+        expect(res.headers.get('location')).toBe('https://buildvoiceai.com/login?error=google_failed');
+    });
 });
