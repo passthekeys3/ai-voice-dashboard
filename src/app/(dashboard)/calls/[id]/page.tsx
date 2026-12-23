@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { describeCall, formatPhoneNumber } from '@/lib/calls/display';
 import { isValidUuid } from '@/lib/validation';
 import { LocalTime } from '@/components/ui/local-time';
 
@@ -33,7 +34,7 @@ export default async function CallDetailPage({
 
     const { data: call, error } = await supabase
         .from('calls')
-        .select('*, agents(name, provider, agency_id)')
+        .select('*, agents(name, provider, agency_id), clients(name)')
         .eq('id', id)
         .single();
 
@@ -88,7 +89,10 @@ export default async function CallDetailPage({
                             <Phone className="h-6 w-6 text-slate-600 dark:text-slate-400" />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Call Details</h2>
+                            <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{call.agents?.name || 'Unknown Agent'}</h2>
+                            <p className="text-sm text-muted-foreground">
+                                {describeCall(call)}{call.clients?.name && ` · ${call.clients.name}`}
+                            </p>
                         </div>
                     </div>
                     <Badge className={statusStyles[call.status] || statusStyles.queued}>
@@ -124,13 +128,13 @@ export default async function CallDetailPage({
                                 {call.from_number && (
                                     <div>
                                         <p className="text-sm text-muted-foreground">From</p>
-                                        <p className="font-medium">{call.from_number}</p>
+                                        <p className="font-medium">{formatPhoneNumber(call.from_number)}</p>
                                     </div>
                                 )}
                                 {call.to_number && (
                                     <div>
                                         <p className="text-sm text-muted-foreground">To</p>
-                                        <p className="font-medium">{call.to_number}</p>
+                                        <p className="font-medium">{formatPhoneNumber(call.to_number)}</p>
                                     </div>
                                 )}
                             </div>

@@ -14,6 +14,8 @@ interface CallsPageClientProps {
     showCosts: boolean;
     showTranscripts: boolean;
     allowPlayback: boolean;
+    showClient?: boolean;
+    basePath?: string;
 }
 
 interface PaginationMeta {
@@ -30,6 +32,8 @@ export function CallsPageClient({
     showCosts,
     showTranscripts,
     allowPlayback,
+    showClient = false,
+    basePath,
 }: CallsPageClientProps) {
     const [calls, setCalls] = useState<(Call & { agents: { name: string; provider: string } })[]>(initialCalls);
     const [pagination, setPagination] = useState<PaginationMeta>({
@@ -142,7 +146,8 @@ export function CallsPageClient({
                             />
                         </div>
                         <SearchInput
-                            placeholder="Search by phone, agent, status, or transcript..."
+                            placeholder="Phone, name or transcript"
+                            aria-label="Search calls"
                             value={searchQuery}
                             onChange={handleSearch}
                             className="w-full sm:w-64"
@@ -173,6 +178,8 @@ export function CallsPageClient({
                     showCosts={showCosts}
                     showTranscripts={showTranscripts}
                     allowPlayback={allowPlayback}
+                    showClient={showClient}
+                    basePath={basePath}
                 />
                 )}
 

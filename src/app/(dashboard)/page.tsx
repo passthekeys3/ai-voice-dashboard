@@ -91,7 +91,7 @@ export default async function DashboardPage() {
     // Get recent calls
     let callsQuery = supabase
         .from('calls')
-        .select('*, agents(name, provider)')
+        .select('*, agents(name, provider), clients(name)')
         .order('started_at', { ascending: false })
         // No agents means no calls: always filter, never fall back to an unscoped query
         .in('agent_id', agentIds)
@@ -255,7 +255,7 @@ export default async function DashboardPage() {
                             View all &rarr;
                         </Link>
                     </div>
-                    <CallsTable calls={(recentCalls || []) as (Call & { agents: { name: string; provider: string } })[]} />
+                    <CallsTable calls={(recentCalls || []) as (Call & { agents: { name: string; provider: string } })[]} showClient={isAdmin} />
                 </div>
             </div>
         </div>

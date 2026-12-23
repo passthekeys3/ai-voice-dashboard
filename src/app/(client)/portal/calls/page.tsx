@@ -64,6 +64,7 @@ export default async function ClientCallsPage() {
                     showCosts={permissions.show_costs}
                     showTranscripts={permissions.show_transcripts}
                     allowPlayback={permissions.allow_playback}
+                    basePath="/portal/calls"
                 />
             </div>
         </div>

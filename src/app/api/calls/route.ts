@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { phoneSearchDigits } from '@/lib/calls/display';
 import {
     unauthorized,
     badRequest,
@@ -40,7 +41,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 
     let query = supabase
         .from('calls')
-        .select('*, agents(name, provider)', { count: 'exact' })
+        .select('*, agents(name, provider), clients(name)', { count: 'exact' })
         .order('started_at', { ascending: false })
         .range(offset, offset + limit - 1);
 
@@ -110,9 +111,10 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
             .replace(/[%_\\]/g, c => `\\${c}`);
         if (sanitizedSearch) {
             // Keep ilike for short indexed fields (phone numbers, status)
+            const numberSearch = phoneSearchDigits(search) ?? sanitizedSearch;
             const orConditions = [
-                `from_number.ilike.%${sanitizedSearch}%`,
-                `to_number.ilike.%${sanitizedSearch}%`,
+                `from_number.ilike.%${numberSearch}%`,
+                `to_number.ilike.%${numberSearch}%`,
                 `status.ilike.%${sanitizedSearch}%`,
             ];
 
@@ -133,6 +135,18 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
 
             if (matchingAgentIds.length > 0) {
                 orConditions.push(`agent_id.in.(${matchingAgentIds.join(',')})`);
+            }
+
+            // Agencies can also search by client. A client only ever sees their own calls.
+            if (isAgencyAdmin(user)) {
+                const { data: matchingClients } = await supabase
+                    .from('clients')
+                    .select('id')
+                    .eq('agency_id', user.agency.id)
+                    .ilike('name', `%${sanitizedSearch}%`);
+                if (matchingClients?.length) {
+                    orConditions.push(`client_id.in.(${matchingClients.map(c => c.id).join(',')})`);
+                }
             }
 
             query = query.or(orConditions.join(','));

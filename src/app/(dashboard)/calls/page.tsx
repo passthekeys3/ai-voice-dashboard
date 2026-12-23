@@ -19,7 +19,7 @@ export default async function CallsPage() {
     // Fetch initial page of calls for SSR
     let query = supabase
         .from('calls')
-        .select('*, agents!inner(name, provider, agency_id)')
+        .select('*, agents!inner(name, provider, agency_id), clients(name)')
         .eq('agents.agency_id', user.agency.id)
         .order('started_at', { ascending: false })
         .limit(25);
@@ -49,6 +49,7 @@ export default async function CallsPage() {
                     showCosts={permissions.show_costs}
                     showTranscripts={permissions.show_transcripts}
                     allowPlayback={permissions.allow_playback}
+                    showClient={isAdmin}
                 />
             </div>
         </div>

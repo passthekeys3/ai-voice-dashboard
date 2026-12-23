@@ -174,7 +174,7 @@ export default async function ClientDashboardPage() {
                         <CardTitle>Recent Calls</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <CallsTable calls={(recentCalls || []) as (Call & { agents: { name: string; provider: string } })[]} />
+                        <CallsTable calls={(recentCalls || []) as (Call & { agents: { name: string; provider: string } })[]} basePath="/portal/calls" />
                     </CardContent>
                 </Card>
             </div>

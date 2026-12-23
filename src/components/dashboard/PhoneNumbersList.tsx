@@ -27,6 +27,7 @@ import {
     PhoneIncoming,
     PhoneOutgoing,
 } from 'lucide-react';
+import { formatPhoneNumber } from '@/lib/calls/display';
 import { toast } from '@/lib/toast';
 import type { PhoneNumber } from '@/types';
 
@@ -90,15 +91,6 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
         } finally {
             setDeleting(null);
         }
-    };
-
-    const formatPhoneNumber = (number: string) => {
-        // Format +12345678901 as (234) 567-8901
-        if (number.startsWith('+1') && number.length === 12) {
-            const digits = number.slice(2);
-            return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-        }
-        return number;
     };
 
     if (phoneNumbers.length === 0) {

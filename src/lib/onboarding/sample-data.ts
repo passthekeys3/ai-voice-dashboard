@@ -59,6 +59,7 @@ export function getSampleDashboardData(now: Date, timeZone: string = 'UTC'): Sam
 
     const base = {
         client_id: 'sample-client',
+        clients: { name: 'Sample Dental' },
         provider: 'retell' as const,
     };
 

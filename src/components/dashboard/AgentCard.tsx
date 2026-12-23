@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Bot, Settings, Phone, Trash2, Loader2 } from 'lucide-react';
+import { formatPhoneNumber } from '@/lib/calls/display';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import type { Agent } from '@/types';
@@ -37,14 +38,6 @@ const providerIconStyles: Record<string, string> = {
     bland: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400',
     elevenlabs: 'bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-400',
 };
-
-function formatPhoneNumber(number: string) {
-    if (number.startsWith('+1') && number.length === 12) {
-        const digits = number.slice(2);
-        return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-    }
-    return number;
-}
 
 export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePath = '/agents' }: AgentCardProps) {
     const router = useRouter();

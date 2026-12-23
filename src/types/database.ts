@@ -329,6 +329,7 @@ export interface Call {
     insights?: CallInsights;
     // Joined data
     agent?: { name: string };
+    clients?: { name: string } | null;
 }
 
 /** Known metadata fields populated by webhook handlers. Allows additional provider-specific fields. */

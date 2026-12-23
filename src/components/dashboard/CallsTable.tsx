@@ -32,6 +32,7 @@ import {
     Phone,
     FileText,
 } from 'lucide-react';
+import { contactNumber, describeCall, formatPhoneNumber } from '@/lib/calls/display';
 import { cn } from '@/lib/utils';
 import type { Call } from '@/types';
 
@@ -41,9 +42,13 @@ interface CallsTableProps {
     showCosts?: boolean;
     showTranscripts?: boolean;
     allowPlayback?: boolean;
+    /** Agencies see calls from many clients; a client only ever sees their own */
+    showClient?: boolean;
+    /** Where a call's own page lives. Clients can only open pages under /portal. */
+    basePath?: string;
 }
 
-type SortField = 'agent' | 'status' | 'direction' | 'duration' | 'cost' | 'time';
+type SortField = 'contact' | 'agent' | 'status' | 'duration' | 'cost' | 'time';
 type SortDirection = 'asc' | 'desc';
 
 const statusConfig: Record<string, {
@@ -132,9 +137,9 @@ function TableSkeleton({ rows = 5 }: { rows?: number }) {
                 <TableHeader>
                     <TableRow>
                         <TableHead className="w-[30px]"></TableHead>
+                        <TableHead>Phone number</TableHead>
                         <TableHead>Agent</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead>Direction</TableHead>
                         <TableHead>Duration</TableHead>
                         <TableHead>Cost</TableHead>
                         <TableHead>Time</TableHead>
@@ -148,13 +153,13 @@ function TableSkeleton({ rows = 5 }: { rows?: number }) {
                                 <Skeleton className="h-4 w-4" />
                             </TableCell>
                             <TableCell>
+                                <Skeleton className="h-4 w-28" />
+                            </TableCell>
+                            <TableCell>
                                 <Skeleton className="h-4 w-24" />
                             </TableCell>
                             <TableCell>
                                 <Skeleton className="h-6 w-20 rounded-full" />
-                            </TableCell>
-                            <TableCell>
-                                <Skeleton className="h-4 w-16" />
                             </TableCell>
                             <TableCell>
                                 <Skeleton className="h-4 w-12" />
@@ -214,14 +219,17 @@ const StatusBadge = memo(function StatusBadge({ status }: { status: string }) {
     );
 });
 
-const DirectionBadge = memo(function DirectionBadge({ direction }: { direction: 'inbound' | 'outbound' }) {
-    const isInbound = direction === 'inbound';
-    const Icon = isInbound ? PhoneIncoming : PhoneOutgoing;
+/** Who the call was with. The arrow says who called whom. */
+const Contact = memo(function Contact({ call }: { call: Call }) {
+    const Icon = call.direction === 'outbound' ? PhoneOutgoing : PhoneIncoming;
 
     return (
-        <div className="flex items-center gap-1.5 text-sm">
-            <Icon className="h-4 w-4 text-muted-foreground" />
-            <span className="capitalize">{direction}</span>
+        <div className="flex items-center gap-2">
+            <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div className="flex flex-col">
+                <span className="whitespace-nowrap font-medium">{contactNumber(call) ?? 'No number'}</span>
+                <span className="text-xs text-muted-foreground capitalize">{call.direction}</span>
+            </div>
         </div>
     );
 });
@@ -258,6 +266,8 @@ const MobileCallCard = memo(function MobileCallCard({
     call,
     showCosts,
     allowPlayback,
+    showClient,
+    basePath,
     isPlaying,
     onTogglePlayback,
     formatDuration,
@@ -266,6 +276,8 @@ const MobileCallCard = memo(function MobileCallCard({
     call: Call & { agents?: { name: string; provider: string } };
     showCosts: boolean;
     allowPlayback: boolean;
+    showClient: boolean;
+    basePath: string;
     isPlaying: boolean;
     onTogglePlayback: (callId: string, audioUrl: string) => void;
     formatDuration: (seconds: number) => string;
@@ -275,16 +287,20 @@ const MobileCallCard = memo(function MobileCallCard({
 
     return (
         <div className="p-4 border-b last:border-b-0 space-y-3">
-            <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                    <div className="font-medium">{call.agents?.name || 'Unknown Agent'}</div>
-                    <div className="text-sm text-muted-foreground">{dateTime.relative}</div>
-                </div>
+            <div className="flex items-start justify-between gap-3">
+                <Contact call={call} />
                 <StatusBadge status={call.status} />
             </div>
 
+            <div className="text-sm">
+                {call.agents?.name || 'Unknown Agent'}
+                {showClient && call.clients?.name && (
+                    <span className="text-muted-foreground"> · {call.clients.name}</span>
+                )}
+            </div>
+
             <div className="flex flex-wrap gap-3 text-sm">
-                <DirectionBadge direction={call.direction} />
+                <span className="text-muted-foreground">{dateTime.relative}</span>
                 <span className="font-mono">{formatDuration(call.duration_seconds)}</span>
                 {showCosts && (
                     <span className="font-mono">${(call.cost_cents / 100).toFixed(2)}</span>
@@ -307,7 +323,7 @@ const MobileCallCard = memo(function MobileCallCard({
                     </Button>
                 )}
                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`/calls/${call.id}`} aria-label="View call details">
+                    <Link href={`${basePath}/${call.id}`} aria-label="View call details">
                         <ExternalLink className="h-4 w-4 mr-1" />
                         Details
                     </Link>
@@ -323,6 +339,8 @@ export function CallsTable({
     showCosts = true,
     showTranscripts = true,
     allowPlayback = true,
+    showClient = false,
+    basePath = '/calls',
 }: CallsTableProps) {
     const [sortField, setSortField] = useState<SortField | null>('time');
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -395,8 +413,8 @@ export function CallsTable({
                 case 'status':
                     comparison = a.status.localeCompare(b.status);
                     break;
-                case 'direction':
-                    comparison = a.direction.localeCompare(b.direction);
+                case 'contact':
+                    comparison = (contactNumber(a) || '').localeCompare(contactNumber(b) || '');
                     break;
                 case 'duration':
                     comparison = a.duration_seconds - b.duration_seconds;
@@ -448,6 +466,8 @@ export function CallsTable({
                         call={call}
                         showCosts={showCosts}
                         allowPlayback={allowPlayback}
+                        showClient={showClient}
+                        basePath={basePath}
                         isPlaying={playingCallId === call.id}
                         onTogglePlayback={togglePlayback}
                         formatDuration={formatDuration}
@@ -462,12 +482,20 @@ export function CallsTable({
                     <TableRow className="bg-muted/30">
                         <TableHead className="w-[30px]"></TableHead>
                         <SortableHeader
+                            field="contact"
+                            currentSort={sortField}
+                            currentDirection={sortDirection}
+                            onSort={handleSort}
+                        >
+                            Phone number
+                        </SortableHeader>
+                        <SortableHeader
                             field="agent"
                             currentSort={sortField}
                             currentDirection={sortDirection}
                             onSort={handleSort}
                         >
-                            Agent
+                            {showClient ? 'Agent and client' : 'Agent'}
                         </SortableHeader>
                         <SortableHeader
                             field="status"
@@ -476,14 +504,6 @@ export function CallsTable({
                             onSort={handleSort}
                         >
                             Status
-                        </SortableHeader>
-                        <SortableHeader
-                            field="direction"
-                            currentSort={sortField}
-                            currentDirection={sortDirection}
-                            onSort={handleSort}
-                        >
-                            Direction
                         </SortableHeader>
                         <SortableHeader
                             field="duration"
@@ -541,7 +561,7 @@ export function CallsTable({
                                     tabIndex={0}
                                     role="button"
                                     aria-expanded={isExpanded}
-                                    aria-label={`Call from ${call.agents?.name || 'Unknown'}, ${statusConfig[call.status]?.label || call.status}, ${formatDuration(call.duration_seconds)}`}
+                                    aria-label={`${describeCall(call)}, ${call.agents?.name || 'Unknown Agent'}, ${statusConfig[call.status]?.label || call.status}, ${formatDuration(call.duration_seconds)}`}
                                     onClick={() => toggleRow(call.id)}
                                     onKeyDown={(e) => handleRowKeyDown(e, call.id)}
                                 >
@@ -556,16 +576,19 @@ export function CallsTable({
                                             )} />
                                         </span>
                                     </TableCell>
-                                    <TableCell className="font-medium">
-                                        <div className="flex items-center gap-2">
+                                    <TableCell>
+                                        <Contact call={call} />
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex flex-col">
                                             <span>{call.agents?.name || 'Unknown Agent'}</span>
+                                            {showClient && call.clients?.name && (
+                                                <span className="text-xs text-muted-foreground">{call.clients.name}</span>
+                                            )}
                                         </div>
                                     </TableCell>
                                     <TableCell>
                                         <StatusBadge status={call.status} />
-                                    </TableCell>
-                                    <TableCell>
-                                        <DirectionBadge direction={call.direction} />
                                     </TableCell>
                                     <TableCell className="font-mono text-sm">
                                         {formatDuration(call.duration_seconds)}
@@ -610,7 +633,7 @@ export function CallsTable({
                                                 className="opacity-70 hover:opacity-100 transition-opacity"
                                             >
                                                 <Link
-                                                    href={`/calls/${call.id}`}
+                                                    href={`${basePath}/${call.id}`}
                                                     aria-label="View call details"
                                                 >
                                                     <ExternalLink className="h-4 w-4" />
@@ -641,13 +664,13 @@ export function CallsTable({
                                                         {call.from_number && (
                                                             <div className="flex items-center gap-2 text-sm">
                                                                 <span className="text-muted-foreground">From:</span>
-                                                                <span className="font-mono">{call.from_number}</span>
+                                                                <span className="font-mono">{formatPhoneNumber(call.from_number)}</span>
                                                             </div>
                                                         )}
                                                         {call.to_number && (
                                                             <div className="flex items-center gap-2 text-sm">
                                                                 <span className="text-muted-foreground">To:</span>
-                                                                <span className="font-mono">{call.to_number}</span>
+                                                                <span className="font-mono">{formatPhoneNumber(call.to_number)}</span>
                                                             </div>
                                                         )}
                                                         {call.sentiment && (
@@ -675,7 +698,7 @@ export function CallsTable({
                                                         )}
                                                         <div className="pt-2">
                                                             <Button size="sm" asChild>
-                                                                <Link href={`/calls/${call.id}`}>
+                                                                <Link href={`${basePath}/${call.id}`}>
                                                                     View Full Details
                                                                 </Link>
                                                             </Button>

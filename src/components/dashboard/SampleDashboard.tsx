@@ -34,7 +34,7 @@ export function SampleDashboard({ data }: { data: SampleDashboardData }) {
                 </div>
                 <div>
                     <h3 className="text-lg font-semibold mb-3">Recent Calls</h3>
-                    <CallsTable calls={data.recentCalls} showTranscripts={false} allowPlayback={false} />
+                    <CallsTable calls={data.recentCalls} showClient showTranscripts={false} allowPlayback={false} />
                 </div>
             </div>
         </div>
