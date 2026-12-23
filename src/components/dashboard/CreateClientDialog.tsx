@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,13 +24,25 @@ import {
 } from '@/components/ui/select';
 import { Plus, Loader2, Building2, Calendar, Clock, DollarSign } from 'lucide-react';
 import { toast } from '@/lib/toast';
+import type { ClientAllowance } from '@/lib/billing/extra-clients';
 import type { BillingType } from '@/types';
 
-export function CreateClientDialog() {
+interface CreateClientDialogProps {
+    /** Clients the agency has now */
+    clientCount?: number;
+    /** What the plan includes. Null when there is no limit. */
+    allowance?: ClientAllowance | null;
+}
+
+export function CreateClientDialog({ clientCount = 0, allowance = null }: CreateClientDialogProps) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    const atLimit = !!allowance && clientCount >= allowance.included;
+    const extraPrice = atLimit ? allowance.extraPrice : null;
+    const blocked = atLimit && extraPrice === null;
 
     // Form state
     const [name, setName] = useState('');
@@ -96,12 +109,15 @@ export function CreateClientDialog() {
                     email: email.trim(),
                     billing_type: billingType || null,
                     billing_amount_cents: billingAmountCents,
+                    extra_client_price: extraPrice,
                 }),
             });
 
             const data = await response.json();
 
             if (!response.ok) {
+                // The plan or client count changed since this page loaded, so show the current price
+                if (response.status === 409) router.refresh();
                 throw new Error(data.error?.message || 'Failed to create client');
             }
 
@@ -141,6 +157,22 @@ export function CreateClientDialog() {
                 </DialogHeader>
 
                 <div className="grid gap-4 py-4">
+                    {blocked && (
+                        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
+                            You have {clientCount} clients, the most you can have without a paid plan.{' '}
+                            <Link href="/billing/upgrade" className="font-medium underline underline-offset-4">Choose a plan</Link> to add more.
+                        </p>
+                    )}
+                    {extraPrice !== null && allowance && (
+                        <div className="rounded-md border p-3 text-sm">
+                            <p className="font-medium">This client adds ${extraPrice} a month</p>
+                            <p className="mt-1 text-muted-foreground">
+                                Your plan includes {allowance.included} clients and you have {clientCount}. We count your clients on the 1st of each
+                                month and {allowance.yearly ? 'charge your card for the extra ones that day' : 'add the extra ones to your next bill'}.
+                            </p>
+                        </div>
+                    )}
+
                     {/* Business Name */}
                     <div className="space-y-2">
                         <Label htmlFor="client-name">Business Name *</Label>
@@ -238,14 +270,14 @@ export function CreateClientDialog() {
                     <Button variant="outline" onClick={() => setOpen(false)}>
                         Cancel
                     </Button>
-                    <Button onClick={handleCreate} disabled={creating}>
+                    <Button onClick={handleCreate} disabled={creating || blocked}>
                         {creating ? (
                             <>
                                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                                 Creating...
                             </>
                         ) : (
-                            'Add Client'
+                            extraPrice !== null ? `Add for $${extraPrice}/month` : 'Add Client'
                         )}
                     </Button>
                 </DialogFooter>

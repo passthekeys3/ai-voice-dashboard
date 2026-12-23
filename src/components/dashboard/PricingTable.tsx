@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, Loader2 } from 'lucide-react';
+import { countExtraClients } from '@/lib/billing/extra-clients';
 import { getAllTierConfigs, PLATFORM_PER_MINUTE_RATE, SELF_SERVICE_MINUTES } from '@/lib/billing/tiers';
 import type { PlanChoice } from '@/lib/onboarding/signup-intent';
 import type { PlanTier, PlanType } from '@/types/database';
@@ -24,6 +25,8 @@ interface PricingTableProps {
     currentInterval?: BillingInterval;
     /** Plan chosen on the public pricing page: opens on it and highlights it */
     picked?: PlanChoice;
+    /** Clients the agency has now, to show what each plan would charge for extra ones */
+    clientCount?: number;
 }
 
 export function PricingTable({
@@ -35,6 +38,7 @@ export function PricingTable({
     buttonLabel = 'Get Started',
     currentInterval = 'monthly',
     picked,
+    clientCount = 0,
 }: PricingTableProps) {
     const [interval, setBillingInterval] = useState<BillingInterval>(picked?.interval ?? currentInterval);
     const [planType, setPlanType] = useState<PlanType>(currentPlanType || picked?.planType || 'self_service');
@@ -110,6 +114,7 @@ export function PricingTable({
                     const isPicked = picked?.tier === tier && picked.planType === planType;
                     const isRecommended = picked?.planType === planType ? isPicked : tier === 'growth';
                     const isLoading = loading && loadingTier === tier;
+                    const extraClients = countExtraClients(clientCount, config.limits.maxClients);
 
                     const displayPrice = interval === 'yearly' ? config.yearlyMonthly : config.monthlyPrice;
 
@@ -161,7 +166,12 @@ export function PricingTable({
                                 {/* Client limit + overage */}
                                 <div className="mb-4 p-3 bg-muted/50 rounded-lg text-sm">
                                     <p className="font-medium">{config.limits.maxClients} clients included</p>
-                                    <p className="text-muted-foreground">${config.limits.additionalClientPrice}/additional client</p>
+                                    <p className="text-muted-foreground">${config.limits.additionalClientPrice}/month per extra client</p>
+                                    {extraClients > 0 && (
+                                        <p className="mt-1 text-amber-700 dark:text-amber-400">
+                                            You have {clientCount}, so {extraClients} extra: ${extraClients * config.limits.additionalClientPrice}/month
+                                        </p>
+                                    )}
                                 </div>
 
                                 <ul className="space-y-2.5 flex-1 mb-6">

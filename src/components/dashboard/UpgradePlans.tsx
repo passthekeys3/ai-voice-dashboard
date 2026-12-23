@@ -9,7 +9,7 @@ import type { PlanTier, PlanType } from '@/types/database';
 
 type BillingInterval = 'monthly' | 'yearly';
 
-export function UpgradePlans({ picked }: { picked?: PlanChoice }) {
+export function UpgradePlans({ picked, clientCount }: { picked?: PlanChoice; clientCount?: number }) {
     const [loading, setLoading] = useState(false);
     const [loadingTier, setLoadingTier] = useState<PlanTier | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -74,6 +74,7 @@ export function UpgradePlans({ picked }: { picked?: PlanChoice }) {
                         loadingTier={loadingTier}
                         buttonLabel="Subscribe"
                         picked={picked}
+                        clientCount={clientCount}
                     />
                 </div>
 

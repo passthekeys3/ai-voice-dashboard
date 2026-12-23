@@ -9,11 +9,12 @@ import {
     created,
     validateRequest,
     badRequest,
+    conflict,
     withErrorHandling,
 } from '@/lib/api/response';
 import { VALID_BILLING_TYPES } from '@/lib/constants/config';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
-import { ClientLimitError, ClientSaveError, createClientAccount } from '@/lib/clients/create';
+import { ClientLimitError, ClientSaveError, ExtraClientPriceError, createClientAccount } from '@/lib/clients/create';
 import { maskClientApiKeys } from '@/lib/clients/mask-keys';
 
 export const GET = withErrorHandling(async () => {
@@ -66,7 +67,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     }
 
     const body = await request.json();
-    const { name, email, branding, billing_type, billing_amount_cents } = body;
+    const { name, email, branding, billing_type, billing_amount_cents, extra_client_price } = body;
 
     // Validate required fields
     const validationError = validateRequest([
@@ -98,11 +99,14 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
     try {
         return created(await createClientAccount(await createClient(), user.agency, {
-            name, email, branding, billing_type, billing_amount_cents,
+            name, email, branding, billing_type, billing_amount_cents, extra_client_price,
         }));
     } catch (error) {
         if (error instanceof ClientLimitError) {
             return forbidden(`${error.message} Upgrade your plan to add more clients.`);
+        }
+        if (error instanceof ExtraClientPriceError) {
+            return conflict(`This client is over your plan's limit and adds $${error.price} a month. Check the price and try again.`);
         }
         if (error instanceof ClientSaveError) return databaseError(error.cause);
         throw error;

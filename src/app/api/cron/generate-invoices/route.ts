@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createServiceClient } from '@/lib/supabase/server';
-import { getTierFromPriceId, getTierConfig, TRIAL_PRICE_ID } from '@/lib/billing/tiers';
+import { billExtraClients } from '@/lib/billing/bill-extra-clients';
 import { getStripe } from '@/lib/stripe';
 
 /**
@@ -13,7 +13,7 @@ import { getStripe } from '@/lib/stripe';
  *
  * 1. Client per-minute usage invoices (via agency Connect accounts)
  * 2. Client subscription invoices (via agency Connect accounts)
- * 3. Agency client overage charges (billed to agency's platform subscription)
+ * 3. Extra clients beyond an agency's plan (billed to the agency's own subscription)
  *
  * Protected by CRON_SECRET bearer token.
  */
@@ -231,83 +231,13 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // ---- Agency Client Overage Billing ----
-        // For each agency with an active subscription, count active clients
-        // and charge for any over the tier limit.
-        const { data: agencies, error: agenciesError } = await supabase
-            .from('agencies')
-            .select('id, name, stripe_customer_id, subscription_status, subscription_price_id')
-            .in('subscription_status', ['active', 'trialing']);
-
-        if (agenciesError) {
-            console.error('Failed to fetch agencies for overage billing:', agenciesError.code);
-        }
-
-        if (agencies && agencies.length > 0) {
-            for (const agency of agencies) {
-                try {
-                    if (!agency.stripe_customer_id || !agency.subscription_price_id) {
-                        continue;
-                    }
-                    // Free trials are never charged, even after an abandoned checkout
-                    if (agency.subscription_price_id === TRIAL_PRICE_ID) continue;
-
-                    // Determine tier and plan type from price ID
-                    const tierInfo = getTierFromPriceId(agency.subscription_price_id);
-                    if (!tierInfo) continue;
-
-                    const tierConfig = getTierConfig(tierInfo.tier, tierInfo.planType);
-                    if (!tierConfig) continue;
-
-                    const maxClients = tierConfig.limits.maxClients;
-                    const overageRate = tierConfig.limits.additionalClientPrice;
-
-                    // Count active clients for this agency
-                    const { count: clientCount, error: countError } = await supabase
-                        .from('clients')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('agency_id', agency.id)
-                        .eq('is_active', true);
-
-                    if (countError || clientCount === null) {
-                        console.error(`Failed to count clients for agency ${agency.id}:`, countError?.code ?? 'unknown');
-                        continue;
-                    }
-
-                    const extraClients = clientCount - maxClients;
-                    if (extraClients <= 0) continue;
-
-                    const overageCents = extraClients * overageRate * 100; // overageRate is in dollars
-
-                    // Create an invoice item on the agency's platform subscription customer.
-                    // This attaches to their next automatic Stripe subscription invoice
-                    // (intentional — overage is billed with the subscription cycle, not standalone).
-                    await stripe.invoiceItems.create({
-                        customer: agency.stripe_customer_id,
-                        amount: overageCents,
-                        currency: 'usd',
-                        description: `Additional clients overage: ${extraClients} extra client${extraClients > 1 ? 's' : ''} × $${overageRate}/client - ${monthLabel}`,
-                    }, { idempotencyKey: `ii-overage-${agency.id}-${periodStart}` });
-
-                    results.push({
-                        agencyId: agency.id,
-                        agencyName: agency.name,
-                        billingType: 'client_overage',
-                        status: 'invoiced',
-                        amount: overageCents,
-                    });
-
-                    console.info(`[client_overage] Invoice item created for ${agency.name}: ${extraClients} extra clients × $${overageRate} = $${(overageCents / 100).toFixed(2)}`);
-                } catch (err) {
-                    console.error(`Failed to create client overage invoice for agency ${agency.id}:`, err instanceof Error ? err.message : 'Unknown error');
-                    results.push({
-                        agencyId: agency.id,
-                        agencyName: agency.name,
-                        billingType: 'client_overage',
-                        status: 'error',
-                    });
-                }
-            }
+        // ---- Extra Clients (agencies over the number their plan includes) ----
+        try {
+            results.push(...await billExtraClients(supabase, stripe, now));
+        } catch (err) {
+            // The client invoices above are done, so report this instead of failing the whole run
+            console.error('Extra-client billing did not run:', err instanceof Error ? err.message : 'Unknown error');
+            results.push({ billingType: 'extra_clients', status: 'error' });
         }
 
         const invoicesCreated = results.filter(r => r.status === 'invoiced').length;

@@ -171,7 +171,7 @@ export function PricingSection() {
                                 {/* Client limit + overage */}
                                 <div className="relative z-10 mb-4 p-3 bg-muted/30 rounded-lg text-sm">
                                     <p className="font-medium">{config.limits.maxClients} clients included</p>
-                                    <p className="text-muted-foreground">${config.limits.additionalClientPrice}/additional client</p>
+                                    <p className="text-muted-foreground">${config.limits.additionalClientPrice}/month per extra client</p>
                                 </div>
 
                                 <div className="relative z-10 h-px bg-border mb-5" />

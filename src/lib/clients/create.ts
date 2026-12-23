@@ -2,13 +2,20 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Agency, Client } from '@/types';
-import { getTierConfig, getTierFromPriceId } from '@/lib/billing/tiers';
+import { getClientAllowance, type PlanFields } from '@/lib/billing/extra-clients';
 import { ServiceError } from '@/lib/service-error';
 
-/** The agency's plan has no room for another client. */
+/** The plan has no room for another client, and the agency has no paid plan to add one to. */
 export class ClientLimitError extends ServiceError {
     constructor(count: number, max: number) {
         super(403, `Client limit reached (${count}/${max}).`);
+    }
+}
+
+/** Another client costs extra, and nobody has agreed to that price yet. */
+export class ExtraClientPriceError extends ServiceError {
+    constructor(count: number, max: number, public readonly price: number) {
+        super(409, `Client limit reached (${count}/${max}). Another client has an extra monthly cost, so a person needs to add it on the Clients page in BuildVoiceAI.`);
     }
 }
 
@@ -24,22 +31,29 @@ export interface NewClient {
     branding?: Record<string, unknown> | null;
     billing_type?: string | null;
     billing_amount_cents?: number | null;
+    /** The monthly price for an extra client that the user agreed to, in dollars */
+    extra_client_price?: number | null;
 }
 
 /** The caller validates the fields and checks that the user may add clients. */
 export async function createClientAccount(
     supabase: SupabaseClient,
-    agency: Pick<Agency, 'id' | 'subscription_price_id'>,
-    { name, email, branding, billing_type, billing_amount_cents }: NewClient,
+    agency: Pick<Agency, 'id'> & PlanFields,
+    { name, email, branding, billing_type, billing_amount_cents, extra_client_price }: NewClient,
 ): Promise<Client> {
-    const tierInfo = getTierFromPriceId(agency.subscription_price_id || '');
-    const maxClients = tierInfo ? getTierConfig(tierInfo.tier, tierInfo.planType)?.limits.maxClients ?? Infinity : Infinity;
-    if (maxClients !== Infinity) {
+    const allowance = getClientAllowance(agency);
+    if (allowance) {
+        const { included, extraPrice } = allowance;
         const { count, error } = await supabase
             .from('clients')
             .select('id', { count: 'exact', head: true })
             .eq('agency_id', agency.id);
-        if (!error && count !== null && count >= maxClients) throw new ClientLimitError(count, maxClients);
+        // Without a count we can't tell whether this client would be charged for
+        if (error || count === null) throw new ClientSaveError(error ?? { message: 'No client count' });
+        if (count >= included) {
+            if (extraPrice === null) throw new ClientLimitError(count, included);
+            if (extra_client_price !== extraPrice) throw new ExtraClientPriceError(count, included, extraPrice);
+        }
     }
 
     const baseSlug = name

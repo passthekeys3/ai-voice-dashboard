@@ -359,6 +359,14 @@ describe('changing', () => {
         expect(failed).toBe(true);
         expect(text).toMatch(/^Client limit reached/);
         expect(text).not.toMatch(/upgrade|plan/i);
+
+        // A paying agency could buy one more, but an assistant can't agree to the charge
+        Object.assign(agency(), { subscription_id: 'sub_1', subscription_status: 'active' });
+        const before = state.writes.length;
+        const extra = await call('create_client', { name: 'Extra', email: 'x@x.test' });
+        expect(extra.failed).toBe(true);
+        expect(extra.text).toMatch(/a person needs to add it/);
+        expect(state.writes).toHaveLength(before);
     });
 
     const campaign = { name: 'Recall', agent_id: AGENT, consent_confirmed: true, contacts: [{ phone: '+14155550101' }, { phone: '+14155550101' }, { phone: '+14155550103' }] };

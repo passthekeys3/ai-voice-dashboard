@@ -159,6 +159,11 @@ export const GET = withErrorHandling(async (_request: NextRequest) => {
             };
         }
 
+        const { count: clientCount } = await supabase
+            .from('clients')
+            .select('id', { count: 'exact', head: true })
+            .eq('agency_id', user.agency.id);
+
         const tierInfo = getTierFromPriceId(agency.subscription_price_id || '');
         const agencyPlanType = tierInfo?.planType || (agency.plan_type as 'self_service' | 'managed') || 'self_service';
         const tierDef = tierInfo ? getTierDefinition(tierInfo.tier, agencyPlanType) : null;
@@ -182,6 +187,7 @@ export const GET = withErrorHandling(async (_request: NextRequest) => {
                 },
                 has_payment_method: !!agency.stripe_customer_id,
                 usage: usageData,
+                client_count: clientCount ?? 0,
             },
         });
     } catch (error) {

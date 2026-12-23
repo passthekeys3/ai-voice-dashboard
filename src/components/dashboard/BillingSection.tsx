@@ -44,6 +44,7 @@ interface BillingData {
         total_minutes: number;
         total_cost: number;
     };
+    client_count: number;
 }
 
 function getStatusBadge(status: SubscriptionStatus, isBeta?: boolean) {
@@ -287,7 +288,9 @@ export function BillingSection() {
                                                     <p className="text-xs sm:text-sm text-muted-foreground">Clients Included</p>
                                                     {limits.additionalClientPrice != null && limits.additionalClientPrice > 0 && (
                                                         <p className="text-xs text-muted-foreground mt-1">
-                                                            ${limits.additionalClientPrice}/additional
+                                                            {!trial && billingData.client_count > limits.maxClients
+                                                                ? `${billingData.client_count - limits.maxClients} extra at $${limits.additionalClientPrice}/month each`
+                                                                : `$${limits.additionalClientPrice}/month per extra client`}
                                                         </p>
                                                     )}
                                                 </div>

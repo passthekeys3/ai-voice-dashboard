@@ -89,7 +89,7 @@ export default function AiInfoPage() {
                             {tiers.map(({ tier, selfService: s, managed: m }) => (
                                 <li key={tier}>
                                     <strong>{s.displayName}:</strong> ${s.monthlyPrice}/month for {s.limits.maxClients} clients
-                                    (${s.limits.additionalClientPrice} per extra client); done-for-you Managed version ${m.monthlyPrice}/month.
+                                    (${s.limits.additionalClientPrice} a month per extra client); done-for-you Managed version ${m.monthlyPrice}/month.
                                 </li>
                             ))}
                             <li>
