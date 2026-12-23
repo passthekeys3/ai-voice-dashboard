@@ -5,7 +5,7 @@ import { ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import { Navbar } from '@/components/landing/Navbar';
 import { PricingSection } from '@/components/landing/PricingSection';
 import { Footer } from '@/components/landing/Footer';
-import { ALL_SOLUTIONS, SOLUTIONS } from '@/lib/marketing/solutions';
+import { ALL_SOLUTIONS, PLAN_NOTES, SOLUTIONS } from '@/lib/marketing/solutions';
 import type { SolutionSlug } from '@/lib/marketing/solution-links';
 
 const SITE_URL = 'https://buildvoiceai.com';
@@ -268,6 +268,12 @@ export default async function SolutionPage({
                             <h2 className="text-xl font-bold tracking-tight mb-5">Good to know</h2>
                             <ul className="space-y-3">
                                 {solution.goodToKnow.map((item) => (
+                                    <li key={item} className="flex items-start gap-2.5 text-sm text-muted-foreground leading-relaxed">
+                                        <Info className="h-4 w-4 shrink-0 mt-0.5" />
+                                        {item}
+                                    </li>
+                                ))}
+                                {PLAN_NOTES.map((item) => (
                                     <li key={item} className="flex items-start gap-2.5 text-sm text-muted-foreground leading-relaxed">
                                         <Info className="h-4 w-4 shrink-0 mt-0.5" />
                                         {item}

@@ -12,7 +12,7 @@ const reasons = [
     },
     {
         icon: Layers,
-        title: 'Four providers, one dashboard',
+        title: 'Three providers, one dashboard',
         description: 'Run Retell AI, Vapi and ElevenLabs side by side, and pick the best one for each client without rebuilding your workflows.',
     },
     {
@@ -23,7 +23,7 @@ const reasons = [
     {
         icon: FlaskConical,
         title: 'Test before clients hear it',
-        description: 'A/B test prompts on live calls, and on the Agency plan, run AI-generated test conversations against your agents before launch.',
+        description: 'Make test calls from your browser on Retell and Vapi. On the Agency plan, run AI-generated test conversations against your agents before launch.',
     },
 ];
 

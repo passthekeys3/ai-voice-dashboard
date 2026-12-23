@@ -78,7 +78,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
             'The agent can say which insurance carriers you accept, but it does not check a patient’s eligibility or coverage.',
         ],
         faqs: [
-            { question: 'Can the AI book directly into my schedule?', answer: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar. It does not write to practice-management systems like Dentrix or Open Dental.' },
+            { question: 'Can the AI book directly into my schedule?', answer: 'Yes, if you book in GoHighLevel or Google Calendar. With live booking, the agent checks open times and books while the patient is on the phone. Or a workflow can book the next open slot after the call. It does not write to practice-management systems like Dentrix or Open Dental.' },
             { question: 'What happens with dental emergencies?', answer: 'You define what counts as urgent in the agent’s instructions. Those calls are transferred to the number you choose, such as your on-call dentist.' },
             { question: 'Will patients know they are talking to an AI?', answer: 'You control the greeting. Many practices have the agent introduce itself as a virtual receptionist so callers know what to expect.' },
             { question: 'Is it HIPAA compliant?', answer: 'Not yet, and we do not sign BAAs. Data is encrypted at rest and in transit, but check with your compliance advisor before handling patient health information.' },
@@ -129,7 +129,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         faqs: [
             { question: 'Can it call new leads automatically?', answer: 'Yes. A GoHighLevel trigger can start an outbound call when a new lead arrives, and calls only go out inside the calling hours you set for the lead’s time zone.' },
             { question: 'Does it connect to the MLS?', answer: 'Not directly. The agent answers from the listings and details you add to its knowledge base.' },
-            { question: 'How do showings get booked?', answer: 'After the call, a workflow books the next open slot in GoHighLevel or Google Calendar. You can also have it email you to call the lead back.' },
+            { question: 'How do showings get booked?', answer: 'With live booking, the agent checks open times in GoHighLevel or Google Calendar and books during the call. Or a workflow can book the next open slot after the call, or email you to call the lead back.' },
             { question: 'Can each agent on my team have their own assistant?', answer: 'Yes. Plans include unlimited agents, so you can set one up per listing agent, team or market.' },
         ],
         examplePrompt: 'A professional real estate assistant that answers questions about our listings, qualifies buyers on budget, timeline and pre-approval, and books showings.',
@@ -180,7 +180,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         faqs: [
             { question: 'Can it tell an emergency from a routine job?', answer: 'You describe what counts as urgent in the agent’s instructions, such as flooding or no heat in winter. Those calls transfer to your on-call number, and the rest become requests.' },
             { question: 'Does it work with ServiceTitan, Housecall Pro or Jobber?', answer: 'Not directly. After each call a webhook can send the details to any tool that accepts webhooks, including automation tools like Zapier and Make.' },
-            { question: 'Can it book the visit?', answer: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar. You can also have it email you so you confirm the time yourself.' },
+            { question: 'Can it book the visit?', answer: 'Yes. With live booking, the agent checks open times in GoHighLevel or Google Calendar and books during the call. Or a workflow can book the next open slot afterwards, or email you so you confirm the time yourself.' },
             { question: 'What if a caller is outside my service area?', answer: 'Tell the agent which towns or zip codes you cover. It can let the caller know politely instead of taking a job you can’t do.' },
         ],
         examplePrompt: 'A friendly receptionist for a plumbing company that asks for the address and what’s wrong, checks the caller is in our service area, transfers leaks and flooding to the on-call plumber, and takes a message for everything else.',
@@ -279,8 +279,8 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         ],
         faqs: [
             { question: 'Can it check if a car is still available?', answer: 'Not from a live inventory feed. It can answer from the details you add to its knowledge base, take the buyer’s information and have sales confirm.' },
-            { question: 'Can it book a service appointment?', answer: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar. It does not write to dealer or shop management systems.' },
-            { question: 'Can it send calls to different departments?', answer: 'Yes. Describe when a call belongs to service, parts or sales in the agent’s instructions, with the number to transfer to for each.' },
+            { question: 'Can it book a service appointment?', answer: 'Yes, if you book in GoHighLevel or Google Calendar. With live booking, the agent checks open times and books during the call. Or a workflow can book the next open slot afterwards. It does not write to dealer or shop management systems.' },
+            { question: 'Can it send calls to different departments?', answer: 'Yes. On the agent’s Transfers tab, add a number for service, parts and sales, and say when to use each one. An agent can have up to five.' },
             { question: 'Will it quote repair prices?', answer: 'Only if you give it fixed prices, such as an oil change. For anything that needs an inspection, have it take the details and offer an appointment.' },
         ],
         examplePrompt: 'A helpful assistant for a repair shop that asks for the year, make, model and what’s wrong, takes the caller’s preferred drop-off time, and transfers questions about a car already in the shop to the service desk.',
@@ -295,15 +295,15 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         icon: Users,
         problem: 'Most leads never get a second call. Reps prioritize the hottest deals, and everyone else goes cold in the CRM. An AI agent calls every lead on time, has the first qualifying conversation, and only sends the ones worth a rep’s time back to your team.',
         benefits: [
-            { title: 'Calls that start themselves', description: 'Trigger a call when a lead is created or changes stage in GoHighLevel, or schedule calls ahead of time.' },
-            { title: 'Respectful calling hours', description: 'Set calling windows and the agent only dials inside them, in each lead’s local time zone.' },
+            { title: 'Calls that start themselves', description: 'Upload a list and start a campaign, trigger a call from a GoHighLevel workflow, or schedule calls ahead of time.' },
+            { title: 'Respectful calling hours', description: 'Calls go out from 9 AM to 8 PM, Monday to Friday, on each lead’s own clock, unless you change the hours.' },
             { title: 'Qualification on your terms', description: 'Write your qualifying questions and objection handling in plain English. The agent follows them and records the answers.' },
             { title: 'Meetings booked', description: 'A workflow books the meeting in your GoHighLevel or Google calendar, then emails your rep.' },
             { title: 'Every call logged', description: 'Transcripts, summaries, tags, lead scores and pipeline updates are written to the contact in your CRM.' },
-            { title: 'Test your scripts', description: 'Run A/B experiments on prompts to see which version gets better outcomes before rolling it out.' },
+            { title: 'Test your scripts', description: 'Split outbound calls between prompt versions with A/B experiments, and see which one gets better results.' },
         ],
         callFlow: [
-            { title: 'A lead is ready', description: 'A CRM trigger, a schedule or an API call starts the outbound call.' },
+            { title: 'A lead is ready', description: 'A campaign, a CRM trigger, a schedule or an API call starts the outbound call.' },
             { title: 'Agent has the conversation', description: 'It introduces your offer, asks your qualifying questions and handles common objections.' },
             { title: 'Outcome is recorded', description: 'Tags, lead score, notes and pipeline stage update in GoHighLevel.' },
             { title: 'Reps take it from there', description: 'Qualified leads get a booked meeting and your rep gets an email; the rest stay organized for later.' },
@@ -320,16 +320,16 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
             'Retell AI or Vapi for outbound calls (ElevenLabs agents are inbound and web only in BuildVoiceAI)',
             'A phone number to call from',
             'Your pitch, qualifying questions and common objections',
-            'GoHighLevel for triggers and logging (optional; you can also schedule calls or use the API)',
+            'A contact list as a CSV file, or GoHighLevel to trigger calls and log results',
         ],
         goodToKnow: [
             'Outbound calling is regulated (for example, consent rules for AI voices and do-not-call lists in the US). Only call leads you have permission to contact.',
-            'There is no CSV list dialer. Calls start from CRM triggers, schedules or the API.',
+            'Campaigns and GoHighLevel triggers need the Growth plan or higher, and the API needs the Agency plan. A campaign can call up to 1,000 people.',
         ],
         faqs: [
-            { question: 'How do outbound calls get started?', answer: 'From a GoHighLevel trigger (for example, a new lead or a stage change), from a scheduled call, or through the API.' },
-            { question: 'Can I upload a list to call?', answer: 'There is no CSV upload. Add the leads to your CRM and let a trigger start the calls, or schedule them through the API.' },
-            { question: 'Will it call people at night?', answer: 'Not if you set calling windows. Calls outside the window are moved to the next allowed time in the lead’s time zone.' },
+            { question: 'How do outbound calls get started?', answer: 'From a campaign you start with an uploaded list, from a GoHighLevel workflow (for example, a new lead or a stage change), from a scheduled call, or through the API.' },
+            { question: 'Can I upload a list to call?', answer: 'Yes, on the Growth plan and up. Upload a CSV file of up to 1,000 people, pick an agent, and the campaign calls them at a steady pace inside your calling hours. You confirm that everyone on the list agreed to be called.' },
+            { question: 'Will it call people at night?', answer: 'Not unless you change the settings. Calling hours are on by default, from 9 AM to 8 PM, Monday to Friday. A call outside them waits for the next allowed time on the lead’s own clock.' },
             { question: 'Which voice providers support outbound?', answer: 'Retell AI and Vapi. ElevenLabs agents in BuildVoiceAI handle inbound and web calls.' },
         ],
         examplePrompt: 'A sales agent that follows up with new leads, asks about their team size, current tools and budget, handles common objections, and books a demo.',
@@ -338,7 +338,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         slug: 'customer-support',
         name: 'Customer support',
         title: 'AI Voice Agents for Customer Support',
-        headline: 'Resolve routine calls, escalate the rest with context',
+        headline: 'Answer routine calls and pass the rest to your team',
         description: 'AI agents that answer common support questions from your help content, hand complex calls to your team, and log every conversation where your team works.',
         metaDescription: 'AI voice agents for customer support: answer FAQs from your knowledge base 24/7, transfer complex calls to a human, and log transcripts to your CRM or helpdesk.',
         icon: Headphones,
@@ -355,14 +355,14 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
             { title: 'Customer calls', description: 'Your support line rings to the AI agent first, any time of day.' },
             { title: 'Agent answers or escalates', description: 'Routine questions are answered from your knowledge base; complex ones transfer to your team.' },
             { title: 'Everything is logged', description: 'Transcript, summary and sentiment go to your CRM, or to your helpdesk via webhook.' },
-            { title: 'You improve over time', description: 'Review calls, update the knowledge base, and test prompt changes with A/B experiments.' },
+            { title: 'You improve over time', description: 'Review calls, update the knowledge base, and adjust the agent’s instructions when the same question keeps going wrong.' },
         ],
         sampleConversation: [
             { speaker: 'agent', text: 'Thanks for calling Acme support. What can I help you with today?' },
             { speaker: 'caller', text: 'I need to return a jacket I bought last week.' },
             { speaker: 'agent', text: 'No problem. Returns are free within 30 days. You can start one from the Orders page on our website, and the label is emailed to you. Anything else?' },
             { speaker: 'caller', text: 'Actually, I was also charged twice.' },
-            { speaker: 'agent', text: 'I’m sorry about that. Let me connect you with our billing team now. They’ll have the details of this call.' },
+            { speaker: 'agent', text: 'I’m sorry about that. Let me connect you with our billing team now.' },
         ],
         useCases: ['FAQ answers', 'Policy questions', 'Return and order help', 'After-hours support', 'Callback requests', 'Escalation to humans'],
         setup: [
@@ -377,12 +377,18 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         ],
         faqs: [
             { question: 'Can it create support tickets?', answer: 'There is no native helpdesk integration, but a post-call webhook can send the transcript and summary to any helpdesk or automation tool that accepts webhooks. It can also log to your CRM.' },
-            { question: 'How does escalation work?', answer: 'You describe when to escalate in the agent’s instructions. Those calls are transferred to the number you choose.' },
+            { question: 'How does escalation work?', answer: 'On the agent’s Transfers tab, add your team’s number and say when to use it. The agent then passes those calls on. Your team gets the call itself, and the transcript and summary appear in the dashboard after it ends.' },
             { question: 'Where does the agent get its answers?', answer: 'From the knowledge base you upload: FAQs, policies and help articles. Update it any time.' },
             { question: 'Can I see what customers are calling about?', answer: 'Yes. Every call has a transcript and summary, and the analytics dashboard shows volume, duration, outcomes and sentiment.' },
         ],
         examplePrompt: 'A customer support agent that answers questions about returns, shipping and billing from our help articles, and transfers billing disputes or upset callers to a manager.',
     },
 };
+
+/** True for every industry, so every solutions page shows them */
+export const PLAN_NOTES = [
+    'Connecting GoHighLevel or Google Calendar needs the Growth plan or higher. The free trial includes both.',
+    'Transfers and booking during a call work with Retell and Vapi agents, not ElevenLabs.',
+];
 
 export const ALL_SOLUTIONS = Object.values(SOLUTIONS);

@@ -1,30 +1,31 @@
 # BuildVoiceAI — Complete Platform Reference
 
-> BuildVoiceAI is a white-label AI voice agent platform for agencies and businesses. Users describe what they want their phone agent to do in plain English, and the platform generates, deploys, and manages the agent — including voice selection, call scripts, phone number provisioning, and post-call CRM automation. No coding required.
+> BuildVoiceAI is a white-label AI voice agent platform for agencies and businesses. Users describe what they want their phone agent to do in plain English, and the platform generates, deploys, and manages the agent: the call script, the voice, phone numbers and post-call automation. No coding required.
 
 ## Platform Overview
 
 BuildVoiceAI covers four core workflows:
 
-1. **Build**: Describe your agent in natural language. The system generates the conversation flow, selects a voice, and configures the phone number. Test it with a call, then go live.
-2. **Monitor**: View call volume, success rates, costs, and duration in a unified dashboard. Click any call to read the full transcript or listen to the recording. Live call monitoring shows transcripts in real-time.
+1. **Build**: Describe your agent in natural language. The system writes the prompt, selects a voice and suggests workflows. Test it with a call, add a phone number, then go live.
+2. **Monitor**: View call volume, completed calls, costs, and duration in a unified dashboard. Click any call to read the full transcript or listen to the recording. For Retell and Vapi agents, live call monitoring shows the transcript as people speak.
 3. **Automate**: Post-call workflows automatically update CRM contacts, create deals, book appointments, and send follow-ups. Workflows are configurable per-agent with conditional logic.
-4. **Scale**: White-label the entire platform for agency clients. Clients get a branded dashboard — your logo, your domain, their data only. They never see BuildVoiceAI branding.
+4. **Scale**: White-label the entire platform for agency clients. Clients get a portal with your logo, your domain and only their own data. Emails to them show your name and logo but are sent from a buildvoiceai.com address.
 
 ## Voice Providers
 
 Three providers are supported, each with distinct strengths:
 
-- **Retell AI**: Low-latency conversational agents with built-in LLM, knowledge base support, call transfer, and safety guardrails. Supports A/B testing across prompt variants.
+- **Retell AI**: Low-latency conversational agents with built-in LLM, knowledge base support, call transfer, and safety guardrails. It supports the most BuildVoiceAI features, including the website widget.
 - **Vapi**: Flexible voice AI with multiple voice providers, a choice of AI models, and custom tool calling.
 - **ElevenLabs**: A large voice library and a choice of AI models. Call minutes cost $0.08 beyond the plan's included minutes, plus AI model and phone costs (December 2026).
 
-All providers support inbound calls, and Retell AI and Vapi also support outbound calls. All support call recording, transcript generation, and webhook-based event delivery.
+All providers support inbound calls, and Retell AI and Vapi also support outbound calls. Booking during a call and transferring a caller to a person work with Retell AI and Vapi agents. All three provide transcripts. Recordings appear for Retell AI and Vapi calls; ElevenLabs recordings stay in ElevenLabs.
 
 ## CRM Integrations
 
 - **GoHighLevel (GHL)**: OAuth per-client, contact sync, deal creation, call activity logging, appointment booking, tag management. Platform webhook with ED25519 signature verification.
-- **Google Calendar**: Appointment scheduling from calls.
+- **Google Calendar**: Appointment scheduling during or after calls.
+- Both need the Growth plan or higher. The free trial includes them.
 - **HubSpot**, **Calendly** and **Slack**: Coming soon. Until then, reach them with a webhook through Zapier, Make or n8n.
 
 ## Pricing
@@ -32,15 +33,15 @@ All providers support inbound calls, and Retell AI and Vapi also support outboun
 All plans start with a 7-day free trial, no credit card required. Plans are priced by number of clients, and every plan includes unlimited agents. The trial includes every feature. On Self-Service plans you connect your own voice provider account and pay the provider for minutes; on a paid plan, BuildVoiceAI can set up an account for you at $0.15/min. Managed plans are done-for-you, with calls at $0.15/min. Extra clients are billed per client. Annual billing saves 2 months.
 
 - **Self-Service Starter — $67/month**: 3 clients ($15/extra), AI agent builder, call analytics, workflow automation, white-label and custom domains, email support.
-- **Self-Service Growth — $147/month**: 10 clients ($12/extra), adds the GoHighLevel integration, Stripe Connect client billing, A/B experiments, custom KPIs.
-- **Self-Service Agency — $297/month**: 25 clients ($10/extra), adds API access and priority support.
+- **Self-Service Growth — $147/month**: 10 clients ($12/extra), adds the GoHighLevel and Google Calendar integrations, Stripe Connect client billing, outbound campaigns, A/B experiments on outbound calls, custom KPIs.
+- **Self-Service Agency — $297/month**: 25 clients ($10/extra), adds AI agent testing, API access and priority support.
 - **Managed Starter — $97/month**: 3 clients ($20/extra), done-for-you agent setup, white-label and custom domains, priority support.
 - **Managed Growth — $197/month**: 10 clients ($17/extra), adds done-for-you integrations, CRM integrations, Stripe Connect.
 - **Managed Agency — $397/month**: 25 clients ($15/extra), done-for-you white-label setup, API access, dedicated support.
 
 ## Common Use Cases
 
-- **Dental receptionist**: Appointment booking, insurance verification, patient intake, after-hours call handling
+- **Dental receptionist**: Appointment requests, questions about accepted insurance, after-hours call handling. Not for protected health data: BuildVoiceAI is not HIPAA compliant
 - **Real estate lead qualification**: Property inquiries, showing scheduling, lead scoring, CRM updates
 - **Sales follow-up**: Outbound call campaigns, appointment setting, lead re-engagement
 - **Customer support**: Tier-1 ticket handling, FAQ responses, human escalation for complex issues
@@ -54,21 +55,23 @@ All plans start with a 7-day free trial, no credit card required. Plans are pric
 - GoHighLevel CRM integration with per-client OAuth
 - Post-call workflow automation (CRM updates, appointments, notifications)
 - Real-time call analytics dashboard with timezone-aware date grouping
-- A/B experiment system for prompt optimization across variants
+- A/B experiments that split outbound calls between prompt versions
+- Outbound campaigns from an uploaded contact list, with calling hours and a do-not-call list
 - Phone number management (purchase, sync from your provider, assign to agents)
 - Call recording playback and searchable transcript history
-- Agent safety guardrails with content category filtering
-- Call transfer tracking with full audit trail
+- Agent safety guardrails with content category filtering (Retell AI)
+- Call transfers to a person, up to five numbers per agent (Retell AI and Vapi)
+- Live booking during a call (Retell AI and Vapi)
 - Test suite system with AI-generated scenarios and persona-based testing
-- Stripe billing with usage-based overage tracking
-- Knowledge base management for agent context
-- Embeddable voice widget for websites
+- Client billing through the agency's own Stripe account: monthly, per minute or one-time
+- Knowledge base management (Retell AI; files only on Vapi)
+- Embeddable voice widget for websites (Retell AI)
 
 ## Technical Architecture
 
 - **Frontend**: Next.js 16, React 19, TypeScript 5, Tailwind CSS, shadcn/ui
 - **Backend**: Supabase (PostgreSQL with row-level security), Vercel serverless functions
-- **Auth**: Supabase Auth with email and password
+- **Auth**: Supabase Auth with email and password or Google
 - **Payments**: Stripe with Stripe Connect for agency billing
 - **Email**: Resend for transactional emails
 - **Monitoring**: Sentry for error tracking and performance
@@ -76,13 +79,13 @@ All plans start with a 7-day free trial, no credit card required. Plans are pric
 
 ## Security
 
-- All data encrypted at rest (AES-256) and in transit (TLS 1.3)
+- All data encrypted at rest (AES-256) and in transit (TLS)
 - Row-level security (RLS) enforces strict tenant isolation
 - API keys encrypted with AES-256 before storage
 - SSRF protection on webhook URLs (blocks private IP ranges)
 - ED25519 webhook signature verification (GHL)
-- Retell SDK signature verification on all inbound webhooks
-- CSP headers with strict source whitelisting
+- Signature checks on webhooks from voice providers
+- Content Security Policy headers
 - HSTS with 1-year max-age
 - Customer data never used to train AI models
 

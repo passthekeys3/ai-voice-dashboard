@@ -7,6 +7,7 @@ import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
 import { WhySection } from '@/components/landing/WhySection';
 import { IndustriesSection } from '@/components/landing/IndustriesSection';
 import { faqs } from '@/components/landing/faq-data';
+import { HOW_IT_WORKS } from '@/lib/marketing/how-it-works';
 import { getAllTierConfigs } from '@/lib/billing/tiers';
 
 // Lazy-load below-the-fold sections to reduce initial JS bundle
@@ -98,26 +99,12 @@ const howToJsonLd = {
     '@type': 'HowTo',
     name: 'How to Build an AI Voice Agent with BuildVoiceAI',
     description: 'Create and deploy an AI-powered phone agent with no code.',
-    step: [
-        {
-            '@type': 'HowToStep',
-            position: 1,
-            name: 'Describe',
-            text: 'Tell the AI what your agent should say, who to transfer to, and how to handle edge cases. Plain English.',
-        },
-        {
-            '@type': 'HowToStep',
-            position: 2,
-            name: 'Generate',
-            text: 'The platform writes the script, picks a voice, provisions a number, and configures your CRM connections.',
-        },
-        {
-            '@type': 'HowToStep',
-            position: 3,
-            name: 'Deploy',
-            text: 'Make a test call, tweak anything, go live. Your agent starts handling real calls.',
-        },
-    ],
+    step: HOW_IT_WORKS.map((step, i) => ({
+        '@type': 'HowToStep',
+        position: i + 1,
+        name: step.label,
+        text: step.description,
+    })),
 };
 
 export default function LandingPage() {

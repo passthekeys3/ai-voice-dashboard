@@ -5,7 +5,7 @@ description: "A checklist for testing AI voice agents before launch: scenarios t
 date: "2026-12-19"
 author: "BuildVoiceAI Team"
 tags: ["guides", "technical"]
-lastModified: "2026-12-22"
+lastModified: "2026-12-23"
 ---
 
 > **TL;DR:** Most voice agent failures come from situations nobody tried: an angry caller, a vague request, a question the prompt doesn't cover. Test across scenarios and caller types, score each against written pass/fail criteria, fix the prompt, and re-run. Simulated tests catch prompt problems early. A handful of real phone calls still matter for audio quality and latency.
@@ -75,7 +75,7 @@ Prompts change, providers update their models, and callers surprise you. Two hab
 - **Re-run your suite whenever you edit a prompt or [change the model](/blog/best-ai-models-for-voice-agents).** A fix for one scenario can quietly break another.
 - **Review real transcripts weekly at first.** Every call that went badly is a new test case.
 
-If you want to compare two prompt versions on live traffic rather than in simulation, A/B experiments split calls between variants so you can see which one performs better.
+If you want to compare two prompt versions on real calls rather than in simulation, A/B experiments split an agent's outbound calls between them so you can see which one performs better. Inbound calls always use the agent's current prompt.
 
 ## Frequently Asked Questions
 

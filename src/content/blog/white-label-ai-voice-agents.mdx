@@ -4,10 +4,10 @@ description: "How to offer AI voice agents under your own brand: portals, custom
 date: "2026-03-05"
 author: "BuildVoiceAI Team"
 tags: ["guides", "agencies"]
-lastModified: "2026-12-22"
+lastModified: "2026-12-23"
 ---
 
-> **TL;DR:** White-labeling AI voice agents lets agencies offer a fully branded product and set their own margins. The setup is: upload your logo, configure a custom domain, create client accounts with granular permissions, and choose your pricing. Your clients see your brand — not the platform behind it.
+> **TL;DR:** White-labeling AI voice agents lets agencies offer a fully branded product and set their own margins. The setup is: add your logo, configure a custom domain, create client accounts with granular permissions, and choose your pricing. Your clients see your brand — not the platform behind it.
 
 White-labeling is what separates agencies that resell a product from agencies that own a product. When you white-label AI voice agents, your clients see your brand, your domain, and your interface — not the platform behind it.
 
@@ -28,7 +28,7 @@ Behind the scenes, you're using a platform like BuildVoiceAI to power everything
 
 Start with the visual identity your clients will see:
 
-- **Logo upload** — Your agency logo appears in the sidebar, login page, and portal
+- **Logo** — Paste the web address of your logo, and it appears in the portal, on the login page and in emails
 - **Color scheme** — Primary and accent colors that match your brand guidelines
 - **Company name** — Displayed in the header, emails, and throughout the UI
 - **Support information** — Your support email and links, not the platform's
@@ -69,16 +69,14 @@ Not every client needs access to everything. Granular permissions let you contro
 
 | Permission | What It Controls |
 |-----------|-----------------|
-| **View costs** | Whether clients can see per-minute costs and spending |
-| **View transcripts** | Access to full call transcripts |
-| **View analytics** | Access to the analytics dashboard |
-| **Playback recordings** | Ability to listen to call recordings |
+| **Show call costs** | Whether clients can see what each call cost |
+| **Show transcripts** | Access to full call transcripts |
+| **Show analytics** | Access to the Analytics page |
+| **Allow audio playback** | Ability to listen to call recordings |
+| **Export calls** | Download their calls as a CSV file |
 | **Manage integrations** | Connect their own CRM, calendar, etc. |
-| **Edit agents** | Modify agent prompts and settings |
-| **Manage users** | Invite team members to their portal |
-| **View API keys** | Access API credentials |
 
-Set sensible defaults at the agency level, then override per-client as needed. For example, you might hide costs from clients on flat-rate plans but show them to clients on usage-based billing.
+Set sensible defaults at the agency level, then override per-client as needed. Costs are what your voice provider charged, so hide them from any client you bill at a different rate.
 
 ## Step 5: Set Up Client Billing
 
@@ -92,11 +90,12 @@ You have several options for billing your clients:
 **Usage-based billing:**
 - Charge per minute of AI call time (e.g., $0.35-0.50/min)
 - More transparent but less predictable for clients
-- Use Stripe Connect to automate invoicing
+- Use Stripe Connect to automate invoicing (on BuildVoiceAI's Growth plan and up)
 
 **Hybrid model:**
 - Base monthly fee + overage charges above a certain minute threshold
 - Best of both worlds — predictable for clients, profitable for you
+- BuildVoiceAI bills each client one way (monthly, per minute or one-time), so you'd add the overage yourself in Stripe
 
 ## Step 6: Invite Client Users
 
@@ -107,7 +106,7 @@ Give your clients access to their portal:
 3. Clients log in at your custom domain
 4. They see only their agents, calls, and analytics
 
-Admins can invite additional team members and manage their organization. Members get read-only access to the features you've enabled.
+Admins have full use of the portal. Members can only view the features you've enabled. You send the invitations.
 
 ## Common White-Label Setups
 
@@ -118,15 +117,15 @@ Admins can invite additional team members and manage their organization. Members
 - Highest touch, highest margin
 
 **The "Platform" Agency:**
-- Gives clients full access to build their own agents
-- Enables all permissions and features
+- Lets clients connect their own CRM and calendar, export calls and see costs
+- Sells the portal as the product, with agents built to order
 - Acts more like a SaaS reseller
 - Lower touch, scalable
 
 **The "Hybrid" Agency:**
 - Agency builds and optimizes agents
 - Clients monitor performance and view results
-- Some editing capabilities for minor adjustments
+- Clients send change requests, and the agency makes them
 - Best balance of service quality and scalability
 
 ## Pricing Your White-Label Service
@@ -150,7 +149,7 @@ For current provider rates, see [what an AI voice agent costs per minute](/blog/
 
 Before onboarding your first client:
 
-- [ ] Upload your agency logo and set brand colors
+- [ ] Add your agency logo and set brand colors
 - [ ] Configure your custom domain with SSL
 - [ ] Set default client permissions
 - [ ] Create a demo agent to show prospects
@@ -168,7 +167,7 @@ Initial setup is mostly branding and DNS: uploading your logo, setting brand col
 
 ### Can my clients tell they're using a third-party platform?
 
-No — that's the entire point of white-labeling. Clients see your logo, your colors, your domain, and your support contact. The underlying platform is completely invisible. Even system emails come from your brand.
+Not from the portal: it shows your logo, your colors, your domain and your support contact. Check the emails on any platform you choose. In BuildVoiceAI they carry your name and logo, and replies go to your support address, but the sending address ends in buildvoiceai.com.
 
 ### What margins can I expect from white-labeling AI voice agents?
 
@@ -176,7 +175,7 @@ It depends entirely on what you charge and what you pay. For example, if usage c
 
 ### Can I have different pricing for different clients?
 
-Yes. White-label platforms support per-client pricing configurations. You can offer flat monthly retainers to some clients, usage-based pricing to others, and hybrid models to enterprise accounts. Each client can have completely different rate structures.
+Yes. In BuildVoiceAI you set the price per client: a monthly fee, a rate per minute or a one-time fee. One client can be on a flat retainer while another pays by the minute.
 
 ### What happens if the platform goes down — do my clients know?
 

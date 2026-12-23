@@ -4,10 +4,10 @@ description: "Step-by-step guide to connecting your AI voice agents to the other
 date: "2026-03-16"
 author: "BuildVoiceAI Team"
 tags: ["technical", "workflows"]
-lastModified: "2026-12-22"
+lastModified: "2026-12-23"
 ---
 
-> **TL;DR:** Webhook integrations let your AI voice agents talk to any app in your tech stack. Configure a webhook URL in your dashboard, and every call event is automatically forwarded to Zapier, Make, n8n, or any custom endpoint. No code required. Includes HMAC signing for security, automatic retries for reliability, and a delivery log so you never lose data.
+> **TL;DR:** Webhook integrations let your AI voice agents talk to any app in your tech stack. Configure a webhook URL in your dashboard, and every call event is automatically forwarded to Zapier, Make, n8n, or any custom endpoint. No code required. Includes HMAC signing for security, automatic retries, and a log of recent deliveries.
 
 Your AI voice agent just finished a call. The caller wants to schedule a consultation, and the agent captured their name, phone number, and preferred time. Now what?
 
@@ -23,14 +23,16 @@ The key difference from traditional integrations: webhooks push data to your too
 
 Every webhook payload includes structured call data that your automation tools can immediately use:
 
-**When a call starts** (`call_started`):
+Inbound and outbound calls have their own event names, so check both if your agents do both.
+
+**When a call starts** (`call_started`, or `inbound_call_started` for inbound calls):
 - Agent name and ID
 - Caller and recipient phone numbers
 - Call direction (inbound or outbound)
 - Timestamp
 
-**When a call ends** (`call_ended`):
-- Everything from `call_started`, plus:
+**When a call ends** (`call_ended`, or `inbound_call_ended` for inbound calls):
+- Everything from the start event, plus:
 - Full conversation transcript
 - AI-generated call summary
 - Call duration and cost
@@ -50,18 +52,20 @@ Create a webhook trigger in your automation tool of choice. Zapier calls it "Cat
 
 ### Step 2: Add It to Your Dashboard
 
-Open Settings in your BuildVoiceAI dashboard, scroll to the API & Webhooks section, and paste the URL. Save. That's it — your integration is live.
+On the Agency plan or a free trial, go to **Settings → Integrations** and open **API / Webhooks**. Turn on **Enable API**, paste the URL and save.
+
+On any other plan, create a workflow that runs when a call ends and add the **Send Webhook** action with your URL. That sends the call's details too, and you can add conditions.
 
 ### Step 3: Test It
 
-Click the "Send Test Webhook" button. This sends a sample call payload to your automation tool so you can verify the connection and see exactly what data fields are available. The test payload mirrors a real `call_ended` event with a `"test": true` flag so your automation can tell the difference.
+In **API / Webhooks**, send a test event. This sends a sample call payload to your automation tool so you can verify the connection and see exactly what data fields are available. The test payload mirrors a real `call_ended` event with a `"test": true` flag so your automation can tell the difference.
 
 ## Real-World Automation Recipes
 
 ### Lead Capture to CRM
 
 **Tool:** Zapier or Make
-**Trigger:** `call_ended` webhook
+**Trigger:** `call_ended` or `inbound_call_ended` webhook
 **Actions:**
 1. Filter: only process calls where `duration_seconds > 30` and `status = completed`
 2. Search for existing contact by `from_number` in HubSpot/Salesforce/Pipedrive
@@ -72,7 +76,7 @@ Click the "Send Test Webhook" button. This sends a sample call payload to your a
 ### Real-Time Team Alerts
 
 **Tool:** n8n or Zapier
-**Trigger:** `call_ended` webhook
+**Trigger:** `call_ended` or `inbound_call_ended` webhook
 **Actions:**
 1. Filter: only process calls where `sentiment = positive` and `duration_seconds > 60`
 2. Send a Slack message to #new-leads with the caller's number, summary, and sentiment
@@ -81,7 +85,7 @@ Click the "Send Test Webhook" button. This sends a sample call payload to your a
 ### Appointment Booking
 
 **Tool:** Make
-**Trigger:** `call_ended` webhook
+**Trigger:** `call_ended` or `inbound_call_ended` webhook
 **Actions:**
 1. Parse the `summary` field for appointment details
 2. Check Google Calendar for availability
@@ -92,7 +96,7 @@ Click the "Send Test Webhook" button. This sends a sample call payload to your a
 ### Spreadsheet Logging
 
 **Tool:** Zapier
-**Trigger:** `call_ended` webhook
+**Trigger:** `call_ended` or `inbound_call_ended` webhook
 **Actions:**
 1. Add a row to Google Sheets with: date, caller number, agent name, duration, sentiment, summary
 2. Useful for clients who want simple reporting without logging into a dashboard
@@ -101,13 +105,13 @@ Click the "Send Test Webhook" button. This sends a sample call payload to your a
 
 For production use, BuildVoiceAI supports HMAC-SHA256 webhook signing. When enabled, every webhook includes a cryptographic signature that proves the data came from BuildVoiceAI and hasn't been tampered with.
 
-Your dashboard auto-generates a signing secret when you save your webhook configuration. Each webhook request includes two headers — a signature and a timestamp — that your receiving endpoint can verify. This follows the same pattern used by Stripe and other major platforms, so most automation tools have built-in support.
+Your dashboard auto-generates a signing secret when you save your webhook configuration. Each webhook request includes two headers — a signature and a timestamp — that your receiving endpoint can verify. This follows the same pattern used by Stripe and other major platforms, and our [webhook reference](https://docs.buildvoiceai.com/docs/reference/webhook-events) has the code to check it.
 
 ## Reliability Built In
 
 Webhooks in production need to be reliable. BuildVoiceAI handles this with:
 
-- **Automatic retries** — Failed deliveries are retried up to 3 times with exponential backoff (1 second, then 2 seconds)
+- **Automatic retries** — A failed delivery is tried twice more, after 1 and 2 seconds
 - **Smart retry logic** — Only server errors (5xx) and rate limits (429) are retried. Client errors (400, 401, 404) fail immediately since retrying won't help
 - **Delivery log** — Every delivery attempt is logged with status code, success/failure, and error message. View the log in Settings to debug issues
 - **10-second timeout** — If your endpoint doesn't respond within 10 seconds, the request is treated as a failure and retried
@@ -145,7 +149,7 @@ Currently, you configure one webhook URL per level (agency or client). If you ne
 
 ### What happens if my webhook endpoint is down?
 
-BuildVoiceAI retries failed deliveries up to 3 times with exponential backoff. If all attempts fail, the delivery is logged as failed in your delivery log. You can review failed deliveries in Settings and manually retry or investigate the issue.
+BuildVoiceAI tries each delivery up to 3 times. If all of them fail, it shows as failed under **Recent Deliveries** in Settings. Failed deliveries can't be sent again from the dashboard, but the call itself is still in your call list.
 
 ### Is there a rate limit on webhooks?
 
@@ -153,7 +157,7 @@ No artificial rate limit from BuildVoiceAI's side. Webhooks fire in real-time as
 
 ### How do I connect AI voice agents to Zapier?
 
-In your BuildVoiceAI dashboard, go to Settings, scroll to API & Webhooks, and paste the webhook URL from your Zapier "Catch Hook" trigger. Click Save, then use the "Send Test Webhook" button to verify the connection. Zapier will automatically detect the data fields and let you map them to the apps you use.
+Copy the webhook URL from your Zapier "Catch Hook" trigger. On the Agency plan, paste it in **Settings → Integrations → API / Webhooks**, save, and send a test event. On other plans, use the **Send Webhook** action in a workflow and make a test call. Zapier will automatically detect the data fields and let you map them to the apps you use.
 
 ### What data does the webhook send after each call?
 

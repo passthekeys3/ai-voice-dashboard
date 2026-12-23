@@ -73,12 +73,13 @@ export default function AiInfoPage() {
                     <section>
                         <h2 className="text-xl font-semibold mb-2">What it does</h2>
                         <ul className="list-disc pl-5 space-y-1">
-                            <li>Builds an agent from a description: prompt, voice and phone number, ready for a test call.</li>
+                            <li>Builds an agent from a description: prompt, voice and suggested workflows, ready for a test call. You add a phone number to go live.</li>
                             <li>Runs agents on Retell, Vapi or ElevenLabs, chosen per agent and per client.</li>
                             <li>Branded client portals on the agency&rsquo;s own domain, with calls, transcripts and analytics.</li>
                             <li>Client billing through Stripe Connect (Growth plan and up).</li>
-                            <li>After each call, updates GoHighLevel, books in GoHighLevel or Google Calendar, or sends a webhook. HubSpot, Calendly and Slack connections are not available yet.</li>
-                            <li>A/B tests between agent versions, outbound campaigns and automated test suites.</li>
+                            <li>After each call, updates GoHighLevel, books in GoHighLevel or Google Calendar, or sends a webhook. The GoHighLevel and Google Calendar connections need the Growth plan or higher. HubSpot, Calendly and Slack connections are not available yet.</li>
+                            <li>During a call, Retell and Vapi agents can book a time or transfer the caller to a person.</li>
+                            <li>Outbound campaigns from an uploaded list, with A/B tests between prompts (Growth plan and up), and automated test suites (Agency plan).</li>
                         </ul>
                     </section>
 
@@ -105,6 +106,8 @@ export default function AiInfoPage() {
                             <li>It isn&rsquo;t HIPAA or SOC 2 compliant yet, so it isn&rsquo;t for protected health data.</li>
                             <li>It doesn&rsquo;t bill clients per outcome, such as per booked appointment.</li>
                             <li>It doesn&rsquo;t have its own voice engine: it runs on the three providers above.</li>
+                            <li>ElevenLabs agents answer calls only. Outbound calls, live booking, transfers and browser test calls need Retell or Vapi, and the website widget needs Retell.</li>
+                            <li>A/B tests cover outbound calls, not inbound ones.</li>
                         </ul>
                     </section>
 

@@ -5,7 +5,7 @@ description: "How to connect an ElevenLabs account to BuildVoiceAI, import your 
 date: "2026-12-19"
 author: "BuildVoiceAI Team"
 tags: ["technical", "integrations"]
-lastModified: "2026-12-22"
+lastModified: "2026-12-23"
 ---
 
 > **TL;DR:** Paste your ElevenLabs API key into BuildVoiceAI and your agents and calls sync into the dashboard. For real-time call data, BuildVoiceAI registers an ElevenLabs post-call webhook for you. That step needs an API key allowed to manage workspace webhooks. If it can't, calls still arrive the next time the dashboard syncs.
@@ -50,6 +50,17 @@ If calls are slow to appear:
 ## What you'll see in the dashboard
 
 Calls from ElevenLabs appear alongside calls from your other providers: direction, phone numbers, duration, a summary and transcript, and cost as reported by ElevenLabs. Each call is also scored and, if you've enabled it, analyzed by AI like any other call.
+
+## What ElevenLabs agents can't do here
+
+Some BuildVoiceAI features need a Retell or Vapi agent:
+
+- Outbound calls, campaigns and A/B tests
+- Booking a time or transferring the caller during a call
+- Test calls in the browser
+- Buying phone numbers
+
+Knowledge bases and recordings stay in ElevenLabs. Calls show up in the dashboard after they end, so there's no live view.
 
 ## Frequently Asked Questions
 

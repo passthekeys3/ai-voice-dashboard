@@ -2,20 +2,20 @@
 
 > For the complete reference, see [llms-full.txt](https://buildvoiceai.com/llms-full.txt)
 
-> BuildVoiceAI is an AI voice agent platform for agencies and businesses. Users describe what they want their phone agent to do in plain English, and the platform generates, deploys, and manages the agent — including voice selection, call scripts, phone number provisioning, and post-call CRM automation. No coding required.
+> BuildVoiceAI is an AI voice agent platform for agencies and businesses. Users describe what they want their phone agent to do in plain English, and the platform generates, deploys, and manages the agent: the call script, the voice, phone numbers and post-call automation. No coding required.
 
 ## What it does
 
 BuildVoiceAI covers four core workflows:
 
-- **Build**: Describe your agent in natural language. The system generates the conversation flow, selects a voice, and configures the phone number. Test it with a call, then go live.
-- **Monitor**: View call volume, success rates, costs, and duration in a unified dashboard. Click any call to read the full transcript or listen to the recording.
+- **Build**: Describe your agent in natural language. The system writes the prompt, selects a voice and suggests workflows. Test it with a call, add a phone number, then go live.
+- **Monitor**: View call volume, completed calls, costs, and duration in a unified dashboard. Click any call to read the full transcript or listen to the recording.
 - **Automate**: Post-call workflows automatically update CRM contacts, create deals, book appointments, and send follow-ups. Integrates natively with GoHighLevel and Google Calendar; other tools through webhooks.
-- **Scale**: White-label the entire platform for agency clients. Clients get a branded dashboard — your logo, your domain, their data only. They never see BuildVoiceAI branding.
+- **Scale**: White-label the entire platform for agency clients. Clients get a portal with your logo, your domain and only their own data. Emails to them show your name and logo but are sent from a buildvoiceai.com address.
 
 ## Voice providers
 
-Three providers are supported: Retell AI, Vapi, and ElevenLabs. Each agent runs on one provider, and A/B experiments compare prompt versions of the same agent. All voices use neural models and sound natural and conversational.
+Three providers are supported: Retell AI, Vapi, and ElevenLabs. Each agent runs on one provider. Retell and Vapi agents can make outbound calls, book a time during a call and transfer the caller to a person. ElevenLabs agents answer calls only. A/B experiments compare prompt versions of the same agent on outbound calls.
 
 ## Integrations
 
@@ -29,8 +29,8 @@ Three providers are supported: Retell AI, Vapi, and ElevenLabs. Each agent runs 
 All plans start with a 7-day free trial, no credit card required. Plans are priced by number of clients, and every plan includes unlimited agents. The trial includes every feature. On Self-Service plans you connect your own voice provider account and pay the provider for minutes; on a paid plan, BuildVoiceAI can set up an account for you at $0.15/min. Managed plans are done-for-you, with calls at $0.15/min. Extra clients are billed per client. Annual billing saves 2 months.
 
 - **Self-Service Starter — $67/month**: 3 clients ($15/extra), AI agent builder, call analytics, workflow automation, white-label and custom domains, email support.
-- **Self-Service Growth — $147/month**: 10 clients ($12/extra), adds the GoHighLevel integration, Stripe Connect client billing, A/B experiments, custom KPIs.
-- **Self-Service Agency — $297/month**: 25 clients ($10/extra), adds API access and priority support.
+- **Self-Service Growth — $147/month**: 10 clients ($12/extra), adds the GoHighLevel and Google Calendar integrations, Stripe Connect client billing, outbound campaigns, A/B experiments on outbound calls, custom KPIs.
+- **Self-Service Agency — $297/month**: 25 clients ($10/extra), adds AI agent testing, API access and priority support.
 - **Managed Starter — $97/month**: 3 clients ($20/extra), done-for-you agent setup, white-label and custom domains, priority support.
 - **Managed Growth — $197/month**: 10 clients ($17/extra), adds done-for-you integrations, CRM integrations, Stripe Connect.
 - **Managed Agency — $397/month**: 25 clients ($15/extra), done-for-you white-label setup, API access, dedicated support.

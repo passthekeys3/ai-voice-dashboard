@@ -1,27 +1,15 @@
 'use client';
 
 import { useInView } from '@/hooks/useInView';
+import { HOW_IT_WORKS } from '@/lib/marketing/how-it-works';
 
-const steps = [
-    {
-        label: 'Describe',
-        description:
-            'Tell the AI what your agent should say, who to transfer to, and how to handle edge cases. Plain English.',
-        accent: 'border-blue-500 text-blue-600 dark:text-blue-400',
-    },
-    {
-        label: 'Generate',
-        description:
-            'The platform writes the script, picks a voice, provisions a number, and configures your CRM connections.',
-        accent: 'border-green-500 text-green-700 dark:text-green-400',
-    },
-    {
-        label: 'Deploy',
-        description:
-            'Make a test call, tweak anything, go live. Your agent starts handling real calls.',
-        accent: 'border-amber-500 text-amber-700 dark:text-amber-400',
-    },
+const ACCENTS = [
+    'border-blue-500 text-blue-600 dark:text-blue-400',
+    'border-green-500 text-green-700 dark:text-green-400',
+    'border-amber-500 text-amber-700 dark:text-amber-400',
 ];
+
+const steps = HOW_IT_WORKS.map((step, i) => ({ ...step, accent: ACCENTS[i] }));
 
 export function HowItWorksSection() {
     const { ref: headerRef, isInView: headerVisible } = useInView({ threshold: 0.2 });

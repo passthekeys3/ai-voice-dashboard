@@ -5,7 +5,7 @@ description: "How to set up automated workflows that trigger after every AI voic
 date: "2026-03-01"
 author: "BuildVoiceAI Team"
 tags: ["technical", "workflows"]
-lastModified: "2026-12-22"
+lastModified: "2026-12-23"
 ---
 
 > **TL;DR:** Post-call workflows automate the actions that happen after every AI voice call — CRM updates, appointment booking, team notifications, and follow-up sequences. A well-configured workflow system eliminates manual data entry, ensures no lead falls through the cracks, and turns voice agents from a communication tool into a full business automation platform.
@@ -41,7 +41,7 @@ Optional filters that determine whether the actions should execute. Common condi
 | Call status | Equals | Only process completed calls (not failed/missed) |
 | Sentiment | Equals | Only trigger for positive or neutral sentiment |
 | Direction | Equals | Only trigger for inbound calls |
-| Custom field | Contains | Only trigger when the transcript mentions "appointment" |
+| Transcript | Contains | Only trigger when the transcript mentions "appointment" |
 
 Conditions prevent workflows from running on hang-ups, wrong numbers, and other non-productive calls.
 
@@ -69,13 +69,13 @@ The actual work the workflow performs. Actions execute in sequence, and you can 
 
 ### Recipe 2: Appointment Booking
 
-**Goal:** When the AI agent books an appointment during the call, automatically create a calendar event.
+**Goal:** When a caller asks for an appointment, book the next open time after the call.
 
 **Setup:**
 1. Trigger: Post-call on your booking agent
 2. Condition: Call status = completed
 3. Action 1: Create Google Calendar event
-   - Title: "Meeting with [caller name]"
+   - Title: `Call with {{from_number}}`, or any wording you like
    - Duration: 30 minutes (configurable)
    - Include call summary in event description
 4. Action 2: Send an email to your team or the caller
@@ -92,10 +92,9 @@ The actual work the workflow performs. Actions execute in sequence, and you can 
 2. Condition: Sentiment = positive AND duration > 60 seconds
 3. Action 1: Send a webhook to Zapier, Make or n8n that posts to Slack
    - Channel: #new-leads
-   - Include caller name, phone, summary, and sentiment
+   - Include the caller's number, summary, and sentiment
 4. Action 2: Send email summary to the account manager
-   - Include full transcript link
-   - Include recommended follow-up actions
+   - Include the summary, sentiment and a link to the recording
 
 **Why it matters:** Hot leads get immediate attention. No lead sits in a queue waiting to be reviewed.
 
@@ -145,7 +144,7 @@ Agent = "Booking Agent" → Calendar + confirmation workflow
 When a workflow doesn't behave as expected, check the execution log:
 
 1. **View the run history** — see which workflows triggered and when
-2. **Check condition evaluation** — did the conditions match or filter out the call?
+2. **Look for "Skipped"** — it means the conditions weren't met for that call
 3. **Review action results** — did each action succeed or fail?
 4. **Check error messages** — common issues include expired API tokens, rate limits, or missing required fields
 
@@ -175,7 +174,7 @@ When every call automatically updates the CRM, books appointments, notifies the 
 
 ### What CRMs do post-call workflows integrate with?
 
-GoHighLevel (GHL) connects directly, which handles CRM updates, contact creation, and call logging natively. For everything else, webhook integrations with Zapier, Make, and n8n let you connect to virtually any tool — HubSpot, Salesforce, Pipedrive, Close, Slack, Google Sheets, and thousands more. Webhooks forward structured call data (transcript, summary, sentiment, recording URL) in real-time, so your automations trigger the moment a call ends.
+GoHighLevel (GHL) connects directly on BuildVoiceAI's Growth plan and up, which handles CRM updates, contact creation, and call logging natively. For everything else, webhook integrations with Zapier, Make, and n8n let you connect to virtually any tool — HubSpot, Salesforce, Pipedrive, Close, Slack, Google Sheets, and thousands more. Webhooks forward structured call data (transcript, summary, sentiment, recording URL) in real-time, so your automations trigger the moment a call ends.
 
 ### Can workflows run different actions based on call outcome?
 
@@ -183,7 +182,7 @@ Yes. Conditions are the key to routing workflows. You can set conditions based o
 
 ### How do I debug a workflow that isn't working?
 
-Check the execution log first — it shows which workflows triggered, which conditions matched, and whether each action succeeded or failed. The most common failures are expired OAuth tokens (reconnect the integration), missing required fields (ensure the agent captures the data), and API rate limits (space out actions).
+Check the execution log first — it shows which workflows ran, which were skipped because the conditions weren't met, and whether each action succeeded or failed. The most common failures are expired OAuth tokens (reconnect the integration), missing required fields (ensure the agent captures the data), and API rate limits (space out actions).
 
 ### Do workflows add delay after the call?
 

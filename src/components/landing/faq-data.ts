@@ -16,11 +16,11 @@ export const faqs = [
     },
     {
         question: 'Which CRMs do you integrate with?',
-        answer: 'GoHighLevel connects directly. When a call ends, workflows can update contacts, book appointments there or in Google Calendar, and trigger follow-ups. Other tools can be reached with webhooks, including through Zapier, Make or n8n. HubSpot, Calendly and Slack connections are coming soon.',
+        answer: 'GoHighLevel connects directly, on the Growth plan and up. When a call ends, workflows can update contacts, book appointments there or in Google Calendar, and trigger follow-ups. On every plan, webhooks can send calls to other tools through Zapier, Make or n8n. HubSpot, Calendly and Slack connections are coming soon.',
     },
     {
         question: 'How does white-labeling work?',
-        answer: 'On every plan, you get a fully branded dashboard — your logo, your colors, your domain. Your clients log into their own portal and only see their data. They never see BuildVoiceAI.',
+        answer: 'On every plan, the client portal carries your logo, your colors and your own domain. Your clients log in there and only see their own data. Emails to them show your name and logo too, but the sending address ends in buildvoiceai.com.',
     },
     {
         question: 'Which voice providers can I use?',
@@ -28,11 +28,11 @@ export const faqs = [
     },
     {
         question: 'Is my data private and secure?',
-        answer: 'All data is encrypted at rest and in transit. Call recordings and transcripts are scoped per account with row-level security. We never share your data or use it to train models.',
+        answer: 'All data is encrypted at rest and in transit. Call recordings and transcripts are scoped per account with row-level security. We don’t use your data to train AI models, and our privacy policy lists every service that processes it.',
     },
     {
         question: "What happens if the AI can't answer a question?",
-        answer: 'You define fallback behavior when building your agent — for example, transferring to a human or taking a message. You stay in control of every edge case.',
+        answer: 'You decide in the agent’s instructions. It can take a message or offer a callback, and Retell and Vapi agents can transfer the call to a person at a number you choose.',
     },
     {
         question: 'Can I try it before committing to a plan?',
@@ -40,7 +40,7 @@ export const faqs = [
     },
     {
         question: 'How are calls billed?',
-        answer: `Plans are priced by number of clients, with unlimited agents. ${SELF_SERVICE_MINUTES} The dashboard tracks call costs in real time.`,
+        answer: `Plans are priced by number of clients, with unlimited agents. ${SELF_SERVICE_MINUTES} The dashboard shows what each call cost once it ends.`,
     },
     {
         question: 'Is the platform HIPAA or SOC 2 compliant?',
