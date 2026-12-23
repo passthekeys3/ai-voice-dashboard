@@ -16,8 +16,8 @@ BuildVoiceAI covers four core workflows:
 Three providers are supported, each with distinct strengths:
 
 - **Retell AI**: Low-latency conversational agents with built-in LLM, knowledge base support, call transfer, and safety guardrails. Supports A/B testing across prompt variants.
-- **Vapi**: Flexible voice AI with multiple TTS providers (OpenAI, ElevenLabs, PlayHT, Deepgram), model selection (GPT-4o, Claude, etc.), and custom tool calling.
-- **ElevenLabs**: Best-in-class voice quality with 5,000+ voices in 70+ languages. LLM flexibility (GPT-4o, Claude, Gemini) and credit-based pricing at ~$0.05-0.08/min.
+- **Vapi**: Flexible voice AI with multiple voice providers, a choice of AI models, and custom tool calling.
+- **ElevenLabs**: Best-in-class voice quality with 5,000+ voices in 70+ languages. Choice of AI models and credit-based pricing at ~$0.05-0.08/min.
 
 All providers support inbound calls, and Retell AI and Vapi also support outbound calls. All support call recording, transcript generation, and webhook-based event delivery.
 
@@ -68,7 +68,7 @@ All plans start with a 7-day free trial, no credit card required. Plans are pric
 
 - **Frontend**: Next.js 16, React 19, TypeScript 5, Tailwind CSS, shadcn/ui
 - **Backend**: Supabase (PostgreSQL with row-level security), Vercel serverless functions
-- **Auth**: Supabase Auth with email/password and magic links
+- **Auth**: Supabase Auth with email and password
 - **Payments**: Stripe with Stripe Connect for agency billing
 - **Email**: Resend for transactional emails
 - **Monitoring**: Sentry for error tracking and performance
