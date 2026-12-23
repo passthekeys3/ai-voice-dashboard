@@ -64,7 +64,6 @@ interface Integration {
     description: string;
     logo: React.ReactNode;
     bgClassName: string;
-    comingSoon: boolean;
     features: string[];
     configurable?: boolean;
     requiredFeature?: TierFeature;
@@ -80,7 +79,6 @@ const integrations: Integration[] = [
         description: 'Full CRM automation for your AI voice agents',
         logo: <GoHighLevelLogo />,
         bgClassName: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400',
-        comingSoon: false,
         requiredFeature: 'crm_integrations',
         oauthUrl: '/api/auth/crm',
         connectionKey: 'ghl',
@@ -97,7 +95,6 @@ const integrations: Integration[] = [
         description: 'Sync AI call data with your HubSpot CRM',
         logo: <HubSpotLogo />,
         bgClassName: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400',
-        comingSoon: false,
         requiredFeature: 'crm_integrations',
         oauthUrl: '/api/auth/hubspot',
         connectionKey: 'hubspot',
@@ -114,7 +111,6 @@ const integrations: Integration[] = [
         description: 'Check availability and book appointments',
         logo: <GoogleLogo />,
         bgClassName: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
-        comingSoon: false,
         requiredFeature: 'crm_integrations',
         oauthUrl: '/api/auth/google-calendar',
         connectionKey: 'google_calendar',
@@ -129,7 +125,6 @@ const integrations: Integration[] = [
         description: 'Generate scheduling links and manage bookings',
         logo: <CalendlyLogo />,
         bgClassName: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
-        comingSoon: true,
         oauthUrl: '/api/auth/calendly',
         connectionKey: 'calendly',
         features: [
@@ -144,7 +139,6 @@ const integrations: Integration[] = [
         description: 'Get real-time call notifications in your channels',
         logo: <SlackLogo />,
         bgClassName: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400',
-        comingSoon: true,
         oauthUrl: '/api/auth/slack',
         connectionKey: 'slack',
         features: [
@@ -159,7 +153,6 @@ const integrations: Integration[] = [
         description: 'Connect Zapier, Make.com, n8n, or any HTTP client',
         logo: <Key className="h-5 w-5" aria-hidden="true" />,
         bgClassName: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400',
-        comingSoon: false,
         configurable: true,
         requiredFeature: 'api_access',
         features: [
@@ -186,9 +179,11 @@ interface IntegrationsPageProps {
     currentTier?: PlanTier | null;
     /** Map of integration keys to their connection status */
     connectedIntegrations?: Record<string, boolean>;
+    /** Integrations this deployment can't connect yet, shown as coming soon */
+    unavailable?: string[];
 }
 
-export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentTier = null, connectedIntegrations = {} }: IntegrationsPageProps) {
+export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentTier = null, connectedIntegrations = {}, unavailable = [] }: IntegrationsPageProps) {
     const [apiDialogOpen, setApiDialogOpen] = useState(false);
 
     return (
@@ -204,7 +199,8 @@ export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentT
                     const isOAuthConnected = integration.connectionKey
                         ? !!connectedIntegrations[integration.connectionKey]
                         : false;
-                    const isClickable = (integration.configurable || (isOAuthIntegration && !isOAuthConnected)) && !isLocked;
+                    const comingSoon = !isOAuthConnected && !!integration.connectionKey && unavailable.includes(integration.connectionKey);
+                    const isClickable = (integration.configurable || (isOAuthIntegration && !isOAuthConnected)) && !isLocked && !comingSoon;
 
                     return (
                         <Card
@@ -248,7 +244,7 @@ export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentT
                                         {integration.requiredFeature && (
                                             <TierBadge feature={integration.requiredFeature} currentTier={currentTier} />
                                         )}
-                                        {integration.comingSoon ? (
+                                        {comingSoon ? (
                                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
                                                 <Clock className="h-3 w-3" />
                                                 Coming Soon
@@ -301,7 +297,7 @@ export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentT
                                         {apiConfig?.enabled ? 'Manage API Settings' : 'Set Up API Access'}
                                     </Button>
                                 )}
-                                {isOAuthIntegration && !isLocked && (
+                                {isOAuthIntegration && !isLocked && !comingSoon && (
                                     <Button
                                         variant={isOAuthConnected ? 'outline' : 'default'}
                                         size="sm"

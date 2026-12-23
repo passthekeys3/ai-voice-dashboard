@@ -16,6 +16,7 @@ interface ClientApiKeysEditorProps {
     vapiApiKey?: string | null;
     vapiPublicKey?: string | null;
     blandApiKey?: string | null;
+    elevenlabsApiKey?: string | null;
 }
 
 const PROVIDERS = [
@@ -23,6 +24,7 @@ const PROVIDERS = [
     { key: 'vapi_api_key' as const, label: 'Vapi API Key', placeholder: 'vapi-...' },
     { key: 'vapi_public_key' as const, label: 'Vapi Public Key', placeholder: 'pk_...' },
     { key: 'bland_api_key' as const, label: 'Bland API Key', placeholder: 'sk-...' },
+    { key: 'elevenlabs_api_key' as const, label: 'ElevenLabs API Key', placeholder: 'sk_...' },
 ] as const;
 
 type ProviderKey = typeof PROVIDERS[number]['key'];
@@ -36,6 +38,7 @@ export function ClientApiKeysEditor({
     vapiApiKey,
     vapiPublicKey,
     blandApiKey,
+    elevenlabsApiKey,
 }: ClientApiKeysEditorProps) {
     const router = useRouter();
     const [saving, setSaving] = useState(false);
@@ -46,6 +49,7 @@ export function ClientApiKeysEditor({
         vapi_api_key: vapiApiKey,
         vapi_public_key: vapiPublicKey,
         bland_api_key: blandApiKey,
+        elevenlabs_api_key: elevenlabsApiKey,
     };
 
     const [keys, setKeys] = useState<Record<ProviderKey, string>>({
@@ -53,12 +57,14 @@ export function ClientApiKeysEditor({
         vapi_api_key: isMasked(vapiApiKey) ? '' : (vapiApiKey || ''),
         vapi_public_key: isMasked(vapiPublicKey) ? '' : (vapiPublicKey || ''),
         bland_api_key: isMasked(blandApiKey) ? '' : (blandApiKey || ''),
+        elevenlabs_api_key: isMasked(elevenlabsApiKey) ? '' : (elevenlabsApiKey || ''),
     });
     const [visibility, setVisibility] = useState<Record<ProviderKey, boolean>>({
         retell_api_key: false,
         vapi_api_key: false,
         vapi_public_key: false,
         bland_api_key: false,
+        elevenlabs_api_key: false,
     });
     // Track which existing keys the user explicitly wants to clear
     const [cleared, setCleared] = useState<Record<ProviderKey, boolean>>({
@@ -66,6 +72,7 @@ export function ClientApiKeysEditor({
         vapi_api_key: false,
         vapi_public_key: false,
         bland_api_key: false,
+        elevenlabs_api_key: false,
     });
 
     // Whether a key existed on the server (came as masked value)

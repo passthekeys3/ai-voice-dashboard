@@ -4,7 +4,9 @@ import { Suspense } from 'react';
 import { requireAgencyAdmin } from '@/lib/auth';
 import { createAuthClient, createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
-import { SettingsForm } from '@/components/dashboard/SettingsForm';
+import { BrandingForm } from '@/components/dashboard/BrandingForm';
+import { ProviderKeysForm } from '@/components/dashboard/ProviderKeysForm';
+import { PageTabs } from '@/components/ui/page-tabs';
 import { ClientPermissionsEditor } from '@/components/dashboard/ClientPermissionsEditor';
 import { CustomDomainSettings } from '@/components/dashboard/CustomDomainSettings';
 import { ConnectedAssistants } from '@/components/dashboard/ConnectedAssistants';
@@ -19,6 +21,7 @@ import { getAgencyTier } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
 import { IntegrationsPage } from '@/components/dashboard/IntegrationsPage';
 import { decrypt } from '@/lib/crypto';
+import { unavailableIntegrations } from '@/lib/integrations/availability';
 import { appName } from '@/lib/assistants/consent';
 import { mcpUrl } from '@/lib/mcp/urls';
 
@@ -207,11 +210,14 @@ export default async function SettingsPage() {
         webhook_signing_secret: rawApiConfig.webhook_signing_secret,
     } : undefined;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
-    const connectedIntegrations: Record<string, boolean> = {};
-    const gcal = user.agency.integrations?.google_calendar;
-    if (gcal?.enabled && gcal?.access_token) {
-        connectedIntegrations.google_calendar = true;
-    }
+    const { ghl, hubspot, google_calendar, calendly, slack } = user.agency.integrations ?? {};
+    const connectedIntegrations: Record<string, boolean> = {
+        ghl: !!(ghl?.enabled && (ghl.access_token || ghl.api_key)),
+        hubspot: !!(hubspot?.enabled && hubspot.access_token),
+        google_calendar: !!(google_calendar?.enabled && google_calendar.access_token),
+        calendly: !!(calendly?.enabled && (calendly.access_token || calendly.api_token)),
+        slack: !!(slack?.enabled && (slack.access_token || slack.webhook_url)),
+    };
 
     return (
         <div className="flex flex-col h-full">
@@ -223,68 +229,93 @@ export default async function SettingsPage() {
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <h2 className="text-lg font-semibold">Settings</h2>
-                {/* AI Call Analysis Usage */}
-                {user.profile.role === 'agency_admin' && (
-                    <Suspense fallback={<BillingSkeleton />}>
-                        <AIUsageCard agencyId={user.agency.id} />
-                    </Suspense>
-                )}
-
-                <SettingsForm agency={safeAgency} />
-
-                {/* Custom Domain Settings - Only for agency admins */}
-                {user.profile.role === 'agency_admin' && (
-                    <CustomDomainSettings currentTier={currentTier} />
-                )}
-
-                <ClientPermissionsEditor
-                    permissions={user.agency.default_client_permissions || DEFAULT_CLIENT_PERMISSIONS}
-                    agencyId={user.agency.id}
-                    isAgencyDefault={true}
-                />
-
-                {/* Integration Defaults */}
-                {user.profile.role === 'agency_admin' && (
-                    <TierGate currentTier={currentTier} requiredFeature="crm_integrations" label="Integration Defaults">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <Plug className="h-5 w-5" />
-                                    Integration Defaults
-                                </CardTitle>
-                                <CardDescription>
-                                    Default CRM and tool connections inherited by all clients unless overridden
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <IntegrationsPage
-                                    apiConfig={apiConfig}
-                                    agents={agents || []}
-                                    appUrl={appUrl}
-                                    currentTier={currentTier}
-                                    connectedIntegrations={connectedIntegrations}
+                <PageTabs
+                    label="Settings"
+                    tabs={[
+                        {
+                            value: 'providers',
+                            label: 'Voice providers',
+                            content: (
+                                <>
+                                    <ProviderKeysForm agency={safeAgency} />
+                                    <Suspense fallback={<BillingSkeleton />}>
+                                        <AIUsageCard agencyId={user.agency.id} />
+                                    </Suspense>
+                                </>
+                            ),
+                        },
+                        {
+                            value: 'branding',
+                            label: 'Branding',
+                            content: (
+                                <>
+                                    <BrandingForm agency={safeAgency} />
+                                    <CustomDomainSettings currentTier={currentTier} />
+                                </>
+                            ),
+                        },
+                        {
+                            value: 'integrations',
+                            label: 'Integrations',
+                            content: (
+                                <TierGate currentTier={currentTier} requiredFeature="crm_integrations" label="Integration Defaults">
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle className="flex items-center gap-2">
+                                                <Plug className="h-5 w-5" />
+                                                Integration Defaults
+                                            </CardTitle>
+                                            <CardDescription>
+                                                Default CRM and tool connections inherited by all clients unless overridden
+                                            </CardDescription>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <IntegrationsPage
+                                                apiConfig={apiConfig}
+                                                agents={agents || []}
+                                                appUrl={appUrl}
+                                                currentTier={currentTier}
+                                                connectedIntegrations={connectedIntegrations}
+                                                unavailable={unavailableIntegrations()}
+                                            />
+                                        </CardContent>
+                                    </Card>
+                                </TierGate>
+                            ),
+                        },
+                        {
+                            value: 'access',
+                            label: 'Client access',
+                            content: (
+                                <ClientPermissionsEditor
+                                    permissions={user.agency.default_client_permissions || DEFAULT_CLIENT_PERMISSIONS}
+                                    agencyId={user.agency.id}
+                                    isAgencyDefault={true}
                                 />
-                            </CardContent>
-                        </Card>
-                    </TierGate>
-                )}
-
-                {/* These belong to the person's own login, so hide them while impersonating */}
-                {!user.isImpersonating && (
-                    <Suspense fallback={null}>
-                        <LoginEmailSection />
-                    </Suspense>
-                )}
-                {!user.isImpersonating && (
-                    <Suspense fallback={null}>
-                        <AssistantsCard />
-                    </Suspense>
-                )}
-
-                {/* Danger Zone — account deletion (agency admins only) */}
-                {user.profile.role === 'agency_admin' && (
-                    <DeleteAccountSection />
-                )}
+                            ),
+                        },
+                        {
+                            value: 'account',
+                            label: 'Account',
+                            content: (
+                                <>
+                                    {/* These belong to the person's own login, so hide them while impersonating */}
+                                    {!user.isImpersonating && (
+                                        <>
+                                            <Suspense fallback={null}>
+                                                <LoginEmailSection />
+                                            </Suspense>
+                                            <Suspense fallback={null}>
+                                                <AssistantsCard />
+                                            </Suspense>
+                                        </>
+                                    )}
+                                    <DeleteAccountSection />
+                                </>
+                            ),
+                        },
+                    ]}
+                />
             </div>
         </div>
     );

@@ -3,6 +3,7 @@ import { requireAuth, isClientUser } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { Header } from '@/components/dashboard/Header';
 import { getUserPermissions } from '@/lib/permissions';
+import { unavailableIntegrations } from '@/lib/integrations/availability';
 import { ClientIntegrationsEditor } from '@/components/dashboard/ClientIntegrationsEditor';
 import { getAgencyTier } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
@@ -38,7 +39,7 @@ export default async function PortalIntegrationsPage() {
             />
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <TierGate currentTier={currentTier} requiredFeature="crm_integrations" label="Client Integrations">
-                    <ClientIntegrationsEditor clientId={clientId} isPortal />
+                    <ClientIntegrationsEditor clientId={clientId} isPortal unavailable={unavailableIntegrations()} />
                 </TierGate>
             </div>
         </div>

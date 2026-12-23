@@ -6,7 +6,7 @@ import { toast } from '@/lib/toast';
 /**
  * The OAuth callbacks redirect back to Settings (or a client page) with
  * `?ghl=connected`, `?hubspot=error&message=...` and so on. Show that result
- * as a toast, then clean the params out of the URL.
+ * as a toast on the page's integrations tab, then clean the params out of the URL.
  */
 const PROVIDERS: Record<string, string> = {
     ghl: 'HighLevel',
@@ -35,7 +35,8 @@ export function OAuthResultToast() {
 
         if (handled) {
             url.searchParams.delete('message');
-            window.history.replaceState(null, '', url.pathname + (url.search ? url.search : '') + url.hash);
+            url.searchParams.set('tab', 'integrations');
+            window.history.replaceState(null, '', url.pathname + url.search + url.hash);
         }
     }, []);
 

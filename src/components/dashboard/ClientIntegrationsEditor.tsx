@@ -38,13 +38,14 @@ interface IntegrationMeta {
     /** OAuth initiation URL (without clientId — appended at runtime) */
     oauthUrl?: string;
     /** Whether this integration is coming soon (disabled) */
-    comingSoon?: boolean;
 }
 
 interface ClientIntegrationsEditorProps {
     clientId: string;
     /** Whether this is shown in the portal (client self-service) vs admin */
     isPortal?: boolean;
+    /** Integrations this deployment can't connect yet, shown as coming soon */
+    unavailable?: string[];
 }
 
 /* ── Integration metadata ──────────────────────────────────────── */
@@ -122,7 +123,7 @@ const INTEGRATIONS: IntegrationMeta[] = [
 
 /* ── Component ─────────────────────────────────────────────────── */
 
-export function ClientIntegrationsEditor({ clientId, isPortal = false }: ClientIntegrationsEditorProps) {
+export function ClientIntegrationsEditor({ clientId, isPortal = false, unavailable = [] }: ClientIntegrationsEditorProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -352,7 +353,7 @@ export function ClientIntegrationsEditor({ clientId, isPortal = false }: ClientI
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    {integ.comingSoon ? (
+                                    {unavailable.includes(integ.key) && !hasClientOAuth(integ.key) && !hasOAuthConnection(integ.key) ? (
                                         <Badge variant="outline" className="text-xs text-muted-foreground">
                                             Coming Soon
                                         </Badge>

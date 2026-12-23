@@ -28,6 +28,8 @@ export default function ClientDetailLoading() {
                     <Skeleton className="h-10 w-28 rounded-md ml-auto" />
                 </div>
 
+                <Skeleton className="h-9 w-full max-w-lg rounded-lg" />
+
                 {/* 3-col KPI cards — Agents, Total Calls, Users */}
                 <div className="grid gap-4 md:grid-cols-3">
                     {[1, 2, 3].map((i) => (

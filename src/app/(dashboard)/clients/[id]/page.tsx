@@ -15,15 +15,16 @@ import { AgentCard } from '@/components/dashboard/AgentCard';
 import { CallsTable } from '@/components/dashboard/CallsTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { ClientHeaderEditor } from '@/components/dashboard/ClientHeaderEditor';
 import { ClientBrandingEditor } from '@/components/dashboard/ClientBrandingEditor';
 import { ClientReportSettings } from '@/components/dashboard/ClientReportSettings';
 import { CopyableId } from '@/components/dashboard/CopyableId';
-import { ArrowLeft, Users, Bot, Phone, ArrowRight, Settings } from 'lucide-react';
+import { ArrowLeft, Users, Bot, Phone, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { checkFeatureAccess, getAgencyTier } from '@/lib/billing/tiers';
+import { PageTabs } from '@/components/ui/page-tabs';
+import { unavailableIntegrations } from '@/lib/integrations/availability';
 import { TierGate } from '@/components/ui/tier-gate';
 import { isValidUuid } from '@/lib/validation';
 import type { Profile, Client, Agent, Call } from '@/types';
@@ -165,200 +166,237 @@ export default async function ClientDetailPage({
                     )}
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-3">
-                    <Link href={`/agents?client_id=${id}`} className="block group">
-                        <Card className="transition-colors group-hover:border-primary/30">
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                                    <Bot className="h-3.5 w-3.5" />
-                                    Agents
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{agentsCount || 0}</div>
-                            </CardContent>
-                        </Card>
-                    </Link>
+                <PageTabs
+                    label="Client"
+                    tabs={[
+                        {
+                            value: 'overview',
+                            label: 'Overview',
+                            content: (
+                                <>
+                                    <div className="grid gap-4 md:grid-cols-3">
+                                        <Link href={`/agents?client_id=${id}`} className="block group">
+                                            <Card className="transition-colors group-hover:border-primary/30">
+                                                <CardHeader className="pb-2">
+                                                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                                                        <Bot className="h-3.5 w-3.5" />
+                                                        Agents
+                                                    </CardTitle>
+                                                </CardHeader>
+                                                <CardContent>
+                                                    <div className="text-2xl font-bold">{agentsCount || 0}</div>
+                                                </CardContent>
+                                            </Card>
+                                        </Link>
 
-                    <Link href={`/calls?client_id=${id}`} className="block group">
-                        <Card className="transition-colors group-hover:border-primary/30">
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                                    <Phone className="h-3.5 w-3.5" />
-                                    Total Calls
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{callsCount || 0}</div>
-                            </CardContent>
-                        </Card>
-                    </Link>
+                                        <Link href={`/calls?client_id=${id}`} className="block group">
+                                            <Card className="transition-colors group-hover:border-primary/30">
+                                                <CardHeader className="pb-2">
+                                                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                                                        <Phone className="h-3.5 w-3.5" />
+                                                        Total Calls
+                                                    </CardTitle>
+                                                </CardHeader>
+                                                <CardContent>
+                                                    <div className="text-2xl font-bold">{callsCount || 0}</div>
+                                                </CardContent>
+                                            </Card>
+                                        </Link>
 
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                                <Users className="h-3.5 w-3.5" />
-                                Users
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{clientUsers?.length || 0}</div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Assigned Agents */}
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle className="flex items-center gap-2">
-                            <Bot className="h-5 w-5" />
-                            Assigned Agents
-                        </CardTitle>
-                        <Button variant="ghost" size="sm" asChild>
-                            <Link href={`/agents?client_id=${id}`}>
-                                Manage Agents <ArrowRight className="ml-1 h-4 w-4" />
-                            </Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent>
-                        {agents && agents.length > 0 ? (
-                            <>
-                                <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                    {(agents as (Agent & { clients?: { name: string } | null })[]).slice(0, 6).map((agent) => (
-                                        <AgentCard
-                                            key={agent.id}
-                                            agent={agent}
-                                            phoneNumber={agentPhoneMap[agent.id]}
-                                            showDelete={false}
-                                        />
-                                    ))}
-                                </div>
-                                {agents.length > 6 && (
-                                    <div className="mt-4 text-center">
-                                        <Button variant="ghost" size="sm" asChild>
-                                            <Link href={`/agents?client_id=${id}`}>
-                                                View all {agents.length} agents &rarr;
-                                            </Link>
-                                        </Button>
+                                        <Link href={`/clients/${id}?tab=access`} className="block group">
+                                            <Card className="transition-colors group-hover:border-primary/30">
+                                                <CardHeader className="pb-2">
+                                                    <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                                                        <Users className="h-3.5 w-3.5" />
+                                                        Users
+                                                    </CardTitle>
+                                                </CardHeader>
+                                                <CardContent>
+                                                    <div className="text-2xl font-bold">{clientUsers?.length || 0}</div>
+                                                </CardContent>
+                                            </Card>
+                                        </Link>
                                     </div>
-                                )}
-                            </>
-                        ) : (
-                            <div className="text-center py-6">
-                                <Bot className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                                <p className="text-muted-foreground">No agents assigned to this client</p>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
 
-                {/* Recent Calls */}
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle className="flex items-center gap-2">
-                            <Phone className="h-5 w-5" />
-                            Recent Calls
-                        </CardTitle>
-                        <Button variant="ghost" size="sm" asChild>
-                            <Link href={`/calls?client_id=${id}`}>
-                                View All Calls <ArrowRight className="ml-1 h-4 w-4" />
-                            </Link>
-                        </Button>
-                    </CardHeader>
-                    <CardContent>
-                        <CallsTable
-                            calls={(recentCalls || []) as (Call & { agents: { name: string; provider: string } })[]}
-                            showCosts={true}
-                            showTranscripts={false}
-                            allowPlayback={true}
-                        />
-                    </CardContent>
-                </Card>
+                                    {/* Assigned Agents */}
+                                    <Card>
+                                        <CardHeader className="flex flex-row items-center justify-between">
+                                            <CardTitle className="flex items-center gap-2">
+                                                <Bot className="h-5 w-5" />
+                                                Assigned Agents
+                                            </CardTitle>
+                                            <Button variant="ghost" size="sm" asChild>
+                                                <Link href={`/agents?client_id=${id}`}>
+                                                    Manage Agents <ArrowRight className="ml-1 h-4 w-4" />
+                                                </Link>
+                                            </Button>
+                                        </CardHeader>
+                                        <CardContent>
+                                            {agents && agents.length > 0 ? (
+                                                <>
+                                                    <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+                                                        {(agents as (Agent & { clients?: { name: string } | null })[]).slice(0, 6).map((agent) => (
+                                                            <AgentCard
+                                                                key={agent.id}
+                                                                agent={agent}
+                                                                phoneNumber={agentPhoneMap[agent.id]}
+                                                                showDelete={false}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                    {agents.length > 6 && (
+                                                        <div className="mt-4 text-center">
+                                                            <Button variant="ghost" size="sm" asChild>
+                                                                <Link href={`/agents?client_id=${id}`}>
+                                                                    View all {agents.length} agents &rarr;
+                                                                </Link>
+                                                            </Button>
+                                                        </div>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <div className="text-center py-6">
+                                                    <Bot className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                                                    <p className="text-muted-foreground">No agents assigned to this client</p>
+                                                </div>
+                                            )}
+                                        </CardContent>
+                                    </Card>
 
-                {/* Workflows */}
-                <ClientWorkflows
-                    workflows={(workflows || []) as import('@/types').Workflow[]}
-                    clientId={id}
-                    clientAgentIds={agentIds}
-                />
+                                    {/* Recent Calls */}
+                                    <Card>
+                                        <CardHeader className="flex flex-row items-center justify-between">
+                                            <CardTitle className="flex items-center gap-2">
+                                                <Phone className="h-5 w-5" />
+                                                Recent Calls
+                                            </CardTitle>
+                                            <Button variant="ghost" size="sm" asChild>
+                                                <Link href={`/calls?client_id=${id}`}>
+                                                    View All Calls <ArrowRight className="ml-1 h-4 w-4" />
+                                                </Link>
+                                            </Button>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <CallsTable
+                                                calls={(recentCalls || []) as (Call & { agents: { name: string; provider: string } })[]}
+                                                showCosts={true}
+                                                showTranscripts={false}
+                                                allowPlayback={true}
+                                            />
+                                        </CardContent>
+                                    </Card>
 
-                {/* Users Section */}
-                <ClientUsersList
-                    clientId={id}
-                    clientName={client.name}
-                    users={(clientUsers || []) as Profile[]}
-                />
+                                    {/* Workflows */}
+                                    <ClientWorkflows
+                                        workflows={(workflows || []) as import('@/types').Workflow[]}
+                                        clientId={id}
+                                        clientAgentIds={agentIds}
+                                    />
+                                </>
+                            ),
+                        },
+                        {
+                            value: 'access',
+                            label: 'Users and access',
+                            content: (
+                                <>
+                                    {/* Users Section */}
+                                    <ClientUsersList
+                                        clientId={id}
+                                        clientName={client.name}
+                                        users={(clientUsers || []) as Profile[]}
+                                    />
 
-                {/* ── Configuration ─────────────────────────────── */}
-                <div className="flex items-center gap-3 pt-4">
-                    <Settings className="h-4 w-4 text-foreground/60" />
-                    <h3 className="text-sm font-semibold text-foreground/80 uppercase tracking-wider">Configuration</h3>
-                    <Separator className="flex-1" />
-                </div>
+                                    {/* Permissions Section */}
+                                    <ClientPermissionsEditor
+                                        permissions={getClientPermissions(client as Client, user.agency)}
+                                        agencyId={user.agency.id}
+                                        isAgencyDefault={false}
+                                        clientId={id}
+                                    />
+                                </>
+                            ),
+                        },
+                        {
+                            value: 'billing',
+                            label: 'Billing and reports',
+                            content: (
+                                <>
+                                    {/* Billing Section */}
+                                    <ClientBillingEditor
+                                        clientId={id}
+                                        billingType={(client as Client).billing_type}
+                                        billingAmountCents={(client as Client).billing_amount_cents}
+                                        stripeSubscriptionId={(client as Client).stripe_subscription_id}
+                                        stripeCustomerId={(client as Client).stripe_customer_id}
+                                        nextBillingDate={(client as Client).next_billing_date}
+                                        agencyHasConnect={agencyHasConnect}
+                                        aiCallAnalysis={(client as Client).ai_call_analysis}
+                                    />
 
-                {/* Permissions Section */}
-                <ClientPermissionsEditor
-                    permissions={getClientPermissions(client as Client, user.agency)}
-                    agencyId={user.agency.id}
-                    isAgencyDefault={false}
-                    clientId={id}
-                />
+                                    {/* Usage Dashboard (only for per-minute billing) */}
+                                    {(client as Client).billing_type === 'per_minute' && (
+                                        <ClientUsageDashboard clientId={id} />
+                                    )}
 
-                {/* Monthly report email */}
-                <ClientReportSettings
-                    clientId={id}
-                    initialEnabled={(client as Client).report_enabled === true}
-                    initialRecipients={(client as Client).report_recipients ?? []}
-                    accessMessage={checkFeatureAccess(
-                        user.agency.subscription_price_id,
-                        user.agency.subscription_status,
-                        'white_label',
-                        user.agency.beta_ends_at,
-                    )}
-                />
+                                    {/* Monthly report email */}
+                                    <ClientReportSettings
+                                        clientId={id}
+                                        initialEnabled={(client as Client).report_enabled === true}
+                                        initialRecipients={(client as Client).report_recipients ?? []}
+                                        accessMessage={checkFeatureAccess(
+                                            user.agency.subscription_price_id,
+                                            user.agency.subscription_status,
+                                            'white_label',
+                                            user.agency.beta_ends_at,
+                                        )}
+                                    />
+                                </>
+                            ),
+                        },
+                        {
+                            value: 'integrations',
+                            label: 'Connections',
+                            content: (
+                                <>
+                                    {/* Voice Provider API Keys */}
+                                    <ClientApiKeysEditor
+                                        clientId={id}
+                                        retellApiKey={(safeClient as Client).retell_api_key || null}
+                                        vapiApiKey={(safeClient as Client).vapi_api_key || null}
+                                        vapiPublicKey={(safeClient as Client).vapi_public_key || null}
+                                        blandApiKey={(safeClient as Client).bland_api_key || null}
+                                        elevenlabsApiKey={(safeClient as Client).elevenlabs_api_key || null}
+                                    />
 
-                {/* Billing Section */}
-                <ClientBillingEditor
-                    clientId={id}
-                    billingType={(client as Client).billing_type}
-                    billingAmountCents={(client as Client).billing_amount_cents}
-                    stripeSubscriptionId={(client as Client).stripe_subscription_id}
-                    stripeCustomerId={(client as Client).stripe_customer_id}
-                    nextBillingDate={(client as Client).next_billing_date}
-                    agencyHasConnect={agencyHasConnect}
-                    aiCallAnalysis={(client as Client).ai_call_analysis}
-                />
+                                    {/* Integrations Section */}
+                                    <TierGate currentTier={currentTier} requiredFeature="crm_integrations" label="Client Integrations">
+                                        <ClientIntegrationsEditor clientId={id} unavailable={unavailableIntegrations()} />
+                                    </TierGate>
+                                </>
+                            ),
+                        },
+                        {
+                            value: 'settings',
+                            label: 'Settings',
+                            content: (
+                                <>
+                                    {/* Branding */}
+                                    <ClientBrandingEditor
+                                        clientId={id}
+                                        branding={(client as Client).branding || null}
+                                    />
 
-                {/* Usage Dashboard (only for per-minute billing) */}
-                {(client as Client).billing_type === 'per_minute' && (
-                    <ClientUsageDashboard clientId={id} />
-                )}
-
-                {/* Voice Provider API Keys */}
-                <ClientApiKeysEditor
-                    clientId={id}
-                    retellApiKey={(safeClient as Client).retell_api_key || null}
-                    vapiApiKey={(safeClient as Client).vapi_api_key || null}
-                    vapiPublicKey={(safeClient as Client).vapi_public_key || null}
-                    blandApiKey={(safeClient as Client).bland_api_key || null}
-                />
-
-                {/* Integrations Section */}
-                <TierGate currentTier={currentTier} requiredFeature="crm_integrations" label="Client Integrations">
-                    <ClientIntegrationsEditor clientId={id} />
-                </TierGate>
-
-                {/* Branding */}
-                <ClientBrandingEditor
-                    clientId={id}
-                    branding={(client as Client).branding || null}
-                />
-
-                {/* Danger Zone */}
-                <DeleteClientButton
-                    clientId={id}
-                    clientName={client.name}
-                    userCount={clientUsers?.length || 0}
+                                    {/* Danger Zone */}
+                                    <DeleteClientButton
+                                        clientId={id}
+                                        clientName={client.name}
+                                        userCount={clientUsers?.length || 0}
+                                    />
+                                </>
+                            ),
+                        },
+                    ]}
                 />
             </div>
         </div>
