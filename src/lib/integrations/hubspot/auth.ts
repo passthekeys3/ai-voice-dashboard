@@ -2,12 +2,13 @@
  * HubSpot OAuth token management.
  *
  * HubSpot refresh tokens are single-use — each refresh returns a new pair.
- * A singleton promise prevents concurrent refresh attempts from consuming
- * the same single-use token twice.
+ * refreshOnce keeps concurrent attempts from consuming the same single-use
+ * token twice.
  */
 
 import { HUBSPOT_API_TIMEOUT } from './shared';
 import { decryptToken } from '../token-crypto';
+import { refreshOnce } from '../refresh-lock';
 
 /** Result of a successful token refresh. */
 interface TokenRefreshResult {
@@ -15,9 +16,6 @@ interface TokenRefreshResult {
     refreshToken: string;
     expiresIn: number;
 }
-
-// Singleton lock — prevents concurrent refresh races
-let _refreshPromise: Promise<string | null> | null = null;
 
 /**
  * Exchange a refresh token for a new access + refresh token pair.
@@ -62,9 +60,8 @@ export async function refreshAccessToken(
  * Return a valid access token, refreshing if expired.
  *
  * Token validity is checked with a 5-minute buffer so we refresh
- * before the token actually expires. The singleton promise ensures
- * only one refresh runs at a time — critical because HubSpot refresh
- * tokens are single-use.
+ * before the token actually expires. Each refresh token is refreshed once
+ * at a time, critical because HubSpot refresh tokens are single-use.
  */
 export async function getValidAccessToken(
     config: {
@@ -95,10 +92,7 @@ export async function getValidAccessToken(
         return null;
     }
 
-    // Singleton: if a refresh is already in-flight, wait for it
-    if (_refreshPromise) return _refreshPromise;
-
-    _refreshPromise = (async () => {
+    return refreshOnce('hubspot', refreshToken, async () => {
         try {
             const refreshed = await refreshAccessToken(clientId, clientSecret, refreshToken);
             if (!refreshed) return null;
@@ -116,10 +110,6 @@ export async function getValidAccessToken(
         } catch (error) {
             console.error('HubSpot token refresh error:', error instanceof Error ? error.message : 'Unknown error');
             return null;
-        } finally {
-            _refreshPromise = null;
         }
-    })();
-
-    return _refreshPromise;
+    });
 }

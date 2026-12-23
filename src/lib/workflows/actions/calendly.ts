@@ -7,34 +7,39 @@ import type { CallData, ActionHandlerResult, CalendlyConfig } from './types';
 import { resolveTemplate, safeParseInt } from '../executor';
 import { getSmsPreflightError, sendSms } from './communication';
 
+const NOT_CONNECTED = 'Calendly not connected. Connect it in Settings.';
+
+/** Calendly answers at most 7 days of busy times per request, starting in the future. */
+const MAX_DAYS_AHEAD = 7;
+
 export async function handleCalendlyCheckAvailability(
     action: WorkflowAction,
     _callData: CallData,
     calendlyConfig?: CalendlyConfig,
 ): Promise<ActionHandlerResult> {
     if (!calendlyConfig?.apiToken || !calendlyConfig?.userUri) {
-        return { success: false, error: 'Calendly not connected. Add your API token in Settings.' };
+        return { success: false, error: NOT_CONNECTED };
     }
 
     const { getUserBusyTimes } = await import('@/lib/integrations/calendly');
     const rawConfig = action.config as Record<string, string>;
-    const hoursAhead = parseInt(rawConfig.hours_ahead || '48');
+    const daysAhead = Math.min(MAX_DAYS_AHEAD, Math.max(1, safeParseInt(rawConfig.days_ahead, MAX_DAYS_AHEAD)));
 
-    const now = new Date();
-    const endTime = new Date(now.getTime() + hoursAhead * 60 * 60 * 1000);
+    const start = new Date(Date.now() + 60_000);
+    const end = new Date(start.getTime() + daysAhead * 24 * 60 * 60 * 1000);
 
     const busyResult = await getUserBusyTimes(
         { apiToken: calendlyConfig.apiToken },
         calendlyConfig.userUri,
-        now.toISOString(),
-        endTime.toISOString(),
+        start.toISOString(),
+        end.toISOString(),
     );
 
     if (busyResult.error) {
         return { success: false, error: busyResult.error };
     }
 
-    console.log(`Calendly: ${busyResult.data.length} busy slots in next ${hoursAhead}h`);
+    console.log(`Calendly: ${busyResult.data.length} busy slots in next ${daysAhead}d`);
     return { success: true };
 }
 
@@ -51,16 +56,11 @@ export async function handleCalendlyCreateBookingLink(
     calendlyConfig?: CalendlyConfig,
 ): Promise<ActionHandlerResult> {
     if (!calendlyConfig?.apiToken) {
-        return { success: false, error: 'Calendly not connected. Add your API token in Settings.' };
+        return { success: false, error: NOT_CONNECTED };
     }
 
-    const { createSchedulingLink } = await import('@/lib/integrations/calendly');
+    const { createSchedulingLink, getEventTypes } = await import('@/lib/integrations/calendly');
     const rawConfig = action.config as Record<string, string>;
-
-    const eventTypeUri = rawConfig.event_type_uri || calendlyConfig.defaultEventTypeUri;
-    if (!eventTypeUri) {
-        return { success: false, error: 'No Calendly event type configured. Set a default in Settings or specify in action config.' };
-    }
 
     // Check SMS delivery up front so we don't create a link nobody receives
     const to = resolveTemplate(rawConfig.to || '{{from_number}}', callData);
@@ -70,6 +70,17 @@ export async function handleCalendlyCreateBookingLink(
     const smsError = getSmsPreflightError(to);
     if (smsError) {
         return { success: false, error: smsError };
+    }
+
+    let eventTypeUri = rawConfig.event_type_uri || calendlyConfig.defaultEventTypeUri;
+    if (!eventTypeUri && calendlyConfig.userUri) {
+        // With a single event type there is nothing to choose
+        const types = await getEventTypes({ apiToken: calendlyConfig.apiToken }, calendlyConfig.userUri);
+        if (types.error) return { success: false, error: types.error };
+        if (types.data.length === 1) eventTypeUri = types.data[0].uri;
+    }
+    if (!eventTypeUri) {
+        return { success: false, error: 'Choose which Calendly event type to book: add its URI to this workflow action.' };
     }
 
     const linkResult = await createSchedulingLink(
@@ -103,21 +114,21 @@ export async function handleCalendlyCancelEvent(
     calendlyConfig?: CalendlyConfig,
 ): Promise<ActionHandlerResult> {
     if (!calendlyConfig?.apiToken) {
-        return { success: false, error: 'Calendly not connected. Add your API token in Settings.' };
+        return { success: false, error: NOT_CONNECTED };
     }
 
     const { cancelEvent } = await import('@/lib/integrations/calendly');
     const rawConfig = action.config as Record<string, string>;
 
-    const eventUuid = rawConfig.event_uuid ||
+    const eventUuid = resolveTemplate(rawConfig.event_uuid || '', callData).trim() ||
         (callData.metadata?.calendly_event_uuid as string);
 
     if (!eventUuid) {
         return { success: false, error: 'No Calendly event UUID provided' };
     }
 
-    const reason = rawConfig.cancellation_reason
-        ? resolveTemplate(rawConfig.cancellation_reason, callData)
+    const reason = rawConfig.cancel_reason
+        ? resolveTemplate(rawConfig.cancel_reason, callData)
         : undefined;
 
     const cancelResult = await cancelEvent(

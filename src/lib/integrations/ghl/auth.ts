@@ -1,12 +1,11 @@
 /**
  * GHL OAuth token management.
- * Handles token refresh with singleton promise to prevent race conditions.
+ * Refreshes run once per refresh token at a time to prevent race conditions.
  */
 
 import { GHL_API_BASE, GHL_API_TIMEOUT } from './shared';
 import { decryptToken } from '../token-crypto';
-
-let _refreshPromise: Promise<string | null> | null = null;
+import { refreshOnce } from '../refresh-lock';
 
 /** Refresh a GHL OAuth access token (single-use refresh tokens). */
 async function refreshAccessToken(
@@ -47,8 +46,7 @@ async function refreshAccessToken(
 
 /**
  * Get a valid access token, refreshing if expired.
- * Uses a singleton promise to prevent concurrent refresh races
- * (GHL refresh tokens are single-use).
+ * Concurrent refreshes of the same token are shared (GHL refresh tokens are single-use).
  */
 export async function getValidAccessToken(
     config: {
@@ -77,10 +75,7 @@ export async function getValidAccessToken(
         return null;
     }
 
-    // Singleton promise prevents concurrent refresh token consumption
-    if (_refreshPromise) return _refreshPromise;
-
-    _refreshPromise = (async () => {
+    return refreshOnce('ghl', refreshToken, async () => {
         try {
             const refreshed = await refreshAccessToken(clientId, clientSecret, refreshToken);
             if (!refreshed) return null;
@@ -98,9 +93,5 @@ export async function getValidAccessToken(
             console.error('GHL token refresh error:', error instanceof Error ? error.message : 'Unknown error');
             return null;
         }
-    })().finally(() => {
-        _refreshPromise = null;
     });
-
-    return _refreshPromise;
 }

@@ -9,6 +9,7 @@
  */
 
 import { decryptToken } from './token-crypto';
+import { refreshOnce } from './refresh-lock';
 
 const GCAL_API_BASE = 'https://www.googleapis.com/calendar/v3';
 const GCAL_API_TIMEOUT = 15_000; // 15s timeout for all Google Calendar API calls
@@ -44,8 +45,6 @@ export interface GCalFreeBusySlot {
 }
 
 // --- Token Refresh ---
-
-let refreshPromise: Promise<{ accessToken: string; expiresIn: number } | null> | null = null;
 
 /**
  * Refresh a Google OAuth access token.
@@ -92,7 +91,7 @@ async function refreshAccessToken(
 
 /**
  * Get a valid access token, refreshing if needed.
- * Uses singleton promise pattern to prevent concurrent refresh attempts.
+ * Concurrent refreshes of the same token are shared.
  */
 export async function getValidAccessToken(
     config: {
@@ -114,14 +113,8 @@ export async function getValidAccessToken(
         return accessToken;
     }
 
-    // Token expired or about to expire — refresh using singleton pattern
-    if (!refreshPromise) {
-        refreshPromise = refreshAccessToken(refreshToken).finally(() => {
-            refreshPromise = null;
-        });
-    }
-
-    const result = await refreshPromise;
+    // Token expired or about to expire
+    const result = await refreshOnce('google', refreshToken, () => refreshAccessToken(refreshToken));
     if (!result) {
         return null;
     }

@@ -440,12 +440,18 @@ export async function resolveAllIntegrationConfigs(
     }
 
     // Calendly
-    if (integrations.calendly?.enabled && integrations.calendly.api_token) {
-        configs.calendly = {
-            apiToken: integrations.calendly.api_token,
-            userUri: integrations.calendly.user_uri || '',
-            defaultEventTypeUri: integrations.calendly.default_event_type_uri,
-        };
+    if (integrations.calendly?.enabled) {
+        const { getValidCalendlyToken } = await import('@/lib/integrations/calendly');
+        const token = await getValidCalendlyToken(integrations.calendly, createTokenRefreshCallback(
+            supabase, call.agencyId, call.clientId, 'calendly', integrationSource.calendly ?? 'agency',
+        ));
+        if (token) {
+            configs.calendly = {
+                apiToken: token,
+                userUri: integrations.calendly.user_uri || '',
+                defaultEventTypeUri: integrations.calendly.default_event_type_uri,
+            };
+        }
     }
 
     // Slack

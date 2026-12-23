@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { WorkflowAction } from '@/types';
-import { handleCalendlyCreateBookingLink } from './calendly';
+import { handleCalendlyCancelEvent, handleCalendlyCheckAvailability, handleCalendlyCreateBookingLink } from './calendly';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -144,5 +144,41 @@ describe('handleCalendlyCreateBookingLink', () => {
         const result = await handleCalendlyCreateBookingLink(makeAction(), makeCallData(), calendlyConfig);
 
         expect(result).toEqual({ success: false, error: 'Booking link created but SMS failed: SMS send failed: 400' });
+    });
+
+    it.each([
+        ['uses the only event type when none is set', ['E9'], true],
+        ['asks which one to use when there are several', ['E9', 'E10'], false],
+    ])('%s', async (_name, types, success) => {
+        mockFetch
+            .mockResolvedValueOnce(jsonResponse({ collection: types.map((uri) => ({ uri })) }))
+            .mockResolvedValueOnce(jsonResponse({ resource: { booking_url: BOOKING_URL } }))
+            .mockResolvedValueOnce(jsonResponse({ sid: 'SM1' }, 201));
+
+        const result = await handleCalendlyCreateBookingLink(
+            makeAction(), makeCallData(), { ...calendlyConfig, defaultEventTypeUri: undefined },
+        );
+
+        expect(result.success).toBe(success);
+        if (success) expect(JSON.parse(mockFetch.mock.calls[1][1].body).owner).toBe('E9');
+        else expect(result.error).toMatch(/which Calendly event type/);
+    });
+
+    it.each([['3', 3], ['', 7], ['30', 7]])('checks the days ahead set in the form (%s)', async (days_ahead, expected) => {
+        mockFetch.mockResolvedValueOnce(jsonResponse({ collection: [] }));
+        expect(await handleCalendlyCheckAvailability(makeAction({ days_ahead }), makeCallData(), calendlyConfig)).toEqual({ success: true });
+
+        const params = new URL(mockFetch.mock.calls[0][0]).searchParams;
+        const start = Date.parse(params.get('start_time')!);
+        expect(start).toBeGreaterThan(Date.now());
+        expect(Date.parse(params.get('end_time')!) - start).toBe(expected * 86_400_000);
+    });
+
+    it('cancels the event set in the form, with its reason', async () => {
+        mockFetch.mockResolvedValueOnce(jsonResponse({}, 201));
+        const action = makeAction({ event_uuid: 'EV1', cancel_reason: 'Asked {{agent_name}} to cancel' });
+        expect(await handleCalendlyCancelEvent(action, makeCallData(), calendlyConfig)).toEqual({ success: true });
+        expect(mockFetch.mock.calls[0][0]).toContain('/scheduled_events/EV1/cancellation');
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({ reason: 'Asked Sales Bot to cancel' });
     });
 });

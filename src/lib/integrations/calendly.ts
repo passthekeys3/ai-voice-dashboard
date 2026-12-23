@@ -7,6 +7,7 @@
 
 import { DEFAULT_TOKEN_EXPIRY_SECONDS } from '@/lib/constants/config';
 import { decryptToken } from './token-crypto';
+import { refreshOnce } from './refresh-lock';
 
 const CALENDLY_API_BASE = 'https://api.calendly.com';
 const CALENDLY_API_TIMEOUT = 15_000;
@@ -299,15 +300,9 @@ export async function getScheduledEvents(
 // Token Refresh (OAuth)
 // ============================================================================
 
-const CALENDLY_CLIENT_ID = process.env.CALENDLY_CLIENT_ID;
-const CALENDLY_CLIENT_SECRET = process.env.CALENDLY_CLIENT_SECRET;
-
-// Singleton promise to prevent concurrent refresh races
-let refreshPromise: Promise<{ accessToken: string; refreshToken: string; expiresAt: number } | null> | null = null;
-
 /**
  * Get a valid Calendly access token, refreshing if expired.
- * Uses singleton promise pattern to prevent concurrent refresh races.
+ * Concurrent refreshes of the same token are shared.
  * Returns null if no OAuth tokens available (falls back to api_token).
  */
 export async function getValidCalendlyToken(
@@ -329,55 +324,50 @@ export async function getValidCalendlyToken(
     }
 
     // Need to refresh
-    if (!refreshToken || !CALENDLY_CLIENT_ID || !CALENDLY_CLIENT_SECRET) {
+    const clientId = process.env.CALENDLY_CLIENT_ID;
+    const clientSecret = process.env.CALENDLY_CLIENT_SECRET;
+    if (!refreshToken || !clientId || !clientSecret) {
         return accessToken; // Return potentially expired token as last resort
     }
 
-    // Singleton promise to prevent concurrent refreshes
-    if (!refreshPromise) {
-        refreshPromise = (async () => {
-            try {
-                const response = await fetch('https://auth.calendly.com/oauth/token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: new URLSearchParams({
-                        grant_type: 'refresh_token',
-                        client_id: CALENDLY_CLIENT_ID!,
-                        client_secret: CALENDLY_CLIENT_SECRET!,
-                        refresh_token: refreshToken,
-                    }),
-                    signal: AbortSignal.timeout(CALENDLY_API_TIMEOUT),
-                });
+    const refreshed = await refreshOnce('calendly', refreshToken, async () => {
+        try {
+            const response = await fetch('https://auth.calendly.com/oauth/token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({
+                    grant_type: 'refresh_token',
+                    client_id: clientId,
+                    client_secret: clientSecret,
+                    refresh_token: refreshToken,
+                }),
+                signal: AbortSignal.timeout(CALENDLY_API_TIMEOUT),
+            });
 
-                if (!response.ok) {
-                    console.error('Calendly token refresh failed:', response.status);
-                    return null;
-                }
-
-                const tokens = await response.json();
-                const expiresIn = typeof tokens.expires_in === 'number' ? tokens.expires_in : DEFAULT_TOKEN_EXPIRY_SECONDS;
-                const result = {
-                    accessToken: tokens.access_token,
-                    refreshToken: tokens.refresh_token,
-                    expiresAt: Date.now() + (expiresIn * 1000),
-                };
-
-                // Persist new tokens
-                if (updateTokens) {
-                    await updateTokens(result);
-                }
-
-                return result;
-            } catch (err) {
-                console.error('Calendly token refresh error:', err instanceof Error ? err.message : 'Unknown error');
+            if (!response.ok) {
+                console.error('Calendly token refresh failed:', response.status);
                 return null;
-            } finally {
-                refreshPromise = null;
             }
-        })();
-    }
 
-    const refreshed = await refreshPromise;
+            const tokens = await response.json();
+            const expiresIn = typeof tokens.expires_in === 'number' ? tokens.expires_in : DEFAULT_TOKEN_EXPIRY_SECONDS;
+            const result = {
+                accessToken: tokens.access_token,
+                refreshToken: tokens.refresh_token,
+                expiresAt: Date.now() + (expiresIn * 1000),
+            };
+
+            // Persist new tokens
+            if (updateTokens) {
+                await updateTokens(result);
+            }
+
+            return result;
+        } catch (err) {
+            console.error('Calendly token refresh error:', err instanceof Error ? err.message : 'Unknown error');
+            return null;
+        }
+    });
     return refreshed?.accessToken || accessToken;
 }
 
