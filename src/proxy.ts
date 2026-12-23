@@ -27,8 +27,7 @@ const publicRoutes = [
     '/compare',       // Public comparison pages
     '/ai-info',       // Facts page for AI assistants
     '/help',          // Public help pages
-    '/icon',          // Auto-generated images (favicon, apple icon, OG, logo)
-    '/apple-icon',
+    '/apple-icon',    // Auto-generated images (apple icon, OG, logo)
     '/opengraph-image',
     '/logo',
     '/manifest',      // PWA manifest

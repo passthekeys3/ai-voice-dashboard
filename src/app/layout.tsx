@@ -27,7 +27,8 @@ const DEFAULT_METADATA: Metadata = {
     metadataBase: new URL('https://buildvoiceai.com'),
     title: "Voice AI Dashboard",
     description: "White-label voice AI agency dashboard",
-    // icons auto-detected from src/app/icon.tsx and apple-icon.tsx
+    // icons come from src/app/icon.svg and apple-icon.tsx. favicon.ico is in public/ because Next
+    // lists src/app/favicon.ico first on every page, ahead of an agency's own.
 };
 
 // Generate dynamic metadata based on agency branding
@@ -49,9 +50,8 @@ export async function generateMetadata(): Promise<Metadata> {
                     template: `%s | ${title}`,
                 },
                 description: branding.tagline || DEFAULT_METADATA.description,
-                icons: branding.favicon_url
-                    ? { icon: branding.favicon_url }
-                    : DEFAULT_METADATA.icons,
+                // Never our icon on an agency's domain: 'data:,' is a blank one
+                icons: { icon: branding.favicon_url || branding.logo_url || 'data:,' },
                 openGraph: {
                     title: title as string,
                     description: branding.tagline || (DEFAULT_METADATA.description as string),
