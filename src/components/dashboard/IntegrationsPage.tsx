@@ -9,6 +9,7 @@ import { OAuthResultToast } from './OAuthResultToast';
 import { TierBadge } from '@/components/ui/tier-gate';
 import { hasFeature } from '@/lib/billing/tiers';
 import type { PlanTier, TierFeature } from '@/lib/billing/tiers';
+import { CrmCallTrigger, type CrmTriggerSettings } from './CrmCallTrigger';
 
 /* ── Brand SVG logos ─────────────────────────────────────────────── */
 
@@ -86,7 +87,7 @@ const integrations: Integration[] = [
             'Auto-log calls to contacts',
             'Update pipeline stages',
             'Book appointments',
-            'Trigger outbound calls from workflows',
+            'Start outbound calls from workflows',
             'Auto-tag contacts by sentiment',
         ],
     },
@@ -102,7 +103,7 @@ const integrations: Integration[] = [
             'Create call engagements',
             'Manage deals & pipeline',
             'Book meetings',
-            'Trigger outbound calls',
+            'Start outbound calls from workflows',
             'Lead scoring & tagging',
         ],
     },
@@ -183,9 +184,11 @@ interface IntegrationsPageProps {
     connectedIntegrations?: Record<string, boolean>;
     /** Integrations this deployment can't connect yet, shown as coming soon */
     unavailable?: string[];
+    /** Whether CRM workflows can start calls, by integration key */
+    callTriggers?: Partial<Record<'ghl' | 'hubspot', CrmTriggerSettings>>;
 }
 
-export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentTier = null, connectedIntegrations = {}, unavailable = [] }: IntegrationsPageProps) {
+export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentTier = null, connectedIntegrations = {}, unavailable = [], callTriggers = {} }: IntegrationsPageProps) {
     const [apiDialogOpen, setApiDialogOpen] = useState(false);
 
     return (
@@ -313,6 +316,15 @@ export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentT
                                     >
                                         {isOAuthConnected ? 'Reconnect' : 'Connect'}
                                     </Button>
+                                )}
+                                {(integration.connectionKey === 'ghl' || integration.connectionKey === 'hubspot') && isOAuthConnected && !isLocked && (
+                                    <CrmCallTrigger
+                                        provider={integration.connectionKey}
+                                        name={integration.name}
+                                        settings={callTriggers[integration.connectionKey]}
+                                        agents={agents}
+                                        appUrl={appUrl}
+                                    />
                                 )}
                             </CardContent>
                         </Card>

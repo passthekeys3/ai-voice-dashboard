@@ -14,7 +14,9 @@ import { blandKnowledgeBaseTools } from '@/lib/providers/bland-kb';
 import { NextResponse } from 'next/server';
 import type { VoiceProvider, CallingWindowConfig } from '@/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { resolveFromNumber } from '@/lib/calls/from-number';
 import { initiateCall, type CallInitiationParams } from '@/lib/calls/initiate';
+import { normalizePhoneToE164 } from '@/lib/validation/phone';
 import { detectTimezone } from '@/lib/timezone/detector';
 import { nextAllowedCallTime } from '@/lib/timezone/calling-window';
 import { applyExperiment } from '@/lib/experiments/apply';
@@ -59,7 +61,6 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
         callingWindow,
         phoneNumber,
         contactName,
-        fromNumber,
         metadata,
         crmContactId,
         crmContactIdField,
@@ -80,6 +81,25 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
             { error: `${formatSourceLabel(triggerSource)} trigger is not enabled for this agency` },
             { status: 403 },
         );
+    }
+
+    // ---- 1b. The number to call from, when the request names one ----
+    let fromNumberId: string | null = null;
+    let fromNumberAgentId: string | null = null;
+    if (ctx.fromNumber) {
+        const normalized = normalizePhoneToE164(ctx.fromNumber);
+        const { data: row } = 'error' in normalized ? { data: null } : await supabase
+            .from('phone_numbers')
+            .select('id, outbound_agent_id')
+            .eq('phone_number', normalized.phone)
+            .eq('agency_id', agencyId)
+            .eq('status', 'active')
+            .maybeSingle();
+        if (!row) {
+            return NextResponse.json({ error: 'from_number is not one of your active phone numbers.' }, { status: 400 });
+        }
+        fromNumberId = row.id;
+        fromNumberAgentId = row.outbound_agent_id;
     }
 
     // ---- 2. Agent resolution (3-step) ----
@@ -110,23 +130,14 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
     }
 
     // Step 3: Fall back to outbound agent assigned to the from_number
-    if (!agentRecord && fromNumber) {
-        const { data: phoneNumberRecord } = await supabase
-            .from('phone_numbers')
-            .select('outbound_agent_id')
-            .eq('phone_number', fromNumber)
+    if (!agentRecord && fromNumberAgentId) {
+        const { data: agent } = await supabase
+            .from('agents')
+            .select('id, external_id, provider, name, client_id, config')
+            .eq('id', fromNumberAgentId)
             .eq('agency_id', agencyId)
             .single();
-
-        if (phoneNumberRecord?.outbound_agent_id) {
-            const { data: agent } = await supabase
-                .from('agents')
-                .select('id, external_id, provider, name, client_id, config')
-                .eq('id', phoneNumberRecord.outbound_agent_id)
-                .eq('agency_id', agencyId)
-                .single();
-            agentRecord = agent;
-        }
+        agentRecord = agent;
     }
 
     if (!agentRecord) {
@@ -209,6 +220,28 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
         );
     }
 
+    // ---- 5b. Caller ID: Retell and Vapi refuse outbound calls without one ----
+    const fromNumber = await resolveFromNumber(supabase, {
+        agencyId,
+        agentId: agentRecord.id,
+        provider: agentRecord.provider as VoiceProvider,
+        fromNumberId,
+    });
+    if (!fromNumber && (agentRecord.provider === 'retell' || agentRecord.provider === 'vapi')) {
+        const message = `${agentRecord.name} has no phone number to call from. Set one for outbound calls on the Phone numbers page.`;
+        await logTrigger(supabase, logTable, {
+            agency_id: agencyId,
+            phone_number: phoneNumber,
+            agent_id: agentRecord.id,
+            ...crmFields,
+            contact_name: contactName,
+            status: 'failed',
+            error_message: message,
+            request_payload: requestPayload,
+        });
+        return NextResponse.json({ error: message }, { status: 400 });
+    }
+
     // ---- 6. If scheduling: insert scheduled_call, log, return ----
     if (scheduledAt) {
         const { data: scheduledCall, error: schedError } = await supabase
@@ -223,6 +256,7 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
                 original_scheduled_at: requestedAt.toISOString(),
                 timezone_delayed: movedTo !== null,
                 trigger_source: triggerSource,
+                from_number_id: fromNumberId,
                 ...crmFields,
                 metadata,
             })
@@ -354,7 +388,8 @@ async function logTrigger(
     log: Record<string, unknown>,
 ): Promise<void> {
     try {
-        await supabase.from(table).insert(log);
+        const { error } = await supabase.from(table).insert(log);
+        if (error) console.error(`Failed to log trigger to ${table}:`, error.code);
     } catch (err) {
         console.error(`Failed to log trigger to ${table}:`, err instanceof Error ? err.message : 'Unknown');
     }

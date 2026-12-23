@@ -16,7 +16,7 @@ import { DEFAULT_CLIENT_PERMISSIONS } from '@/types/database';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Brain, Plug } from 'lucide-react';
-import type { Agency, AgencyIntegrations } from '@/types';
+import type { Agency, AgencyIntegrations, CrmTriggerConfig } from '@/types';
 import { getAgencyTier } from '@/lib/billing/tiers';
 import { TierGate } from '@/components/ui/tier-gate';
 import { IntegrationsPage } from '@/components/dashboard/IntegrationsPage';
@@ -126,10 +126,6 @@ function sanitizeAgencyForClient(agency: Agency): Agency {
             location_id: agency.integrations.ghl.location_id,
             oauth_location_id: agency.integrations.ghl.oauth_location_id,
             calling_window: agency.integrations.ghl.calling_window,
-            trigger_config: agency.integrations.ghl.trigger_config ? {
-                ...agency.integrations.ghl.trigger_config,
-                webhook_secret: mask(agency.integrations.ghl.trigger_config.webhook_secret) ?? '',
-            } : undefined,
             // Masked secrets
             api_key: mask(agency.integrations.ghl.api_key),
             // Strip OAuth tokens entirely (not shown in form, server deep-merge preserves them)
@@ -140,10 +136,6 @@ function sanitizeAgencyForClient(agency: Agency): Agency {
         hubspot: agency.integrations.hubspot ? {
             enabled: agency.integrations.hubspot.enabled,
             portal_id: agency.integrations.hubspot.portal_id,
-            trigger_config: agency.integrations.hubspot.trigger_config ? {
-                ...agency.integrations.hubspot.trigger_config,
-                webhook_secret: mask(agency.integrations.hubspot.trigger_config.webhook_secret) ?? '',
-            } : undefined,
             access_token: undefined,
             refresh_token: undefined,
             expires_at: undefined,
@@ -211,6 +203,8 @@ export default async function SettingsPage() {
     } : undefined;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || '';
     const { ghl, hubspot, google_calendar, calendly, slack } = user.agency.integrations ?? {};
+    const triggerSettings = (config?: CrmTriggerConfig) =>
+        config && { enabled: config.enabled, default_agent_id: config.default_agent_id, key_hint: config.key_hint };
     const connectedIntegrations: Record<string, boolean> = {
         ghl: !!(ghl?.enabled && (ghl.access_token || ghl.api_key)),
         hubspot: !!(hubspot?.enabled && hubspot.access_token),
@@ -277,6 +271,7 @@ export default async function SettingsPage() {
                                                 currentTier={currentTier}
                                                 connectedIntegrations={connectedIntegrations}
                                                 unavailable={unavailableIntegrations()}
+                                                callTriggers={{ ghl: triggerSettings(ghl?.trigger_config), hubspot: triggerSettings(hubspot?.trigger_config) }}
                                             />
                                         </CardContent>
                                     </Card>

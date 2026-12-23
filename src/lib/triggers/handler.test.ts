@@ -6,6 +6,7 @@ const AGENCY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const AGENT_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const initiateCall = vi.fn();
 let dnc: { data?: unknown; error?: unknown };
+let numbers: Record<string, unknown>[];
 
 vi.mock('@/lib/calls/initiate', () => ({ initiateCall: (...a: unknown[]) => initiateCall(...a) }));
 vi.mock('@/lib/providers/resolve-keys', () => ({
@@ -19,6 +20,10 @@ vi.mock('@/lib/experiments/apply', () => ({
 function makeFake() {
     return createFakeSupabase((table: string, ops: RecordedOp[]) => {
         if (table === 'do_not_call_numbers') return dnc;
+        if (table === 'phone_numbers') {
+            const wanted = ops.find((o) => o.method === 'eq' && o.args[0] === 'phone_number')?.args[1];
+            return { data: wanted ? numbers.find((n) => n.phone_number === wanted) ?? null : numbers };
+        }
         if (table === 'agents') {
             return { data: { id: AGENT_ID, external_id: 'ext', provider: 'retell', name: 'Alex', client_id: null, config: {} } };
         }
@@ -46,6 +51,7 @@ beforeEach(() => {
     initiateCall.mockReset();
     initiateCall.mockResolvedValue({ success: true, callId: 'prov-1' });
     dnc = { data: [] };
+    numbers = [{ id: 'num-1', phone_number: '+14155550199', external_id: 'x1', status: 'active', outbound_agent_id: AGENT_ID }];
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -145,5 +151,40 @@ describe('handleTriggerCall calling hours', () => {
         const tuesday = makeFake();
         await handleTriggerCall(ctx(tuesday, { callingWindow, scheduledAt: '2027-01-19T20:00:00Z' }));
         expect(inserted(tuesday)).toMatchObject({ scheduled_at: '2027-01-19T20:00:00.000Z', timezone_delayed: false });
+    });
+});
+
+describe('handleTriggerCall caller number', () => {
+    it("calls from the agent's outbound number", async () => {
+        const { handleTriggerCall } = await import('./handler');
+        await handleTriggerCall(ctx(makeFake()));
+        expect(initiateCall.mock.calls[0][0]).toMatchObject({ fromNumber: '+14155550199' });
+    });
+
+    it('says what to do when the agent has no number', async () => {
+        numbers = [];
+        const { handleTriggerCall } = await import('./handler');
+        const res = await handleTriggerCall(ctx(makeFake()));
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toContain('Alex has no phone number to call from');
+        expect(initiateCall).not.toHaveBeenCalled();
+    });
+
+    it('uses the number a request names, and keeps it for a scheduled call', async () => {
+        numbers.push({ id: 'num-2', phone_number: '+14155550122', external_id: 'x2', status: 'active', outbound_agent_id: null });
+        const { handleTriggerCall } = await import('./handler');
+        await handleTriggerCall(ctx(makeFake(), { fromNumber: '(415) 555-0122' }));
+        expect(initiateCall.mock.calls[0][0]).toMatchObject({ fromNumber: '+14155550122' });
+
+        const fake = makeFake();
+        await handleTriggerCall(ctx(fake, { fromNumber: '+14155550122', scheduledAt: new Date(Date.now() + 3_600_000).toISOString() }));
+        expect(fake.on('scheduled_calls', 'insert')[0].ops.find((o) => o.method === 'insert')!.args[0]).toMatchObject({ from_number_id: 'num-2' });
+    });
+
+    it("refuses a number that isn't the agency's", async () => {
+        const { handleTriggerCall } = await import('./handler');
+        const res = await handleTriggerCall(ctx(makeFake(), { fromNumber: '+14155550000' }));
+        expect(res.status).toBe(400);
+        expect(initiateCall).not.toHaveBeenCalled();
     });
 });

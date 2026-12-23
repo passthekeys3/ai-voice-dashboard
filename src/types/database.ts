@@ -122,16 +122,12 @@ export const DEFAULT_CALLING_WINDOW: CallingWindowConfig = {
     days_of_week: [1, 2, 3, 4, 5],
 };
 
-export interface GHLTriggerConfig {
-    webhook_secret: string;
+/** Lets a CRM workflow start calls. The key itself is never stored, see lib/triggers/crm-key.ts */
+export interface CrmTriggerConfig {
     enabled: boolean;
     default_agent_id?: string;
-}
-
-export interface HubSpotTriggerConfig {
-    webhook_secret: string;
-    enabled: boolean;
-    default_agent_id?: string;
+    key_hash?: string;
+    key_hint?: string;
 }
 
 export interface AgencyIntegrations {
@@ -148,7 +144,7 @@ export interface AgencyIntegrations {
         enabled?: boolean;
         auth_method?: 'api_key' | 'oauth';
         calling_window?: CallingWindowConfig;
-        trigger_config?: GHLTriggerConfig;
+        trigger_config?: CrmTriggerConfig;
     };
     hubspot?: {
         access_token?: string;
@@ -156,7 +152,7 @@ export interface AgencyIntegrations {
         expires_at?: number;
         portal_id?: string;
         enabled?: boolean;
-        trigger_config?: HubSpotTriggerConfig;
+        trigger_config?: CrmTriggerConfig;
     };
     google_calendar?: {
         access_token?: string;
@@ -192,12 +188,6 @@ export interface AgencyIntegrations {
         organization_uri?: string;          // Auto-populated on connect
     };
 }
-
-/** Subset of Agency fields selected by trigger webhook routes */
-export type AgencyTriggerRow = Pick<Agency,
-    'id' | 'integrations' | 'calling_window' | 'retell_api_key' | 'vapi_api_key' | 'bland_api_key' | 'elevenlabs_api_key' |
-    'subscription_price_id' | 'subscription_status' | 'beta_ends_at'
->;
 
 export interface Client {
     id: string;
