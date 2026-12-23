@@ -3,12 +3,14 @@ import {
     parseCsv,
     parseContactsCsv,
     cleanContacts,
+    lastCallTime,
     planCallTimes,
     campaignDisplayStatus,
     emptyCounts,
     toVariableKey,
     MAX_CAMPAIGN_CONTACTS,
 } from './contacts';
+import { nextAllowedCallTime } from '@/lib/timezone/calling-window';
 
 describe('parseCsv', () => {
     it('handles quotes, escaped quotes, CRLF and a BOM', () => {
@@ -79,7 +81,7 @@ describe('toVariableKey', () => {
 describe('planCallTimes', () => {
     it('spaces batches 5 minutes apart', () => {
         const start = new Date('2026-12-20T15:00:00Z');
-        const times = planCallTimes(5, start, 2).map((d) => d.toISOString());
+        const times = planCallTimes(Array(5).fill(null), start, 2).map((d) => d.toISOString());
         expect(times).toEqual([
             '2026-12-20T15:00:00.000Z',
             '2026-12-20T15:00:00.000Z',
@@ -91,8 +93,45 @@ describe('planCallTimes', () => {
 
     it('clamps an out-of-range batch size', () => {
         const start = new Date('2026-12-20T15:00:00Z');
-        expect(planCallTimes(2, start, 0)[1].getTime() - start.getTime()).toBe(5 * 60_000);
-        expect(planCallTimes(60, start, 500)[59].getTime() - start.getTime()).toBe(5 * 60_000);
+        expect(planCallTimes(Array(2).fill(null), start, 0)[1].getTime() - start.getTime()).toBe(5 * 60_000);
+        expect(planCallTimes(Array(60).fill(null), start, 500)[59].getTime() - start.getTime()).toBe(5 * 60_000);
+    });
+
+    describe('with calling hours', () => {
+        const hours = { enabled: true, start_hour: 9, end_hour: 20, days_of_week: [1, 2, 3, 4, 5] };
+        const NEW_YORK = 'America/New_York';
+        const LOS_ANGELES = 'America/Los_Angeles';
+        const iso = (times: Date[]) => times.map((t) => t.toISOString().slice(0, 16));
+
+        it('keeps the pace after waiting for the morning', () => {
+            // Monday 7:55 PM in New York: one batch fits, the rest continue at 9 AM, two at a time
+            const start = new Date('2026-12-22T00:55:00Z');
+            expect(iso(planCallTimes(Array(6).fill(NEW_YORK), start, 2, hours))).toEqual([
+                '2026-12-22T00:55', '2026-12-22T00:55',
+                '2026-12-22T14:00', '2026-12-22T14:00',
+                '2026-12-22T14:05', '2026-12-22T14:05',
+            ]);
+        });
+
+        it('calls people who are awake while others wait, sharing the pace', () => {
+            // Monday 9 AM in New York, 6 AM in Los Angeles
+            const start = new Date('2026-12-21T14:00:00Z');
+            const times = planCallTimes([LOS_ANGELES, NEW_YORK, LOS_ANGELES, NEW_YORK], start, 1, hours);
+            expect(iso(times)).toEqual(['2026-12-21T17:00', '2026-12-21T14:00', '2026-12-21T17:05', '2026-12-21T14:05']);
+            expect(lastCallTime(times)?.toISOString()).toBe('2026-12-21T17:05:00.000Z');
+        });
+
+        it('never goes over the pace or outside the hours on a big mixed list', () => {
+            const zones = [NEW_YORK, LOS_ANGELES, null, 'Europe/London', 'Asia/Tokyo'];
+            const list = Array.from({ length: 1000 }, (_, i) => zones[i % zones.length]);
+            const times = planCallTimes(list, new Date('2026-12-24T22:03:00Z'), 3, hours);
+            const perTime = new Map<number, number>();
+            times.forEach((time, i) => {
+                perTime.set(time.getTime(), (perTime.get(time.getTime()) ?? 0) + 1);
+                expect(nextAllowedCallTime(hours, list[i], time)).toBeNull();
+            });
+            expect(Math.max(...perTime.values())).toBeLessThanOrEqual(3);
+        });
     });
 });
 

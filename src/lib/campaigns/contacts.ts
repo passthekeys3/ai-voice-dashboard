@@ -4,6 +4,8 @@
  * and the API (authoritative validation).
  */
 
+import type { CallingWindowConfig } from '@/types/database';
+import { nextAllowedCallTime } from '@/lib/timezone/calling-window';
 import { normalizePhoneToE164 } from '@/lib/validation/phone';
 
 export const MAX_CAMPAIGN_CONTACTS = 1000;
@@ -194,17 +196,42 @@ export function parseContactsCsv(text: string): ParsedContacts & { headerError?:
 }
 
 /**
- * When each contact is dialed: callsPerBatch contacts per scheduler run,
- * one run every BATCH_INTERVAL_MINUTES, starting at `start`.
+ * When each contact is dialed: callsPerBatch contacts per scheduler run, one run every
+ * BATCH_INTERVAL_MINUTES, starting at `start`. With calling hours on, each contact gets the first
+ * free place when it's calling hours where they are, so the pace holds across nights and weekends.
  */
-export function planCallTimes(count: number, start: Date, callsPerBatch: number): Date[] {
+export function planCallTimes(
+    timeZones: (string | null | undefined)[],
+    start: Date,
+    callsPerBatch: number,
+    callingWindow?: CallingWindowConfig | null,
+): Date[] {
     const perBatch = Math.min(Math.max(Math.floor(callsPerBatch) || 1, 1), MAX_CALLS_PER_BATCH);
-    const times: Date[] = [];
-    for (let i = 0; i < count; i++) {
-        const batch = Math.floor(i / perBatch);
-        times.push(new Date(start.getTime() + batch * BATCH_INTERVAL_MINUTES * 60_000));
-    }
-    return times;
+    const step = BATCH_INTERVAL_MINUTES * 60_000;
+    const planned = new Map<number, number>(); // batch -> calls in it
+    const reached = new Map<string, number>(); // time zone -> first batch still worth trying
+
+    return timeZones.map((timeZone) => {
+        const key = timeZone ?? '';
+        let batch = reached.get(key) ?? 0;
+        for (;;) {
+            if ((planned.get(batch) ?? 0) >= perBatch) {
+                batch++;
+                continue;
+            }
+            const next = nextAllowedCallTime(callingWindow, timeZone, new Date(start.getTime() + batch * step));
+            if (!next) break;
+            batch = Math.max(batch + 1, Math.ceil((next.getTime() - start.getTime()) / step));
+        }
+        reached.set(key, batch);
+        planned.set(batch, (planned.get(batch) ?? 0) + 1);
+        return new Date(start.getTime() + batch * step);
+    });
+}
+
+/** The latest of the planned times. With contacts in several time zones it isn't always the last one. */
+export function lastCallTime(times: Date[]): Date | undefined {
+    return times.length > 0 ? new Date(times.reduce((latest, time) => Math.max(latest, time.getTime()), 0)) : undefined;
 }
 
 export type CampaignDisplayStatus = 'scheduled' | 'running' | 'paused' | 'cancelled' | 'completed';

@@ -8,13 +8,14 @@ const CALL_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 let fake: ReturnType<typeof createFakeSupabase>;
 let dnc: { data?: unknown; error?: unknown };
+let callingWindow: unknown = null;
 
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => fake.client }));
 vi.mock('@/lib/auth', () => ({
     getCurrentUser: async () => ({
         id: 'user-1',
         profile: { role: 'agency_admin' },
-        agency: { id: AGENCY_ID, calling_window: null, integrations: {} },
+        agency: { id: AGENCY_ID, calling_window: callingWindow, integrations: {} },
     }),
     isAgencyAdmin: () => true,
 }));
@@ -25,7 +26,7 @@ function respond(table: string, ops: RecordedOp[]) {
     if (table === 'scheduled_calls') {
         if (ops.some((o) => o.method === 'insert')) return { data: { id: CALL_ID } };
         if (ops.some((o) => o.method === 'update')) return { data: { id: CALL_ID } };
-        return { data: { status: 'pending' } };
+        return { data: { status: 'pending', lead_timezone: 'America/New_York' } };
     }
     return {};
 }
@@ -52,6 +53,7 @@ const validPost = () => ({
 
 beforeEach(() => {
     dnc = { data: [] };
+    callingWindow = null;
     fake = createFakeSupabase(respond);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -115,5 +117,30 @@ describe('PATCH /api/scheduled-calls/[id] do-not-call', () => {
         const res = await PATCH(patch({ notes: 'hello' }), ctx);
         expect(res.status).toBe(200);
         expect(fake.on('do_not_call_numbers')).toHaveLength(0);
+    });
+});
+
+describe('/api/scheduled-calls calling hours', () => {
+    const SATURDAY = '2099-01-10T18:00:00.000Z';
+    beforeEach(() => { callingWindow = { enabled: true, start_hour: 9, end_hour: 20, days_of_week: [1, 2, 3, 4, 5] }; });
+
+    it('books a weekend call for that Monday morning, on the contact\'s clock', async () => {
+        const { POST } = await import('./route');
+        const body = await (await POST(post({ ...validPost(), scheduled_at: SATURDAY }))).json();
+        const row = fake.on('scheduled_calls', 'insert')[0].ops.find((o) => o.method === 'insert')!.args[0];
+        expect(row).toMatchObject({ scheduled_at: '2099-01-12T17:00:00.000Z', original_scheduled_at: SATURDAY, timezone_delayed: true });
+        expect(body.timezone_info).toMatchObject({ adjusted_time: '2099-01-12T17:00:00.000Z' });
+    });
+
+    it('does the same when a call is moved, using the new number\'s time zone', async () => {
+        const { PATCH } = await import('./[id]/route');
+        const params = { params: Promise.resolve({ id: CALL_ID }) };
+        const saved = () => fake.on('scheduled_calls', 'update').at(-1)!.ops.find((o) => o.method === 'update')!.args[0];
+
+        await PATCH(patch({ scheduled_at: SATURDAY }), params);
+        expect(saved()).toMatchObject({ scheduled_at: '2099-01-12T14:00:00.000Z' });
+
+        await PATCH(patch({ scheduled_at: SATURDAY, to_number: '(415) 555-0100' }), params);
+        expect(saved()).toMatchObject({ scheduled_at: '2099-01-12T17:00:00.000Z', lead_timezone: 'America/Los_Angeles' });
     });
 });

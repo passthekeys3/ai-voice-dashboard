@@ -53,9 +53,13 @@ export default async function CampaignsPage() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-lg font-semibold">Campaigns</h1>
-                            <p className="text-sm text-muted-foreground">Call a whole contact list with one agent, paced and inside your calling window.</p>
+                            <p className="text-sm text-muted-foreground">Call a whole contact list with one agent, paced and inside your calling hours.</p>
                         </div>
-                        <NewCampaignDialog agents={agents ?? []} phoneNumbers={phoneNumbers ?? []} />
+                        <NewCampaignDialog
+                            agents={agents ?? []}
+                            phoneNumbers={phoneNumbers ?? []}
+                            callingWindow={user.agency.calling_window}
+                        />
                     </div>
 
                     {(campaigns ?? []).length === 0 ? (

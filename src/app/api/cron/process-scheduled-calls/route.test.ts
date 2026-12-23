@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { createFakeSupabase, type RecordedOp } from '@/lib/dnc/testing/fake-supabase';
 
@@ -7,6 +7,8 @@ const initiateCall = vi.fn();
 let fake: ReturnType<typeof createFakeSupabase>;
 let dnc: { data?: unknown; error?: unknown };
 let dueCall: Record<string, unknown>;
+/** Calls of the same campaign already waiting for the next opening */
+let waiting = 0;
 
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => fake.client }));
 vi.mock('@/lib/calls/initiate', () => ({ initiateCall: (...a: unknown[]) => initiateCall(...a) }));
@@ -31,6 +33,7 @@ function respond(table: string, ops: RecordedOp[]) {
             return (update.args[0] as { status?: string }).status === 'in_progress' ? { data: { id: dueCall.id } } : {};
         }
         if (hasMethod(ops, 'lte')) return { data: [dueCall] };
+        if (hasMethod(ops, 'gte')) return { count: waiting };
     }
     return {};
 }
@@ -74,6 +77,7 @@ beforeEach(() => {
     initiateCall.mockResolvedValue({ success: true, callId: 'prov-call-1' });
     dnc = { data: [] };
     dueCall = dueCallRow();
+    waiting = 0;
     fake = createFakeSupabase(respond);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -126,5 +130,41 @@ describe('process-scheduled-calls do-not-call enforcement', () => {
         const body = await (await POST(req())).json();
         expect(initiateCall).not.toHaveBeenCalled();
         expect(body.results[0]).toMatchObject({ status: 'failed' });
+    });
+});
+
+describe('process-scheduled-calls calling hours', () => {
+    const hours = { enabled: true, start_hour: 9, end_hour: 20, days_of_week: [1, 2, 3, 4, 5] };
+    const callIn = (zone: string | null, overrides: Record<string, unknown> = {}) => {
+        const row = dueCallRow({ lead_timezone: zone, ...overrides });
+        (row.agent as { agencies: Record<string, unknown> }).agencies.calling_window = hours;
+        return row;
+    };
+
+    // Monday, 7 PM in Los Angeles and 10 PM in New York
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T03:00:00Z') }); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('dials someone whose clock is inside the hours', async () => {
+        dueCall = callIn('America/Los_Angeles');
+        const { POST } = await import('./route');
+        expect((await (await POST(req())).json()).results).toEqual([{ id: 'call-1', status: 'completed' }]);
+    });
+
+    it('does NOT dial someone whose clock is outside them: the call waits for the morning there', async () => {
+        dueCall = callIn('America/New_York');
+        const { POST } = await import('./route');
+        const body = await (await POST(req())).json();
+        expect(initiateCall).not.toHaveBeenCalled();
+        expect(body.results).toEqual([{ id: 'call-1', status: 'rescheduled' }]);
+        expect(scheduledUpdates().at(-1)).toMatchObject({ status: 'pending', scheduled_at: '2026-12-22T14:00:00.000Z', timezone_delayed: true });
+    });
+
+    it('queues a campaign call behind the ones already waiting, at the campaign\'s pace', async () => {
+        dueCall = callIn('America/New_York', { campaign_id: 'camp-1', campaign: { calls_per_batch: 5 } });
+        waiting = 12;
+        const { POST } = await import('./route');
+        await POST(req());
+        expect(scheduledUpdates().at(-1)).toMatchObject({ scheduled_at: '2026-12-22T14:10:00.000Z' });
     });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const AGENCY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -252,5 +252,36 @@ describe('PATCH /api/campaigns/[id]', () => {
     it('rejects unknown actions', async () => {
         const { PATCH } = await import('./[id]/route');
         expect((await PATCH(req('PATCH', { action: 'delete' }), ctx)).status).toBe(400);
+    });
+});
+
+describe('campaign calling hours', () => {
+    const hours = { enabled: true, start_hour: 9, end_hour: 20, days_of_week: [1, 2, 3, 4, 5] };
+    // Saturday. The contacts are in San Francisco, where Monday 9 AM is 17:00 UTC.
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T20:00:00Z') });
+        currentUser = { ...admin, agency: { ...admin.agency, calling_window: hours } };
+    });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('plans a campaign started at the weekend for Monday morning, at its pace', async () => {
+        queues.agents = [{ data: { id: AGENT_ID, provider: 'retell' } }];
+        queues.phone_numbers = [{ data: [{ id: NUMBER_ID, outbound_agent_id: AGENT_ID, agent_id: null, status: 'active' }] }];
+        queues.call_campaigns = [{ data: { id: CAMPAIGN_ID, name: 'Reactivation' } }];
+        queues.scheduled_calls = [{ data: null }];
+        const { POST } = await import('./route');
+        const json = await (await POST(req('POST', validBody({ calls_per_batch: 1 })))).json();
+        const rows = opsFor('scheduled_calls', 'insert')[0].args[0] as { scheduled_at: string }[];
+        expect(rows.map((r) => r.scheduled_at)).toEqual(['2026-12-28T17:00:00.000Z', '2026-12-28T17:05:00.000Z']);
+        expect(json.summary.last_call_at).toBe('2026-12-28T17:05:00.000Z');
+    });
+
+    it('does the same when a campaign is resumed', async () => {
+        queues.call_campaigns = [{ data: { id: CAMPAIGN_ID, status: 'paused', calls_per_batch: 1 } }, { data: null }];
+        queues.scheduled_calls = [{ data: [{ id: '1', lead_timezone: 'America/New_York' }, { id: '2', lead_timezone: 'America/New_York' }] }, { data: null }, { data: null }];
+        const { PATCH } = await import('./[id]/route');
+        await PATCH(req('PATCH', { action: 'resume' }), { params: Promise.resolve({ id: CAMPAIGN_ID }) });
+        const updates = opsFor('scheduled_calls', 'update').map((o) => (o.args[0] as { scheduled_at: string }).scheduled_at);
+        expect(updates).toEqual(['2026-12-28T14:00:00.000Z', '2026-12-28T14:05:00.000Z']);
     });
 });

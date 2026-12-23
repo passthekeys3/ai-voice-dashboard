@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateCustomCss } from '@/lib/branding/custom-css';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { parseCallingWindow } from '@/lib/timezone/calling-window';
 import { HEX_COLOR_PATTERN } from '@/lib/validation';
 import {
     deepMerge,
@@ -144,35 +145,9 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
             (branding as Record<string, unknown>).custom_css = cssResult.css;
         }
 
-        // Validate and process calling_window if provided
-        if (calling_window !== undefined) {
-            if (typeof calling_window !== 'object' || calling_window === null || Array.isArray(calling_window)) {
-                return NextResponse.json({ error: 'Invalid calling window format' }, { status: 400 });
-            }
-            const cw = calling_window as Record<string, unknown>;
-            if (cw.enabled !== undefined && typeof cw.enabled !== 'boolean') {
-                return NextResponse.json({ error: 'calling_window.enabled must be a boolean' }, { status: 400 });
-            }
-            if (cw.start_hour !== undefined) {
-                if (typeof cw.start_hour !== 'number' || cw.start_hour < 0 || cw.start_hour > 23) {
-                    return NextResponse.json({ error: 'calling_window.start_hour must be 0-23' }, { status: 400 });
-                }
-            }
-            if (cw.end_hour !== undefined) {
-                if (typeof cw.end_hour !== 'number' || cw.end_hour < 0 || cw.end_hour > 23) {
-                    return NextResponse.json({ error: 'calling_window.end_hour must be 0-23' }, { status: 400 });
-                }
-            }
-            if (cw.days_of_week !== undefined) {
-                if (!Array.isArray(cw.days_of_week) || !cw.days_of_week.every((d: unknown) => typeof d === 'number' && d >= 0 && d <= 6)) {
-                    return NextResponse.json({ error: 'calling_window.days_of_week must be an array of numbers 0-6' }, { status: 400 });
-                }
-            }
-            if (cw.timezone !== undefined) {
-                if (typeof cw.timezone !== 'string' || (cw.timezone as string).length > 100) {
-                    return NextResponse.json({ error: 'Invalid calling window timezone' }, { status: 400 });
-                }
-            }
+        const callingWindow = calling_window === undefined ? null : parseCallingWindow(calling_window);
+        if (callingWindow && 'error' in callingWindow) {
+            return NextResponse.json({ error: callingWindow.error }, { status: 400 });
         }
 
         // Use admin client to bypass RLS for agency update
@@ -185,7 +160,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest) => {
 
         if (name !== undefined) updatePayload.name = name;
         if (branding !== undefined) updatePayload.branding = branding;
-        if (calling_window !== undefined) updatePayload.calling_window = calling_window;
+        if (callingWindow) updatePayload.calling_window = callingWindow.window;
         if (retell_api_key !== undefined) updatePayload.retell_api_key = encrypt(retell_api_key) ?? null;
         if (vapi_api_key !== undefined) updatePayload.vapi_api_key = encrypt(vapi_api_key) ?? null;
         if (vapi_public_key !== undefined) updatePayload.vapi_public_key = encrypt(vapi_public_key) ?? null;

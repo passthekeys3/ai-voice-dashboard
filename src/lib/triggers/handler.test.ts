@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeSupabase, type RecordedOp } from '@/lib/dnc/testing/fake-supabase';
 import type { TriggerContext } from './handler';
 
@@ -109,5 +109,41 @@ describe('handleTriggerCall do-not-call scoping', () => {
         const res = await handleTriggerCall(ctx(fake, { triggerConfig: { enabled: false } }));
         expect(res.status).toBe(403);
         expect(fake.on('do_not_call_numbers')).toHaveLength(0);
+    });
+});
+
+describe('handleTriggerCall calling hours', () => {
+    const callingWindow = { enabled: true, start_hour: 9, end_hour: 20, days_of_week: [1, 2, 3, 4, 5] };
+    // +1 415 is San Francisco. This is Monday, 7 AM there.
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T15:00:00Z') }); });
+    afterEach(() => { vi.useRealTimers(); });
+    const inserted = (fake: ReturnType<typeof makeFake>) =>
+        fake.on('scheduled_calls', 'insert')[0].ops.find((o) => o.method === 'insert')!.args[0];
+
+    it('holds a call asked for too early until the hours open', async () => {
+        const { handleTriggerCall } = await import('./handler');
+        const fake = makeFake();
+        const body = await (await handleTriggerCall(ctx(fake, { callingWindow }))).json();
+        expect(initiateCall).not.toHaveBeenCalled();
+        expect(body).toMatchObject({ status: 'scheduled', scheduled_at: '2026-12-21T17:00:00.000Z' });
+        expect(inserted(fake)).toMatchObject({ timezone_delayed: true, original_scheduled_at: '2026-12-21T15:00:00.000Z' });
+    });
+
+    it('calls right away inside the hours', async () => {
+        vi.setSystemTime(new Date('2026-12-21T18:00:00Z'));
+        const { handleTriggerCall } = await import('./handler');
+        await handleTriggerCall(ctx(makeFake(), { callingWindow }));
+        expect(initiateCall).toHaveBeenCalledTimes(1);
+    });
+
+    it('moves a requested time outside the hours, and keeps one inside them', async () => {
+        const { handleTriggerCall } = await import('./handler');
+        const saturday = makeFake();
+        await handleTriggerCall(ctx(saturday, { callingWindow, scheduledAt: '2027-01-16T20:00:00Z' }));
+        expect(inserted(saturday)).toMatchObject({ scheduled_at: '2027-01-18T17:00:00.000Z', timezone_delayed: true });
+
+        const tuesday = makeFake();
+        await handleTriggerCall(ctx(tuesday, { callingWindow, scheduledAt: '2027-01-19T20:00:00Z' }));
+        expect(inserted(tuesday)).toMatchObject({ scheduled_at: '2027-01-19T20:00:00.000Z', timezone_delayed: false });
     });
 });

@@ -12,7 +12,7 @@ import { COUNTRY_CODE_TIMEZONES } from './country-codes';
 
 export interface CallingWindow {
   startHour: number;      // 0-23, e.g. 9
-  endHour: number;        // 0-23, e.g. 20
+  endHour: number;        // 1-24, e.g. 20 (calls stop at 8 PM)
   daysOfWeek?: number[];  // 0=Sun, 1=Mon...6=Sat. Default: [1,2,3,4,5] (weekdays)
 }
 
@@ -51,22 +51,6 @@ export function detectTimezone(phoneNumber: string): string | null {
   }
 
   return null;
-}
-
-/**
- * Get the current local time in a given IANA timezone.
- *
- * Uses Intl.DateTimeFormat which handles DST transitions automatically.
- *
- * @param timezone - IANA timezone string (e.g., 'America/New_York')
- * @returns Date object representing the current time (note: the Date object's
- *          internal timestamp is UTC, but the hours/minutes extracted via
- *          getLocalHour/getLocalDay reflect the target timezone)
- */
-export function getLocalTime(timezone: string): Date {
-  return new Date(
-    new Date().toLocaleString('en-US', { timeZone: timezone })
-  );
 }
 
 /**
@@ -131,108 +115,54 @@ export function isWithinCallingWindow(
 }
 
 /**
- * Calculate the next valid call time in the lead's timezone.
- *
- * If the current time is outside the calling window, returns the next
- * time the window opens (respecting day-of-week and DST).
- *
- * @param timezone - IANA timezone string
- * @param window - Calling window configuration
- * @returns Date (UTC) when the next valid calling time begins
+ * The next moment the calling window opens in the lead's timezone, at or after `from`.
+ * Returns `from` itself when it is already inside the window.
  */
 export function getNextValidCallTime(
   timezone: string,
   window: CallingWindow,
+  from: Date = new Date(),
 ): Date {
+  if (isWithinCallingWindow(timezone, window, from)) return from;
+
   const allowedDays = window.daysOfWeek ?? [1, 2, 3, 4, 5];
+  const local = new Date(from.getTime() + getUtcOffset(timezone, from));
 
-  // Get current local time components in the target timezone
-  const localNow = getLocalTime(timezone);
-  const currentHour = localNow.getHours();
-  const currentDay = localNow.getDay();
-
-  // Check if we can still call today (later in the day)
-  if (allowedDays.includes(currentDay) && currentHour < window.startHour) {
-    // Today is an allowed day and we haven't reached the start hour yet
-    // Schedule for today at startHour
-    return buildDateInTimezone(timezone, localNow, window.startHour, 0);
+  for (let daysAhead = 0; daysAhead <= 7; daysAhead++) {
+    // A local calendar day, held as if it were UTC so the server's own timezone never matters
+    const opensLocal = new Date(Date.UTC(
+      local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + daysAhead, window.startHour,
+    ));
+    if (!allowedDays.includes(opensLocal.getUTCDay())) continue;
+    const opens = localToUtc(timezone, opensLocal);
+    if (opens > from) return opens;
   }
 
-  // Otherwise, find the next allowed day
-  for (let daysAhead = 1; daysAhead <= 7; daysAhead++) {
-    const futureDay = (currentDay + daysAhead) % 7;
-    if (allowedDays.includes(futureDay)) {
-      // Build a date for daysAhead from now at startHour in the target timezone
-      const futureLocal = new Date(localNow);
-      futureLocal.setDate(futureLocal.getDate() + daysAhead);
-      return buildDateInTimezone(timezone, futureLocal, window.startHour, 0);
-    }
-  }
-
-  // Fallback: tomorrow at start hour (shouldn't reach here if daysOfWeek is valid)
-  const tomorrow = new Date(localNow);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return buildDateInTimezone(timezone, tomorrow, window.startHour, 0);
+  // No day is allowed: look again tomorrow
+  return new Date(from.getTime() + 24 * 60 * 60 * 1000);
 }
 
-/**
- * Build a UTC Date from a target timezone's local date/time.
- *
- * Given a reference date (for the correct day) and a target hour/minute
- * in the specified timezone, computes the corresponding UTC timestamp.
- */
-function buildDateInTimezone(
-  timezone: string,
-  referenceDate: Date,
-  targetHour: number,
-  targetMinute: number,
-): Date {
-  // Format the target date/time as an ISO-like string in the target timezone
-  const year = referenceDate.getFullYear();
-  const month = String(referenceDate.getMonth() + 1).padStart(2, '0');
-  const day = String(referenceDate.getDate()).padStart(2, '0');
-  const hour = String(targetHour).padStart(2, '0');
-  const minute = String(targetMinute).padStart(2, '0');
-
-  const targetStr = `${year}-${month}-${day}T${hour}:${minute}:00`;
-
-  // Use a binary search approach to find the UTC time that corresponds to
-  // this local time in the target timezone. This handles DST correctly.
-  // Start with a rough estimate (interpret the string as UTC and adjust).
-  const rough = new Date(targetStr + 'Z');
-
-  // Get the offset at that rough time
-  const formatter = new Intl.DateTimeFormat('en-US', {
+/** How far a timezone's clock is ahead of UTC at a given moment, in milliseconds. */
+function getUtcOffset(timezone: string, at: Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: timezone,
     year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(at);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const local = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+  return local - Math.floor(at.getTime() / 1000) * 1000;
+}
 
-  // Iterate to converge on the correct UTC time
-  let candidate = rough;
-  for (let i = 0; i < 3; i++) {
-    const parts = formatter.formatToParts(candidate);
-    const localHour = parseInt(parts.find(p => p.type === 'hour')?.value ?? '0', 10);
-    const localMinute = parseInt(parts.find(p => p.type === 'minute')?.value ?? '0', 10);
-
-    const diffMinutes = (targetHour * 60 + targetMinute) - (localHour * 60 + localMinute);
-
-    if (diffMinutes === 0) break;
-
-    // Handle day wraparound
-    let adjustMinutes = diffMinutes;
-    if (adjustMinutes > 720) adjustMinutes -= 1440;
-    if (adjustMinutes < -720) adjustMinutes += 1440;
-
-    candidate = new Date(candidate.getTime() + adjustMinutes * 60 * 1000);
-  }
-
-  return candidate;
+/** Turn a local time (held in UTC fields) into the real moment. The second pass settles clock changes. */
+function localToUtc(timezone: string, local: Date): Date {
+  const guess = new Date(local.getTime() - getUtcOffset(timezone, local));
+  return new Date(local.getTime() - getUtcOffset(timezone, guess));
 }
 
 /**

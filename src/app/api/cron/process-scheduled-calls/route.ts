@@ -1,10 +1,12 @@
 import { blandKnowledgeBaseTools } from '@/lib/providers/bland-kb';
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { VoiceProvider } from '@/types';
 import { createServiceClient } from '@/lib/supabase/server';
 import { initiateCall, type CallInitiationParams } from '@/lib/calls/initiate';
-import { isWithinCallingWindow, getNextValidCallTime } from '@/lib/timezone/detector';
+import { nextAllowedCallTime } from '@/lib/timezone/calling-window';
+import { BATCH_INTERVAL_MINUTES } from '@/lib/campaigns/contacts';
 import { applyExperiment } from '@/lib/experiments/apply';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
@@ -19,6 +21,26 @@ function toDynamicVariables(value: unknown): Record<string, string> | undefined 
         if (typeof v === 'string') out[k] = v;
     }
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * Put a campaign call that has to wait behind the calls already waiting for the same opening, so
+ * they go out at the campaign's pace instead of all at once.
+ */
+async function keepCampaignPace(
+    supabase: SupabaseClient,
+    call: { campaign_id?: string | null; campaign?: { calls_per_batch: number } | null },
+    opensAt: Date,
+): Promise<Date> {
+    if (!call.campaign_id || !call.campaign) return opensAt;
+    const { count } = await supabase
+        .from('scheduled_calls')
+        .select('id', { count: 'exact', head: true })
+        .eq('campaign_id', call.campaign_id)
+        .eq('status', 'pending')
+        .gte('scheduled_at', opensAt.toISOString());
+    const batch = Math.floor((count ?? 0) / Math.max(call.campaign.calls_per_batch, 1));
+    return new Date(opensAt.getTime() + batch * BATCH_INTERVAL_MINUTES * 60_000);
 }
 
 // Called every 5 minutes by Supabase pg_cron (migration 050), plus a daily
@@ -51,7 +73,7 @@ export async function POST(request: NextRequest) {
         // Find all pending calls that are due
         const { data: dueCalls, error: fetchError } = await supabase
             .from('scheduled_calls')
-            .select('*, agent:agents(external_id, provider, agency_id, client_id, config, agencies(calling_window, subscription_status, subscription_price_id, beta_ends_at))')
+            .select('*, campaign:call_campaigns(calls_per_batch), agent:agents(external_id, provider, agency_id, client_id, config, agencies(calling_window, subscription_status, subscription_price_id, beta_ends_at))')
             .eq('status', 'pending')
             .lte('scheduled_at', now)
             .order('scheduled_at', { ascending: true })
@@ -108,35 +130,24 @@ export async function POST(request: NextRequest) {
                     continue;
                 }
 
-                // Re-check calling window before initiating (handles DST changes, config changes)
-                const callingWindow = call.agent?.agencies?.calling_window;
-                const leadTimezone = call.lead_timezone;
+                // Check calling hours again right before dialing: they may have changed since, or
+                // the call may be running late
+                const opensAt = nextAllowedCallTime(call.agent?.agencies?.calling_window, call.lead_timezone);
+                if (opensAt) {
+                    const nextTime = await keepCampaignPace(supabase, call, opensAt);
+                    await supabase
+                        .from('scheduled_calls')
+                        .update({
+                            status: 'pending',
+                            scheduled_at: nextTime.toISOString(),
+                            timezone_delayed: true,
+                            updated_at: new Date().toISOString(),
+                        })
+                        .eq('id', call.id);
 
-                if (callingWindow?.enabled) {
-                    const tz = leadTimezone || 'America/New_York';
-                    const windowConfig = {
-                        startHour: callingWindow.start_hour,
-                        endHour: callingWindow.end_hour,
-                        daysOfWeek: callingWindow.days_of_week,
-                    };
-
-                    if (!isWithinCallingWindow(tz, windowConfig)) {
-                        // Reschedule to next valid time
-                        const nextValid = getNextValidCallTime(tz, windowConfig);
-                        await supabase
-                            .from('scheduled_calls')
-                            .update({
-                                status: 'pending',
-                                scheduled_at: nextValid.toISOString(),
-                                timezone_delayed: true,
-                                updated_at: new Date().toISOString(),
-                            })
-                            .eq('id', call.id);
-
-                        results.push({ id: call.id, status: 'rescheduled' });
-                        console.info(`Scheduled call ${call.id} rescheduled to ${nextValid.toISOString()} (outside calling window in ${leadTimezone})`);
-                        continue;
-                    }
+                    results.push({ id: call.id, status: 'rescheduled' });
+                    console.info(`Scheduled call ${call.id} moved to ${nextTime.toISOString()} (outside calling hours in ${call.lead_timezone})`);
+                    continue;
                 }
 
                 // Verify agency has active subscription before making calls

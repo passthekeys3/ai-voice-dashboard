@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CalendarCheck, Loader2 } from 'lucide-react';
+import { hourLabel } from '@/lib/timezone/calling-window';
 
 type CalendarKind = 'google' | 'ghl' | 'calendly';
 
@@ -45,12 +46,6 @@ interface LoadedData {
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
-
-function hourLabel(h: number): string {
-    if (h === 0 || h === 24) return '12 AM';
-    if (h === 12) return '12 PM';
-    return h < 12 ? `${h} AM` : `${h - 12} PM`;
-}
 
 function browserTimeZone(): string {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York'; } catch { return 'America/New_York'; }

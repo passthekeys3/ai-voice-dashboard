@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { safeParseJson } from '@/lib/validation';
 import { normalizePhoneToE164 } from '@/lib/validation/phone';
+import { detectTimezone } from '@/lib/timezone/detector';
+import { nextAllowedCallTime } from '@/lib/timezone/calling-window';
 import { withErrorHandling } from '@/lib/api/response';
 import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
@@ -60,7 +62,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest, { params }: 
         // Check if the call can be modified
         const { data: existingCall } = await supabase
             .from('scheduled_calls')
-            .select('status')
+            .select('status, lead_timezone')
             .eq('id', id)
             .eq('agency_id', user.agency.id)
             .single();
@@ -91,6 +93,7 @@ export const PATCH = withErrorHandling(async (request: NextRequest, { params }: 
                 return NextResponse.json({ error: DNC_LOOKUP_FAILED_MESSAGE, code: 'do_not_call_check_failed' }, { status: 503 });
             }
             updateData.to_number = normalized.phone;
+            updateData.lead_timezone = detectTimezone(normalized.phone);
         }
         if (body.contact_name !== undefined) updateData.contact_name = body.contact_name;
         if (body.scheduled_at !== undefined) {
@@ -98,7 +101,8 @@ export const PATCH = withErrorHandling(async (request: NextRequest, { params }: 
             if (scheduledDate < new Date()) {
                 return NextResponse.json({ error: 'Scheduled time must be in the future' }, { status: 400 });
             }
-            updateData.scheduled_at = scheduledDate.toISOString();
+            const timeZone = 'lead_timezone' in updateData ? updateData.lead_timezone as string | null : existingCall.lead_timezone;
+            updateData.scheduled_at = (nextAllowedCallTime(user.agency.calling_window, timeZone, scheduledDate) ?? scheduledDate).toISOString();
         }
         if (body.notes !== undefined) updateData.notes = body.notes;
         if (body.status !== undefined) {

@@ -112,7 +112,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
         if (campaign.status !== 'paused') return NextResponse.json({ data: { status: campaign.status, changed: 0 } });
         const { data: paused, error: pausedError } = await supabase
             .from('scheduled_calls')
-            .select('id')
+            .select('id, lead_timezone')
             .eq('campaign_id', id)
             .eq('agency_id', user.agency.id)
             .eq('status', 'paused')
@@ -120,7 +120,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
             .limit(1000);
         if (pausedError) return NextResponse.json({ error: 'Failed to resume campaign' }, { status: 500 });
 
-        const times = planCallTimes(paused?.length ?? 0, new Date(), campaign.calls_per_batch);
+        const times = planCallTimes(
+            (paused ?? []).map((row) => row.lead_timezone),
+            new Date(),
+            campaign.calls_per_batch,
+            user.agency.calling_window,
+        );
         // Group by batch time so each batch is one update
         const byTime = new Map<string, string[]>();
         (paused ?? []).forEach((row, i) => {

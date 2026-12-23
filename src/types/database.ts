@@ -110,7 +110,7 @@ export const DEFAULT_AGENCY_BRANDING: Required<Pick<AgencyBranding, 'primary_col
 export interface CallingWindowConfig {
     enabled: boolean;
     start_hour: number;        // 0-23, default 9
-    end_hour: number;          // 0-23, default 20 (8pm)
+    end_hour: number;          // 1-24, default 20 (calls stop at 8pm)
     days_of_week: number[];    // 0=Sun, 1=Mon...6=Sat, default [1,2,3,4,5]
     timezone_override?: string; // Force a specific timezone instead of auto-detect
 }

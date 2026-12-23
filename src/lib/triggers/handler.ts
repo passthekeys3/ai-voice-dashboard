@@ -15,7 +15,8 @@ import { NextResponse } from 'next/server';
 import type { VoiceProvider, CallingWindowConfig } from '@/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { initiateCall, type CallInitiationParams } from '@/lib/calls/initiate';
-import { detectTimezone, isWithinCallingWindow, getNextValidCallTime } from '@/lib/timezone/detector';
+import { detectTimezone } from '@/lib/timezone/detector';
+import { nextAllowedCallTime } from '@/lib/timezone/calling-window';
 import { applyExperiment } from '@/lib/experiments/apply';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
@@ -180,28 +181,11 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
     // ---- 3. Lead timezone detection ----
     const leadTimezone = detectTimezone(phoneNumber);
 
-    // ---- 4. Calling window check + scheduling logic ----
-    let shouldSchedule = false;
-    let scheduledAt: Date | null = null;
-
-    if (ctx.scheduledAt) {
-        // Explicit schedule time provided
-        scheduledAt = new Date(ctx.scheduledAt);
-        shouldSchedule = true;
-    } else if (callingWindow?.enabled) {
-        // Check if we're within the calling window (fallback to ET if timezone unknown)
-        const tz = leadTimezone || 'America/New_York';
-        const windowConfig = {
-            startHour: callingWindow.start_hour,
-            endHour: callingWindow.end_hour,
-            daysOfWeek: callingWindow.days_of_week,
-        };
-
-        if (!isWithinCallingWindow(tz, windowConfig)) {
-            scheduledAt = getNextValidCallTime(tz, windowConfig);
-            shouldSchedule = true;
-        }
-    }
+    // ---- 4. Calling hours + scheduling logic ----
+    // A call outside the agency's calling hours waits for them, whether it was asked for now or later
+    const requestedAt = ctx.scheduledAt ? new Date(ctx.scheduledAt) : new Date();
+    const movedTo = nextAllowedCallTime(callingWindow, leadTimezone, requestedAt);
+    const scheduledAt = movedTo ?? (ctx.scheduledAt ? requestedAt : null);
 
     // ---- 5. Provider API key resolution ----
     const resolvedKeys = await resolveProviderApiKeys(supabase, agencyId, agentRecord.client_id);
@@ -226,7 +210,7 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
     }
 
     // ---- 6. If scheduling: insert scheduled_call, log, return ----
-    if (shouldSchedule && scheduledAt) {
+    if (scheduledAt) {
         const { data: scheduledCall, error: schedError } = await supabase
             .from('scheduled_calls')
             .insert({
@@ -236,8 +220,8 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
                 contact_name: contactName,
                 scheduled_at: scheduledAt.toISOString(),
                 lead_timezone: leadTimezone,
-                original_scheduled_at: ctx.scheduledAt || new Date().toISOString(),
-                timezone_delayed: !ctx.scheduledAt,
+                original_scheduled_at: requestedAt.toISOString(),
+                timezone_delayed: movedTo !== null,
                 trigger_source: triggerSource,
                 ...crmFields,
                 metadata,
@@ -259,7 +243,7 @@ export async function handleTriggerCall(ctx: TriggerContext): Promise<NextRespon
             status: 'scheduled',
             scheduled_call_id: scheduledCall?.id,
             lead_timezone: leadTimezone ?? undefined,
-            timezone_delayed: !ctx.scheduledAt,
+            timezone_delayed: movedTo !== null,
             scheduled_at: scheduledAt.toISOString(),
             request_payload: requestPayload,
         });

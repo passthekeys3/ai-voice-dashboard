@@ -21,21 +21,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Loader2, Upload } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import {
+    lastCallTime,
     parseContactsCsv,
     planCallTimes,
     DEFAULT_CALLS_PER_BATCH,
     MAX_CALLS_PER_BATCH,
     MAX_CAMPAIGN_CONTACTS,
 } from '@/lib/campaigns/contacts';
+import { describeCallingWindow } from '@/lib/timezone/calling-window';
+import { detectTimezone } from '@/lib/timezone/detector';
+import type { CallingWindowConfig } from '@/types/database';
 
 interface NewCampaignDialogProps {
     agents: { id: string; name: string; provider?: string | null }[];
     phoneNumbers: { id: string; phone_number: string; nickname?: string | null }[];
+    callingWindow?: CallingWindowConfig;
 }
 
 const AUTO_NUMBER = 'auto';
 
-export function NewCampaignDialog({ agents, phoneNumbers }: NewCampaignDialogProps) {
+export function NewCampaignDialog({ agents, phoneNumbers, callingWindow }: NewCampaignDialogProps) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -56,9 +61,10 @@ export function NewCampaignDialog({ agents, phoneNumbers }: NewCampaignDialogPro
     const finishEstimate = useMemo(() => {
         if (!parsed || parsed.contacts.length === 0 || !Number.isInteger(perBatchNum) || perBatchNum < 1) return null;
         const start = startAt ? new Date(startAt) : new Date();
-        const times = planCallTimes(parsed.contacts.length, start, perBatchNum);
-        return times[times.length - 1];
-    }, [parsed, perBatchNum, startAt]);
+        if (Number.isNaN(start.getTime())) return null;
+        const timeZones = parsed.contacts.map((c) => detectTimezone(c.phone));
+        return lastCallTime(planCallTimes(timeZones, start, perBatchNum, callingWindow));
+    }, [parsed, perBatchNum, startAt, callingWindow]);
 
     const reset = () => {
         setName('');
@@ -142,8 +148,7 @@ export function NewCampaignDialog({ agents, phoneNumbers }: NewCampaignDialogPro
                 <DialogHeader>
                     <DialogTitle>New outbound campaign</DialogTitle>
                     <DialogDescription>
-                        Upload a contact list and your agent calls each person, a batch every 5 minutes,
-                        inside your calling window.
+                        Upload a contact list and your agent calls each person, a batch every 5 minutes.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -240,7 +245,18 @@ export function NewCampaignDialog({ agents, phoneNumbers }: NewCampaignDialogPro
                     </div>
                     {finishEstimate && (
                         <p className="text-xs text-muted-foreground">
-                            The last call is planned for about {finishEstimate.toLocaleString()}, later if your calling window pauses it.
+                            The last call is planned for about {finishEstimate.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.
+                        </p>
+                    )}
+                    {callingWindow?.enabled ? (
+                        <p className="text-xs text-muted-foreground">
+                            Calls go out {describeCallingWindow(callingWindow)}, in each contact&apos;s time zone.{' '}
+                            <Link href="/calling-hours" className="underline underline-offset-4 hover:text-foreground">Change calling hours</Link>
+                        </p>
+                    ) : (
+                        <p className="text-xs text-amber-700 dark:text-amber-400">
+                            Calling hours are off, so people can be called at any time, day or night.{' '}
+                            <Link href="/calling-hours" className="underline underline-offset-4 hover:text-foreground">Set calling hours</Link>
                         </p>
                     )}
 

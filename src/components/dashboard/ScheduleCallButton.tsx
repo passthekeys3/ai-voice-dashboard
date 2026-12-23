@@ -25,6 +25,11 @@ import {
 import { Plus, Loader2, CalendarClock } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
+/** The day on the user's own calendar, as a date input wants it. toISOString() would give the UTC day. */
+function localDay(date: Date): string {
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}
+
 interface ScheduleCallButtonProps {
     agents: { id: string; name: string }[];
 }
@@ -99,6 +104,12 @@ export function ScheduleCallButton({ agents }: ScheduleCallButtonProps) {
                 throw new Error(data.error || 'Failed to schedule call');
             }
 
+            const { timezone_info: moved } = await response.json().catch(() => ({}));
+            if (moved) {
+                toast.info('Call moved to your calling hours', {
+                    description: `It will go out ${new Date(moved.adjusted_time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}, your time.`,
+                });
+            }
             setOpen(false);
             resetForm();
             router.refresh();
@@ -114,7 +125,7 @@ export function ScheduleCallButton({ agents }: ScheduleCallButtonProps) {
         const date = new Date();
         date.setHours(date.getHours() + 1);
         date.setMinutes(0);
-        setScheduledDate(date.toISOString().split('T')[0]);
+        setScheduledDate(localDay(date));
         setScheduledTime(date.toTimeString().slice(0, 5));
     };
 
@@ -137,7 +148,7 @@ export function ScheduleCallButton({ agents }: ScheduleCallButtonProps) {
                         Schedule an Outbound Call
                     </DialogTitle>
                     <DialogDescription>
-                        The call will be automatically initiated at the scheduled time.
+                        Your agent calls at this time, or when your calling hours next start.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -189,7 +200,7 @@ export function ScheduleCallButton({ agents }: ScheduleCallButtonProps) {
                                 type="date"
                                 value={scheduledDate}
                                 onChange={(e) => setScheduledDate(e.target.value)}
-                                min={new Date().toISOString().split('T')[0]}
+                                min={localDay(new Date())}
                             />
                         </div>
                         <div className="space-y-2">

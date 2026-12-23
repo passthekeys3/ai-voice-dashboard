@@ -65,12 +65,28 @@ describe('saving agency settings', () => {
     });
 
     it('saves names and calling hours too', async () => {
-        expect((await save({ name: 'New name', calling_window: { enabled: true, start_hour: 9, end_hour: 17 } })).status).toBe(200);
+        expect((await save({ name: 'New name', calling_window: { enabled: false, start_hour: 9, end_hour: 20, days_of_week: [1] } })).status).toBe(200);
     });
 
     it('refuses client logins before touching the database', async () => {
         state.role = 'client_admin';
         expect((await save({ name: 'x' })).status).toBe(401);
+        expect(requests).toHaveLength(0);
+    });
+});
+
+describe('saving calling hours', () => {
+    const hours = { enabled: true, start_hour: 9, end_hour: 20, days_of_week: [1, 2, 3, 4, 5] };
+
+    it('saves them, and nothing else that was sent along', async () => {
+        expect((await save({ calling_window: { ...hours, other: 1 } })).status).toBe(200);
+        expect(requests[0].body.calling_window).toEqual(hours);
+    });
+
+    it('refuses hours that could never allow a call', async () => {
+        const response = await save({ calling_window: { ...hours, days_of_week: [] } });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: 'Pick at least one day' });
         expect(requests).toHaveLength(0);
     });
 });

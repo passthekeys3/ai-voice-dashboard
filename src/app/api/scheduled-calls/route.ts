@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { detectTimezone, isWithinCallingWindow, getNextValidCallTime } from '@/lib/timezone/detector';
+import { detectTimezone } from '@/lib/timezone/detector';
+import { nextAllowedCallTime } from '@/lib/timezone/calling-window';
 import { isValidUuid, safeParseJson } from '@/lib/validation';
 import { normalizePhoneToE164 } from '@/lib/validation/phone';
-import type { CallingWindowConfig } from '@/types';
 import { withErrorHandling } from '@/lib/api/response';
 import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
 
@@ -154,34 +154,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         // Detect lead timezone from phone number
         const leadTimezone = detectTimezone(cleanedNumber);
 
-        // Check calling window enforcement
-        let finalScheduledAt = scheduledDate;
-        let originalScheduledAt: string | undefined;
-        let timezoneDelayed = false;
-
-        const callingWindow = user.agency.calling_window ??
-            (user.agency.integrations?.ghl?.calling_window as CallingWindowConfig | undefined);
-
-        if (callingWindow?.enabled) {
-            const tz = callingWindow.timezone_override || leadTimezone || 'America/New_York';
-            const windowConfig = {
-                startHour: callingWindow.start_hour,
-                endHour: callingWindow.end_hour,
-                daysOfWeek: callingWindow.days_of_week,
-            };
-
-            // Check if the requested time falls within the calling window
-            // For future-scheduled calls, check what the local time will be at the scheduled moment
-            if (!isWithinCallingWindow(tz, windowConfig, scheduledDate)) {
-                // Auto-delay to the next valid calling time
-                originalScheduledAt = scheduledDate.toISOString();
-                finalScheduledAt = getNextValidCallTime(
-                    tz,
-                    windowConfig,
-                );
-                timezoneDelayed = true;
-            }
-        }
+        // Outside calling hours, the call moves to the next time they open
+        const movedTo = nextAllowedCallTime(user.agency.calling_window, leadTimezone, scheduledDate);
 
         const { data: scheduledCall, error } = await supabase
             .from('scheduled_calls')
@@ -190,13 +164,13 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
                 agent_id,
                 to_number: cleanedNumber,
                 contact_name,
-                scheduled_at: finalScheduledAt.toISOString(),
+                scheduled_at: (movedTo ?? scheduledDate).toISOString(),
                 notes,
                 metadata,
                 created_by: user.id,
                 lead_timezone: leadTimezone,
-                original_scheduled_at: originalScheduledAt,
-                timezone_delayed: timezoneDelayed,
+                original_scheduled_at: movedTo ? scheduledDate.toISOString() : undefined,
+                timezone_delayed: movedTo !== null,
                 trigger_source: 'manual',
             })
             .select('*, agent:agents(name, external_id)')
@@ -209,12 +183,12 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
         return NextResponse.json({
             data: scheduledCall,
-            ...(timezoneDelayed ? {
+            ...(movedTo ? {
                 timezone_info: {
                     lead_timezone: leadTimezone,
-                    original_time: originalScheduledAt,
-                    adjusted_time: finalScheduledAt.toISOString(),
-                    reason: 'Adjusted to comply with calling window',
+                    original_time: scheduledDate.toISOString(),
+                    adjusted_time: movedTo.toISOString(),
+                    reason: 'Moved to your calling hours',
                 },
             } : {}),
         }, { status: 201 });

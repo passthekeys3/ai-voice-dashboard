@@ -9,6 +9,7 @@ import { isValidUuid } from '@/lib/validation';
 import { detectTimezone } from '@/lib/timezone/detector';
 import {
     cleanContacts,
+    lastCallTime,
     planCallTimes,
     DEFAULT_CALLS_PER_BATCH,
     MAX_CALLS_PER_BATCH,
@@ -163,7 +164,8 @@ export async function createCampaign(
         throw new ServiceError(500, 'Failed to create campaign');
     }
 
-    const times = planCallTimes(contacts.length, startsAt, callsPerBatch);
+    const timeZones = contacts.map((contact) => detectTimezone(contact.phone));
+    const times = planCallTimes(timeZones, startsAt, callsPerBatch, user.agency.calling_window);
     const rows = contacts.map((contact, i) => ({
         agency_id: user.agency.id,
         agent_id: agentId,
@@ -177,7 +179,7 @@ export async function createCampaign(
             campaign_id: campaign.id,
             ...(contact.variables ? { variables: contact.variables } : {}),
         },
-        lead_timezone: detectTimezone(contact.phone),
+        lead_timezone: timeZones[i],
         trigger_source: 'campaign',
         created_by: user.id,
     }));
@@ -201,7 +203,7 @@ export async function createCampaign(
             skipped_invalid: cleaned.issues.length,
             skipped_duplicates: cleaned.duplicates,
             skipped_do_not_call: skippedDoNotCall,
-            last_call_at: times[times.length - 1]?.toISOString(),
+            last_call_at: lastCallTime(times)?.toISOString(),
         },
     };
 }

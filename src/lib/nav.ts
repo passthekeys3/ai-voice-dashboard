@@ -22,6 +22,7 @@ export const SECTIONS = {
     outbound: [
         { label: 'Campaigns', href: '/campaigns' },
         { label: 'Scheduled calls', href: '/scheduled-calls' },
+        { label: 'Calling hours', href: '/calling-hours' },
         { label: 'Do-not-call list', href: '/do-not-call' },
     ],
     analytics: [
