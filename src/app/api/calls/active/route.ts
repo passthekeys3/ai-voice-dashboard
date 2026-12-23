@@ -6,8 +6,6 @@ import { listVapiCalls } from '@/lib/providers/vapi';
 import { listRetellCalls } from '@/lib/providers/retell';
 import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
-const PROVIDER_API_TIMEOUT = 15_000;
-
 // GET /api/calls/active - Get all active calls from all configured providers
 export async function GET(_request: NextRequest) {
     try {

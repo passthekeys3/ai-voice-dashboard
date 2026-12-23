@@ -10,8 +10,8 @@ import { decrypt } from '@/lib/crypto';
 import { checkSharedRateLimit } from '@/lib/shared-rate-limit';
 import { transcriptChannelName } from '@/lib/realtime/transcript-channel';
 import { isOnDoNotCallList, DNC_BLOCKED_MESSAGE, DNC_LOOKUP_FAILED_MESSAGE } from '@/lib/dnc/list';
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
-const PROVIDER_API_TIMEOUT = 15_000;
 const WEBCALL_RATE_LIMIT = { windowMs: 60_000, maxRequests: 5 };
 
 interface RouteParams {

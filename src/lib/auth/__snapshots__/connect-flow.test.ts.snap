@@ -1,0 +1,428 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`connecting calendly > records every outcome 1`] = `
+{
+  "after": {
+    "access_token": null,
+    "enabled": false,
+    "expires_at": null,
+    "organization_uri": null,
+    "refresh_token": null,
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "user_uri": null,
+    "webhook_url": "old",
+  },
+  "afterClient": undefined,
+  "asked": [
+    "https://auth.calendly.com/oauth/token grant_type=authorization_code&client_id=CALENDLY-id&code=c&redirect_uri=http%3A%2F%2Flocalhost%2FCALENDLY&code_verifier=V",
+    "https://api.calendly.com/users/me ",
+  ],
+  "asked2": [],
+  "badState": "307 /settings?calendly=error&message=Invalid+state+parameter",
+  "connected": "307 /settings?calendly=connected",
+  "connectedClient": "307 /clients/client-1?calendly=connected",
+  "denied": "307 /settings?calendly=error&message=access_denied",
+  "disconnect": "307 /settings?calendly=disconnected",
+  "disconnectClient": "307 /clients/client-1?calendly=disconnected",
+  "disconnectOther": "404 {"error":"Client not found"}",
+  "expired": "307 /settings?calendly=error&message=OAuth+session+expired",
+  "incomplete": "307 /settings?calendly=error&message=Incomplete+token+response",
+  "locked": "307 /settings?calendly=error&message=Integrations+require+a+Growth+plan+or+higher",
+  "noCode": "307 /settings?calendly=error&message=Missing+code+or+state",
+  "notAdmin": "307 /settings?calendly=error&message=Session+expired+or+unauthorized",
+  "otherAgency": "307 /settings?calendly=error&message=Agency+mismatch",
+  "refused": "307 /settings?calendly=error&message=Failed+to+exchange+code",
+  "saved": {
+    "access_token": "new",
+    "enabled": true,
+    "expires_at": 1798034400000,
+    "organization_uri": "org",
+    "refresh_token": "new-refresh",
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "user_uri": "me",
+    "webhook_url": "old",
+  },
+  "savedClient": {
+    "access_token": "new",
+    "enabled": true,
+    "expires_at": 1798034400000,
+    "organization_uri": "org",
+    "refresh_token": "new-refresh",
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "user_uri": "me",
+    "webhook_url": "old",
+  },
+  "signedOut": "307 /settings?calendly=error&message=Session+expired+or+unauthorized",
+  "start": "307 https://auth.calendly.com/oauth/authorize?client_id=CALENDLY-id&redirect_uri=/CALENDLY&response_type=code&state=S&code_challenge_method=S256&code_challenge=C",
+  "startForClient": "307 https://auth.calendly.com/oauth/authorize?client_id=CALENDLY-id&redirect_uri=/CALENDLY&response_type=code&state=S&code_challenge_method=S256&code_challenge=C",
+  "startLocked": "403 {"error":"Upgrade"}",
+  "startNotAdmin": "401 {"error":"Unauthorized"}",
+  "startOtherAgencyClient": "404 {"error":"Client not found"}",
+  "startSignedOut": "401 {"error":"Unauthorized"}",
+  "untouched": [
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+  ],
+  "wrongSecret": "307 /settings?calendly=error&message=Invalid+state+parameter",
+}
+`;
+
+exports[`connecting crm > records every outcome 1`] = `
+{
+  "after": {
+    "access_token": null,
+    "auth_method": null,
+    "enabled": false,
+    "expires_at": null,
+    "location_id": "loc",
+    "oauth_location_id": null,
+    "refresh_token": null,
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "old",
+  },
+  "afterClient": undefined,
+  "asked": [
+    "https://services.leadconnectorhq.com/oauth/token grant_type=authorization_code&client_id=GHL-id&client_secret=GHL-secret&code=c&redirect_uri=http%3A%2F%2Flocalhost%2FGHL&user_type=Location",
+  ],
+  "asked2": [
+    "uninstall [{"sealed":true,"access_token":"new","refresh_token":"new-refresh","webhook_url":"old","trigger_config":{"keep":1},"enabled":true,"expires_at":1798034400000,"oauth_location_id":"loc","location_id":"loc","auth_method":"oauth"},{"clientId":"client-1"}]",
+    "uninstall [{"sealed":true,"access_token":"new","refresh_token":"new-refresh","webhook_url":"old","trigger_config":{"keep":1},"enabled":true,"expires_at":1798034400000,"oauth_location_id":"loc","location_id":"loc","auth_method":"oauth"},{"agencyId":"agency-1"}]",
+  ],
+  "badState": "307 /settings?ghl=error&message=Invalid+state+parameter",
+  "connected": "307 /settings?ghl=connected",
+  "connectedClient": "307 /clients/client-1?ghl=connected",
+  "denied": "307 /settings?ghl=error&message=access_denied",
+  "disconnect": "307 /settings?ghl=disconnected",
+  "disconnectClient": "307 /clients/client-1?ghl=disconnected",
+  "disconnectOther": "404 {"error":"Client not found"}",
+  "expired": "307 /settings?ghl=error&message=OAuth+session+expired",
+  "incomplete": "307 /settings?ghl=error&message=Incomplete+token+response",
+  "locked": "307 /settings?ghl=error&message=Integrations+require+a+Growth+plan+or+higher",
+  "noCode": "307 /settings?ghl=error&message=Missing+code+or+state",
+  "notAdmin": "307 /settings?ghl=error&message=Session+expired+or+unauthorized",
+  "otherAgency": "307 /settings?ghl=error&message=Agency+mismatch",
+  "refused": "307 /settings?ghl=error&message=Failed+to+exchange+code",
+  "saved": {
+    "access_token": "new",
+    "auth_method": "oauth",
+    "enabled": true,
+    "expires_at": 1798034400000,
+    "location_id": "loc",
+    "oauth_location_id": "loc",
+    "refresh_token": "new-refresh",
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "old",
+  },
+  "savedClient": {
+    "access_token": "new",
+    "auth_method": "oauth",
+    "enabled": true,
+    "expires_at": 1798034400000,
+    "location_id": "loc",
+    "oauth_location_id": "loc",
+    "refresh_token": "new-refresh",
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "old",
+  },
+  "signedOut": "307 /settings?ghl=error&message=Session+expired+or+unauthorized",
+  "start": "307 https://marketplace.gohighlevel.com/oauth/chooselocation?response_type=code&redirect_uri=/GHL&client_id=GHL-id&scope=contacts.readonly+contacts.write+calendars.readonly+calendars/events.readonly+calendars/events.write+opportunities.readonly+opportunities.write+oauth.write&state=S",
+  "startForClient": "307 https://marketplace.gohighlevel.com/oauth/chooselocation?response_type=code&redirect_uri=/GHL&client_id=GHL-id&scope=contacts.readonly+contacts.write+calendars.readonly+calendars/events.readonly+calendars/events.write+opportunities.readonly+opportunities.write+oauth.write&state=S",
+  "startLocked": "403 {"error":"Upgrade"}",
+  "startNotAdmin": "401 {"error":"Unauthorized"}",
+  "startOtherAgencyClient": "404 {"error":"Client not found"}",
+  "startSignedOut": "401 {"error":"Unauthorized"}",
+  "untouched": [
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+  ],
+  "wrongSecret": "307 /settings?ghl=error&message=Invalid+state+parameter",
+}
+`;
+
+exports[`connecting google-calendar > records every outcome 1`] = `
+{
+  "after": {
+    "enabled": false,
+  },
+  "asked": [
+    "https://oauth2.googleapis.com/token grant_type=authorization_code&client_id=GOOGLE-id&client_secret=GOOGLE-secret&redirect_uri=http%3A%2F%2Flocalhost%2FGOOGLE&code=c",
+  ],
+  "asked2": [],
+  "badState": "307 /integrations?google_calendar=error&message=Invalid+state+parameter",
+  "connected": "307 /integrations?google_calendar=connected",
+  "denied": "307 /integrations?google_calendar=error&message=access_denied",
+  "disconnect": "307 /integrations?google_calendar=disconnected",
+  "expired": "307 /integrations?google_calendar=error&message=OAuth+session+expired",
+  "incomplete": "307 /integrations?google_calendar=error&message=Incomplete+token+response",
+  "locked": "307 /integrations?google_calendar=error&message=Integrations+require+a+Growth+plan+or+higher",
+  "noCode": "307 /integrations?google_calendar=error&message=Missing+code+or+state",
+  "notAdmin": "307 /integrations?google_calendar=error&message=Session+expired+or+unauthorized",
+  "otherAgency": "307 /integrations?google_calendar=error&message=Agency+mismatch",
+  "refused": "307 /integrations?google_calendar=error&message=Failed+to+exchange+code",
+  "saved": {
+    "access_token": "new",
+    "enabled": true,
+    "expires_at": 1798034400000,
+    "refresh_token": "new-refresh",
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "old",
+  },
+  "signedOut": "307 /integrations?google_calendar=error&message=Session+expired+or+unauthorized",
+  "start": "307 https://accounts.google.com/o/oauth2/v2/auth?client_id=GOOGLE-id&redirect_uri=/GOOGLE&scope=https://www.googleapis.com/auth/calendar.events+https://www.googleapis.com/auth/calendar.readonly&state=S&response_type=code&access_type=offline&prompt=consent",
+  "startForClient": "307 https://accounts.google.com/o/oauth2/v2/auth?client_id=GOOGLE-id&redirect_uri=/GOOGLE&scope=https://www.googleapis.com/auth/calendar.events+https://www.googleapis.com/auth/calendar.readonly&state=S&response_type=code&access_type=offline&prompt=consent",
+  "startLocked": "403 {"error":"Upgrade"}",
+  "startNotAdmin": "401 {"error":"Unauthorized"}",
+  "startOtherAgencyClient": "307 https://accounts.google.com/o/oauth2/v2/auth?client_id=GOOGLE-id&redirect_uri=/GOOGLE&scope=https://www.googleapis.com/auth/calendar.events+https://www.googleapis.com/auth/calendar.readonly&state=S&response_type=code&access_type=offline&prompt=consent",
+  "startSignedOut": "401 {"error":"Unauthorized"}",
+  "untouched": [
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+  ],
+  "wrongSecret": "307 /integrations?google_calendar=error&message=Invalid+state+parameter",
+}
+`;
+
+exports[`connecting hubspot > records every outcome 1`] = `
+{
+  "after": {
+    "access_token": null,
+    "enabled": false,
+    "expires_at": null,
+    "refresh_token": null,
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "old",
+  },
+  "afterClient": undefined,
+  "asked": [
+    "https://api.hubapi.com/oauth/v3/token grant_type=authorization_code&client_id=HUBSPOT-id&client_secret=HUBSPOT-secret&redirect_uri=http%3A%2F%2Flocalhost%2FHUBSPOT&code=c",
+  ],
+  "asked2": [],
+  "badState": "307 /settings?hubspot=error&message=Invalid+state+parameter",
+  "connected": "307 /settings?hubspot=connected",
+  "connectedClient": "307 /clients/client-1?hubspot=connected",
+  "denied": "307 /settings?hubspot=error&message=access_denied",
+  "disconnect": "307 /settings?hubspot=disconnected",
+  "disconnectClient": "307 /clients/client-1?hubspot=disconnected",
+  "disconnectOther": "404 {"error":"Client not found"}",
+  "expired": "307 /settings?hubspot=error&message=OAuth+session+expired",
+  "incomplete": "307 /settings?hubspot=error&message=Incomplete+token+response",
+  "locked": "307 /settings?hubspot=error&message=Integrations+require+a+Growth+plan+or+higher",
+  "noCode": "307 /settings?hubspot=error&message=Missing+code+or+state",
+  "notAdmin": "307 /settings?hubspot=error&message=Session+expired+or+unauthorized",
+  "otherAgency": "307 /settings?hubspot=error&message=Agency+mismatch",
+  "refused": "307 /settings?hubspot=error&message=Failed+to+exchange+code",
+  "saved": {
+    "access_token": "new",
+    "enabled": true,
+    "expires_at": 1798034400000,
+    "refresh_token": "new-refresh",
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "old",
+  },
+  "savedClient": {
+    "access_token": "new",
+    "enabled": true,
+    "expires_at": 1798034400000,
+    "refresh_token": "new-refresh",
+    "sealed": true,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "old",
+  },
+  "signedOut": "307 /settings?hubspot=error&message=Session+expired+or+unauthorized",
+  "start": "307 https://app.hubspot.com/oauth/authorize?client_id=HUBSPOT-id&redirect_uri=/HUBSPOT&scope=oauth+crm.objects.contacts.read+crm.objects.contacts.write&optional_scope=crm.objects.deals.read+crm.objects.deals.write+crm.schemas.contacts.read&state=S",
+  "startForClient": "307 https://app.hubspot.com/oauth/authorize?client_id=HUBSPOT-id&redirect_uri=/HUBSPOT&scope=oauth+crm.objects.contacts.read+crm.objects.contacts.write&optional_scope=crm.objects.deals.read+crm.objects.deals.write+crm.schemas.contacts.read&state=S",
+  "startLocked": "403 {"error":"Upgrade"}",
+  "startNotAdmin": "401 {"error":"Unauthorized"}",
+  "startOtherAgencyClient": "404 {"error":"Client not found"}",
+  "startSignedOut": "401 {"error":"Unauthorized"}",
+  "untouched": [
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+  ],
+  "wrongSecret": "307 /settings?hubspot=error&message=Invalid+state+parameter",
+}
+`;
+
+exports[`connecting slack > records every outcome 1`] = `
+{
+  "after": {
+    "access_token": null,
+    "channel_id": null,
+    "channel_name": null,
+    "enabled": false,
+    "refresh_token": "old",
+    "sealed": true,
+    "team_name": null,
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": null,
+  },
+  "afterClient": undefined,
+  "asked": [
+    "https://slack.com/api/oauth.v2.access client_id=SLACK-id&client_secret=SLACK-secret&code=c&redirect_uri=http%3A%2F%2Flocalhost%2FSLACK",
+  ],
+  "asked2": [],
+  "badState": "307 /settings?slack=error&message=Invalid+state+parameter",
+  "connected": "307 /settings?slack=connected",
+  "connectedClient": "307 /clients/client-1?slack=connected",
+  "denied": "307 /settings?slack=error&message=access_denied",
+  "disconnect": "307 /settings?slack=disconnected",
+  "disconnectClient": "307 /clients/client-1?slack=disconnected",
+  "disconnectOther": "404 {"error":"Client not found"}",
+  "expired": "307 /settings?slack=error&message=OAuth+session+expired",
+  "incomplete": "307 /settings?slack=error&message=bad+code",
+  "locked": "307 /settings?slack=error&message=Integrations+require+a+Growth+plan+or+higher",
+  "noCode": "307 /settings?slack=error&message=Missing+code+or+state",
+  "notAdmin": "307 /settings?slack=error&message=Session+expired+or+unauthorized",
+  "otherAgency": "307 /settings?slack=error&message=Agency+mismatch",
+  "refused": "307 /settings?slack=error&message=Failed+to+exchange+code",
+  "saved": {
+    "access_token": "new",
+    "channel_id": "C1",
+    "channel_name": "#calls",
+    "enabled": true,
+    "refresh_token": "old",
+    "sealed": true,
+    "team_name": "Team",
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "hook",
+  },
+  "savedClient": {
+    "access_token": "new",
+    "channel_id": "C1",
+    "channel_name": "#calls",
+    "enabled": true,
+    "refresh_token": "old",
+    "sealed": true,
+    "team_name": "Team",
+    "trigger_config": {
+      "keep": 1,
+    },
+    "webhook_url": "hook",
+  },
+  "signedOut": "307 /settings?slack=error&message=Session+expired+or+unauthorized",
+  "start": "307 https://slack.com/oauth/v2/authorize?client_id=SLACK-id&redirect_uri=/SLACK&scope=incoming-webhook,chat:write,channels:read&state=S",
+  "startForClient": "307 https://slack.com/oauth/v2/authorize?client_id=SLACK-id&redirect_uri=/SLACK&scope=incoming-webhook,chat:write,channels:read&state=S",
+  "startLocked": "403 {"error":"Upgrade"}",
+  "startNotAdmin": "401 {"error":"Unauthorized"}",
+  "startOtherAgencyClient": "404 {"error":"Client not found"}",
+  "startSignedOut": "401 {"error":"Unauthorized"}",
+  "untouched": [
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+    {
+      "access_token": "old",
+      "enabled": true,
+      "refresh_token": "old",
+      "trigger_config": {
+        "keep": 1,
+      },
+      "webhook_url": "old",
+    },
+  ],
+  "wrongSecret": "307 /settings?slack=error&message=Invalid+state+parameter",
+}
+`;

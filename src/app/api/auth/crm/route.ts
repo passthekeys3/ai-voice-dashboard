@@ -1,153 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase/server';
-import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
-import { checkFeatureAccess } from '@/lib/billing/tiers';
-import { signOAuthState, validateClientOwnership } from '@/lib/auth/oauth-helpers';
+import { startConnect } from '@/lib/auth/connect-flow';
+import { ghl } from '@/lib/auth/connect-apps';
 import { getGhlScopes } from '@/lib/integrations/ghl/scopes';
 import { uninstallConnectionFromGhl, type StoredGhlConfig } from '@/lib/integrations/ghl/uninstall';
 
-const GHL_CLIENT_ID = process.env.GHL_CLIENT_ID;
-const GHL_CLIENT_SECRET = process.env.GHL_CLIENT_SECRET;
-const GHL_REDIRECT_URI = process.env.GHL_REDIRECT_URI || `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/crm/callback`;
-
-/**
- * GET /api/auth/crm - Initiate GHL OAuth flow or disconnect
- *
- * Supports both agency-level and per-client OAuth:
- *   /api/auth/crm                     → agency-level (tokens in agencies.integrations)
- *   /api/auth/crm?clientId=xxx        → client-level (tokens in clients.integrations)
- *   /api/auth/crm?action=disconnect   → disconnect agency
- *   /api/auth/crm?action=disconnect&clientId=xxx → disconnect client
- */
+/** GET /api/auth/crm - connect or disconnect GoHighLevel (see startConnect) */
 export async function GET(request: NextRequest) {
-    try {
-        const user = await getCurrentUser();
-        if (!user || !isAgencyAdmin(user)) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        const { searchParams } = new URL(request.url);
-        const action = searchParams.get('action');
-        const clientId = searchParams.get('clientId');
-
-        // If clientId provided, validate it belongs to this agency
-        if (clientId) {
-            const supabase = createServiceClient();
-            if (!await validateClientOwnership(supabase, clientId, user.agency.id)) {
-                return NextResponse.json({ error: 'Client not found' }, { status: 404 });
-            }
-        }
-
-        const redirectBase = clientId ? `/clients/${clientId}` : '/settings';
-
-        // Allow disconnect regardless of tier (don't strand users)
-        if (action === 'disconnect') {
-            const supabase = createServiceClient();
-
-            if (clientId) {
-                // Disconnect at client level — clear client's GHL override
-                const { data: client } = await supabase
-                    .from('clients')
-                    .select('integrations')
-                    .eq('id', clientId)
-                    .eq('agency_id', user.agency.id)
-                    .single();
-
-                const clientIntegrations = (client?.integrations as Record<string, unknown>) || {};
-                const { ghl: removedGhl, ...rest } = clientIntegrations;
-
-                // Tell HighLevel the app is uninstalled (marketplace requirement); best effort
-                await uninstallConnectionFromGhl(supabase, removedGhl as StoredGhlConfig | undefined, { clientId });
-
-                const { error: updateError } = await supabase
-                    .from('clients')
-                    .update({
-                        integrations: Object.keys(rest).length > 0 ? rest : null,
-                        updated_at: new Date().toISOString(),
-                    })
-                    .eq('id', clientId)
-                    .eq('agency_id', user.agency.id);
-
-                if (updateError) {
-                    console.error('Failed to disconnect GHL for client:', updateError.code);
-                    return NextResponse.redirect(new URL(`${redirectBase}?ghl=error&message=Failed+to+disconnect`, request.url));
-                }
-            } else {
-                // Disconnect at agency level
-                const { data: agency } = await supabase
-                    .from('agencies')
-                    .select('integrations')
-                    .eq('id', user.agency.id)
-                    .single();
-
-                // Tell HighLevel the app is uninstalled (marketplace requirement); best effort
-                await uninstallConnectionFromGhl(
-                    supabase,
-                    agency?.integrations?.ghl as StoredGhlConfig | undefined,
-                    { agencyId: user.agency.id },
-                );
-
-                // Clear OAuth tokens but preserve API key, trigger_config, calling_window
-                const updatedIntegrations = {
-                    ...agency?.integrations,
-                    ghl: {
-                        ...agency?.integrations?.ghl,
-                        access_token: null,
-                        refresh_token: null,
-                        expires_at: null,
-                        oauth_location_id: null,
-                        auth_method: agency?.integrations?.ghl?.api_key ? 'api_key' as const : null,
-                        enabled: !!agency?.integrations?.ghl?.api_key,
-                    },
-                };
-
-                const { error: updateError } = await supabase
-                    .from('agencies')
-                    .update({
-                        integrations: updatedIntegrations,
-                        updated_at: new Date().toISOString(),
-                    })
-                    .eq('id', user.agency.id);
-
-                if (updateError) {
-                    console.error('Failed to disconnect GHL:', updateError.code);
-                    return NextResponse.redirect(new URL(`${redirectBase}?ghl=error&message=Failed+to+disconnect`, request.url));
-                }
-            }
-
-            return NextResponse.redirect(new URL(`${redirectBase}?ghl=disconnected`, request.url));
-        }
-
-        // ---- Tier gate: CRM integrations require Growth+ ----
-        const tierError = checkFeatureAccess(user.agency.subscription_price_id, user.agency.subscription_status, 'crm_integrations', user.agency.beta_ends_at);
-        if (tierError) {
-            return NextResponse.json({ error: tierError }, { status: 403 });
-        }
-
-        // Check if GHL OAuth is configured
-        if (!GHL_CLIENT_ID || !GHL_CLIENT_SECRET) {
-            return NextResponse.json(
-                { error: 'GHL OAuth not configured. Please set GHL_CLIENT_ID and GHL_CLIENT_SECRET environment variables.' },
-                { status: 500 }
-            );
-        }
-
-        // Generate HMAC-signed state for CSRF protection (includes clientId for per-client OAuth)
-        const state = signOAuthState({ agencyId: user.agency.id, clientId }, GHL_CLIENT_SECRET);
-
-        // Build GHL OAuth URL (Location-level access, least-privilege scopes: see scopes.ts)
-        const GHL_SCOPES = getGhlScopes();
-
-        const authUrl = new URL('https://marketplace.gohighlevel.com/oauth/chooselocation');
-        authUrl.searchParams.set('response_type', 'code');
-        authUrl.searchParams.set('redirect_uri', GHL_REDIRECT_URI);
-        authUrl.searchParams.set('client_id', GHL_CLIENT_ID);
-        authUrl.searchParams.set('scope', GHL_SCOPES);
-        authUrl.searchParams.set('state', state);
-
-        return NextResponse.redirect(authUrl.toString());
-    } catch (error) {
-        console.error('GHL OAuth initiation error:', error instanceof Error ? error.message : 'Unknown error');
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-    }
+    return startConnect(request, ghl(), {
+        authorize: (app, state) => {
+            // Location-level access, least-privilege scopes: see scopes.ts
+            const authUrl = new URL('https://marketplace.gohighlevel.com/oauth/chooselocation');
+            authUrl.searchParams.set('response_type', 'code');
+            authUrl.searchParams.set('redirect_uri', app.redirectUri);
+            authUrl.searchParams.set('client_id', app.clientId);
+            authUrl.searchParams.set('scope', getGhlScopes());
+            authUrl.searchParams.set('state', state);
+            return NextResponse.redirect(authUrl.toString());
+        },
+        // Tell HighLevel the app is uninstalled (marketplace requirement); best effort
+        beforeDisconnect: async (supabase, current, owner) => {
+            await uninstallConnectionFromGhl(supabase, current as StoredGhlConfig | undefined, owner);
+        },
+        // An API key, trigger settings and calling window are the agency's own, so they stay
+        afterDisconnect: (current) => ({
+            ...current,
+            access_token: null,
+            refresh_token: null,
+            expires_at: null,
+            oauth_location_id: null,
+            auth_method: current.api_key ? 'api_key' : null,
+            enabled: !!current.api_key,
+        }),
+    });
 }

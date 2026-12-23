@@ -71,18 +71,18 @@ export function verifyOAuthState(
 /**
  * Extract the redirect base path from a state parameter without full HMAC verification.
  * Used for error redirects when the OAuth provider returns an error alongside the state.
- * Returns '/settings' if state cannot be parsed or has no clientId.
+ * Returns the fallback if state cannot be parsed or has no clientId.
  */
-export function extractRedirectBase(state: string | null): string {
-    if (!state) return '/settings';
+export function extractRedirectBase(state: string | null, fallback = '/settings'): string {
+    if (!state) return fallback;
     try {
         const decoded = Buffer.from(state, 'base64').toString();
         const lastDotIndex = decoded.lastIndexOf('.');
-        if (lastDotIndex === -1) return '/settings';
+        if (lastDotIndex === -1) return fallback;
         const payload = JSON.parse(decoded.slice(0, lastDotIndex));
-        return payload.clientId ? `/clients/${payload.clientId}` : '/settings';
+        return payload.clientId ? `/clients/${payload.clientId}` : fallback;
     } catch {
-        return '/settings';
+        return fallback;
     }
 }
 

@@ -72,12 +72,9 @@ export const MAX_PROMPT_LENGTH = 50_000;
 /** Max transcript length stored in DB per call (characters) */
 export const MAX_TRANSCRIPT_LENGTH = 500_000;
 
-// ── UI Feedback Timers ───────────────────────────────────
-/** How long to show "Copied!" feedback before clearing (ms) */
-export const COPY_FEEDBACK_TIMEOUT = 2_000;
-
-/** How long to show success/saved notifications before clearing (ms) */
-export const SUCCESS_NOTIFICATION_TIMEOUT = 3_000;
+// ── Timeouts ─────────────────────────────────────────────
+/** How long to wait for a voice provider or connected app to answer (ms) */
+export const PROVIDER_API_TIMEOUT = 15_000;
 
 // ── OAuth Defaults ───────────────────────────────────────
 /** Default token expiry when provider doesn't specify (seconds) — 2 hours */

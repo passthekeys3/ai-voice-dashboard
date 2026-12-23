@@ -12,13 +12,11 @@ import {
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { isValidExternalId } from '@/lib/validation';
 import type { VoiceProvider } from '@/types';
-import { VOICE_PROVIDERS } from '@/lib/constants/config';
+import { VOICE_PROVIDERS, PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
 interface RouteParams {
     params: Promise<{ id: string }>;
 }
-
-const PROVIDER_API_TIMEOUT = 15_000;
 
 // POST /api/calls/[id]/end?provider=retell - End an active call
 export const POST = withErrorHandling(async (

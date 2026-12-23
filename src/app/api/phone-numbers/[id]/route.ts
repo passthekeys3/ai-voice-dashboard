@@ -3,7 +3,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { safeParseJson, isValidUuid } from '@/lib/validation';
 import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
-import { PROVIDER_LABELS } from '@/lib/constants/config';
+import { PROVIDER_LABELS, PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 import type { VoiceProvider } from '@/types';
 import { listWorkspaces } from '@/lib/providers/workspaces';
 import { releaseAtProvider } from '@/lib/phone-numbers/released';
@@ -11,8 +11,6 @@ import { releaseAtProvider } from '@/lib/phone-numbers/released';
 interface RouteParams {
     params: Promise<{ id: string }>;
 }
-
-const PROVIDER_API_TIMEOUT = 15_000;
 
 // GET /api/phone-numbers/[id] - Get a phone number
 export async function GET(request: NextRequest, { params }: RouteParams) {

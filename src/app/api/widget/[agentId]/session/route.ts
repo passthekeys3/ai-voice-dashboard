@@ -21,8 +21,6 @@ export async function OPTIONS() {
 
 /** Widget session: 10 sessions per agent per minute */
 const WIDGET_SESSION_RATE_LIMIT = { windowMs: 60_000, maxRequests: 10 };
-const PROVIDER_API_TIMEOUT = 15_000;
-
 /**
  * POST /api/widget/[agentId]/session
  *

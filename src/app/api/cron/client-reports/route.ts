@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
+import { refuseUnlessCron } from '@/lib/cron-auth';
 import { createServiceClient } from '@/lib/supabase/server';
 import { sendEmail } from '@/lib/email/send';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
@@ -36,19 +36,8 @@ interface ClientRow {
  */
 export async function POST(request: NextRequest) {
     try {
-        const authHeader = request.headers.get('authorization');
-        const cronSecret = process.env.CRON_SECRET;
-
-        if (!cronSecret) {
-            console.error('CRON_SECRET not configured - rejecting cron request for security');
-            return NextResponse.json({ error: 'Service not configured' }, { status: 503 });
-        }
-
-        const expected = `Bearer ${cronSecret}`;
-        if (!authHeader || authHeader.length !== expected.length ||
-            !crypto.timingSafeEqual(Buffer.from(authHeader), Buffer.from(expected))) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+        const refused = refuseUnlessCron(request);
+        if (refused) return refused;
 
         const startedAt = Date.now();
         const now = new Date();

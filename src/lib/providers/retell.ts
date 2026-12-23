@@ -7,8 +7,6 @@ import { fetchWithRetry } from '@/lib/retry';
 import { isRetellS2SModel } from '@/lib/constants/config';
 
 const RETELL_BASE_URL = 'https://api.retellai.com';
-const RETELL_API_TIMEOUT = 15_000;
-
 export interface RetellAgent {
     agent_id: string;
     agent_name: string;

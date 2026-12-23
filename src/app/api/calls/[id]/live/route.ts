@@ -7,10 +7,8 @@ import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-
 import { getBlandCall } from '@/lib/providers/bland';
 import { isValidExternalId } from '@/lib/validation';
 import { parseTranscript } from '@/lib/utils/transcript';
-import { VOICE_PROVIDERS } from '@/lib/constants/config';
+import { VOICE_PROVIDERS, PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 import { transcriptChannelName } from '@/lib/realtime/transcript-channel';
-
-const PROVIDER_API_TIMEOUT = 15_000;
 
 interface RouteParams {
     params: Promise<{ id: string }>;

@@ -12,6 +12,7 @@ import {
 } from '@/lib/api/response';
 import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 import { isValidExternalId } from '@/lib/validation';
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -21,8 +22,6 @@ type ControlAction = 'mute' | 'unmute' | 'say';
 
 const VALID_ACTIONS: ControlAction[] = ['mute', 'unmute', 'say'];
 const MAX_SAY_LENGTH = 500;
-const PROVIDER_API_TIMEOUT = 15_000;
-
 // Defense-in-depth: ensure controlUrl points to Vapi infrastructure
 function isValidVapiControlUrl(url: string): boolean {
     try {

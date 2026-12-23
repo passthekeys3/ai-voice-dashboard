@@ -10,11 +10,9 @@ import { createBlandPathway } from '@/lib/providers/bland';
 import { createElevenLabsAgent } from '@/lib/providers/elevenlabs';
 import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import { safeParseJson } from '@/lib/validation';
-import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel } from '@/lib/constants/config';
+import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel, PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 import { vapiVoice } from '@/lib/constants/vapi-voices';
 import { isSubscriptionActive } from '@/lib/billing/tiers';
-
-const PROVIDER_API_TIMEOUT = 15_000;
 
 // POST /api/agents/create - Create a new agent on the selected provider
 export async function POST(request: NextRequest) {

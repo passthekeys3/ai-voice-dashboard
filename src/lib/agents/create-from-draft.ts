@@ -12,15 +12,13 @@ import { ensureElevenLabsWebhook } from '@/lib/providers/elevenlabs-webhook';
 import { createBlandPathway } from '@/lib/providers/bland';
 import { resolveKeysForNewAgent, noKeyMessage, autoSelectProvider } from '@/lib/providers/resolve-keys';
 import { isValidUuid } from '@/lib/validation';
-import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel } from '@/lib/constants/config';
+import { MAX_PROMPT_LENGTH, VOICE_PROVIDERS, DEFAULT_MODELS, vapiModelProvider, isRetellS2SModel, PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 import { vapiVoice } from '@/lib/constants/vapi-voices';
 import { ServiceError } from '@/lib/service-error';
 
 const MAX_NAME_LENGTH = 200;
 const MAX_FIRST_MESSAGE_LENGTH = 1000;
 const MAX_VOICE_ID_LENGTH = 200;
-const PROVIDER_API_TIMEOUT = 15_000;
-
 /** Convert BCP 47 short codes to full locale for Retell (requires region suffix) */
 function toRetellLanguage(lang: string): string {
     // Already has region suffix (e.g. en-US, es-ES)

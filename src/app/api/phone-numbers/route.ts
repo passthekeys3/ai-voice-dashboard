@@ -7,8 +7,7 @@ import { safeParseJson } from '@/lib/validation';
 import { withErrorHandling } from '@/lib/api/response';
 import { resolveProviderApiKeys, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
 import type { VoiceProvider } from '@/types';
-
-const PROVIDER_API_TIMEOUT = 15_000;
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
 // GET /api/phone-numbers - List owned phone numbers
 export const GET = withErrorHandling(async (_request: NextRequest) => {

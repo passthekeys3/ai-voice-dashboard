@@ -5,8 +5,7 @@ import { VAPI_VOICE_OPTIONS } from '@/lib/constants/vapi-voices';
 import { listBlandVoices } from '@/lib/providers/bland';
 import type { ResolvedApiKeys } from '@/lib/providers/resolve-keys';
 import { ServiceError } from '@/lib/service-error';
-
-const PROVIDER_API_TIMEOUT = 15_000;
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
 export async function listVoices(keys: ResolvedApiKeys, provider?: string | null): Promise<Voice[]> {
     const {
