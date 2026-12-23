@@ -23,14 +23,6 @@ function getConfig() {
     return { token, projectId, teamId };
 }
 
-function buildUrl(path: string, teamId?: string): string {
-    const url = new URL(path, VERCEL_API);
-    if (teamId) {
-        url.searchParams.set('teamId', teamId);
-    }
-    return url.toString();
-}
-
 interface VercelDomain {
     name: string;
     verified: boolean;
@@ -39,14 +31,8 @@ interface VercelDomain {
     verification?: { type: string; domain: string; value: string; reason: string }[];
 }
 
-interface VercelError {
-    code: string;
-    message: string;
-}
-
-interface VercelResponse {
-    error?: VercelError;
-}
+type Failure = { success: false; error: string };
+type DomainResult = { success: true; domain: VercelDomain } | Failure;
 
 /**
  * Check whether the Vercel Domains API is configured.
@@ -57,157 +43,62 @@ export function isVercelConfigured(): boolean {
     return getConfig() !== null;
 }
 
-/**
- * Add a domain to the Vercel project.
- * Returns the domain object on success, or an error string on failure.
- */
-export async function addDomainToVercel(
-    domain: string
-): Promise<{ success: true; domain: VercelDomain } | { success: false; error: string }> {
+/** One call about a domain. `answer` gets the reply; anything it doesn't handle becomes an error. */
+async function askVercel<T>(
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    answer: (reply: { ok: boolean; status: number; code?: string; data: VercelDomain }) => T | undefined,
+    body?: object,
+): Promise<T | Failure> {
     const config = getConfig();
     if (!config) {
         return { success: false, error: 'Vercel API not configured (missing VERCEL_TOKEN or VERCEL_PROJECT_ID)' };
     }
 
     try {
-        const url = buildUrl(`/v10/projects/${config.projectId}/domains`, config.teamId);
-        const res = await fetch(url, {
-            method: 'POST',
+        const url = new URL(path.replace(':project', config.projectId), VERCEL_API);
+        if (config.teamId) url.searchParams.set('teamId', config.teamId);
+        const res = await fetch(url.toString(), {
+            method,
             headers: {
                 Authorization: `Bearer ${config.token}`,
-                'Content-Type': 'application/json',
+                ...(body && { 'Content-Type': 'application/json' }),
             },
-            body: JSON.stringify({ name: domain.toLowerCase() }),
+            ...(body && { body: JSON.stringify(body) }),
             signal: AbortSignal.timeout(VERCEL_API_TIMEOUT),
         });
-
-        const data = await res.json() as VercelDomain & VercelResponse;
-
-        if (!res.ok) {
-            // Domain already exists on this project — treat as success
-            if (data.error?.code === 'domain_already_exists') {
-                return { success: true, domain: { name: domain.toLowerCase(), verified: true } };
-            }
-            return { success: false, error: data.error?.message || `Vercel API error (${res.status})` };
-        }
-
-        return { success: true, domain: data };
+        // A removal answers with nothing useful
+        const data = await res.json().catch((err) => { if (method === 'DELETE') return {}; throw err; });
+        return answer({ ok: res.ok, status: res.status, code: data.error?.code, data })
+            ?? { success: false, error: data.error?.message || `Vercel API error (${res.status})` };
     } catch (err) {
-        console.error('[vercel-domains] addDomain error:', err instanceof Error ? err.message : 'Unknown error');
+        console.error(`[vercel-domains] ${method} error:`, err instanceof Error ? err.message : 'Unknown error');
         return { success: false, error: 'Failed to communicate with Vercel API' };
     }
 }
 
-/**
- * Remove a domain from the Vercel project.
- */
-export async function removeDomainFromVercel(
-    domain: string
-): Promise<{ success: true } | { success: false; error: string }> {
-    const config = getConfig();
-    if (!config) {
-        return { success: false, error: 'Vercel API not configured' };
-    }
-
-    try {
-        const url = buildUrl(
-            `/v9/projects/${config.projectId}/domains/${domain.toLowerCase()}`,
-            config.teamId
-        );
-        const res = await fetch(url, {
-            method: 'DELETE',
-            headers: {
-                Authorization: `Bearer ${config.token}`,
-            },
-            signal: AbortSignal.timeout(VERCEL_API_TIMEOUT),
-        });
-
-        if (!res.ok) {
-            const data = await res.json() as VercelResponse;
-            // Domain not found on project — treat as success (already removed)
-            if (res.status === 404) {
-                return { success: true };
-            }
-            return { success: false, error: data.error?.message || `Vercel API error (${res.status})` };
-        }
-
-        return { success: true };
-    } catch (err) {
-        console.error('[vercel-domains] removeDomain error:', err instanceof Error ? err.message : 'Unknown error');
-        return { success: false, error: 'Failed to communicate with Vercel API' };
-    }
+export async function addDomainToVercel(domain: string): Promise<DomainResult> {
+    const name = domain.toLowerCase();
+    return askVercel('POST', '/v10/projects/:project/domains', ({ ok, code, data }) => {
+        if (ok) return { success: true, domain: data };
+        // Already on this project is as good as added
+        if (code === 'domain_already_exists') return { success: true, domain: { name, verified: true } };
+    }, { name });
 }
 
-/**
- * Get domain configuration from Vercel (check if it exists and its status).
- */
-export async function getDomainFromVercel(
-    domain: string
-): Promise<{ success: true; domain: VercelDomain } | { success: false; error: string }> {
-    const config = getConfig();
-    if (!config) {
-        return { success: false, error: 'Vercel API not configured' };
-    }
-
-    try {
-        const url = buildUrl(
-            `/v9/projects/${config.projectId}/domains/${domain.toLowerCase()}`,
-            config.teamId
-        );
-        const res = await fetch(url, {
-            method: 'GET',
-            headers: {
-                Authorization: `Bearer ${config.token}`,
-            },
-            signal: AbortSignal.timeout(VERCEL_API_TIMEOUT),
-        });
-
-        if (!res.ok) {
-            const data = await res.json() as VercelResponse;
-            return { success: false, error: data.error?.message || `Vercel API error (${res.status})` };
-        }
-
-        const data = await res.json() as VercelDomain;
-        return { success: true, domain: data };
-    } catch (err) {
-        console.error('[vercel-domains] getDomain error:', err instanceof Error ? err.message : 'Unknown error');
-        return { success: false, error: 'Failed to communicate with Vercel API' };
-    }
+export async function removeDomainFromVercel(domain: string): Promise<{ success: true } | Failure> {
+    return askVercel('DELETE', `/v9/projects/:project/domains/${domain.toLowerCase()}`, ({ ok, status }) =>
+        // Not there means it is already removed
+        (ok || status === 404 ? { success: true } : undefined));
 }
 
-/**
- * Verify a domain on Vercel (triggers Vercel's own verification check).
- */
-export async function verifyDomainOnVercel(
-    domain: string
-): Promise<{ success: true; domain: VercelDomain } | { success: false; error: string }> {
-    const config = getConfig();
-    if (!config) {
-        return { success: false, error: 'Vercel API not configured' };
-    }
+export async function getDomainFromVercel(domain: string): Promise<DomainResult> {
+    return askVercel('GET', `/v9/projects/:project/domains/${domain.toLowerCase()}`, ({ ok, data }) =>
+        (ok ? { success: true, domain: data } : undefined));
+}
 
-    try {
-        const url = buildUrl(
-            `/v9/projects/${config.projectId}/domains/${domain.toLowerCase()}/verify`,
-            config.teamId
-        );
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${config.token}`,
-            },
-            signal: AbortSignal.timeout(VERCEL_API_TIMEOUT),
-        });
-
-        if (!res.ok) {
-            const data = await res.json() as VercelResponse;
-            return { success: false, error: data.error?.message || `Vercel API error (${res.status})` };
-        }
-
-        const data = await res.json() as VercelDomain;
-        return { success: true, domain: data };
-    } catch (err) {
-        console.error('[vercel-domains] verifyDomain error:', err instanceof Error ? err.message : 'Unknown error');
-        return { success: false, error: 'Failed to communicate with Vercel API' };
-    }
+/** Asks Vercel to run its own check that the domain points here */
+export async function verifyDomainOnVercel(domain: string): Promise<DomainResult> {
+    return askVercel('POST', `/v9/projects/:project/domains/${domain.toLowerCase()}/verify`, ({ ok, data }) =>
+        (ok ? { success: true, domain: data } : undefined));
 }

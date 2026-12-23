@@ -6,7 +6,8 @@
  */
 
 import type { HubSpotConfig } from './shared';
-import { hubspotFetch, HUBSPOT_API_BASE, HUBSPOT_API_TIMEOUT } from './shared';
+import { hubspotFetch, HUBSPOT_API_BASE } from './shared';
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
 /**
  * Create or update a deal in a pipeline for a contact.
@@ -44,7 +45,7 @@ export async function updateContactPipeline(
                     `${HUBSPOT_API_BASE}/crm/v3/objects/deals/${encodeURIComponent(dealId)}?properties=pipeline,dealstage`,
                     {
                         headers: { 'Authorization': `Bearer ${config.accessToken}` },
-                        signal: AbortSignal.timeout(HUBSPOT_API_TIMEOUT),
+                        signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
                     },
                 );
                 if (dealResponse.ok) {

@@ -43,4 +43,15 @@ describe('POST /api/auth/complete-signup (Google)', () => {
         updateUserById.mockResolvedValue({ error: { status: 500 } });
         expect((await post({ intent: { builder_prompt: 'A receptionist' } })).status).toBe(200);
     });
+
+    it('refuses a beta code past its end date, like the email signup', async () => {
+        vi.stubEnv('BETA_PROMO_CODE', 'BETA');
+        vi.stubEnv('BETA_TRIAL_END_DATE', '2020-01-01');
+        const response = await post({ promoCode: 'beta' });
+        expect([response.status, (await response.json()).error]).toEqual([400, expect.stringContaining('has expired')]);
+        vi.stubEnv('BETA_TRIAL_END_DATE', '2999-01-01');
+        expect((await post({ promoCode: 'beta' })).status).toBe(200);
+        expect((await post({ promoCode: 'nope' })).status).toBe(400);
+        vi.unstubAllEnvs();
+    });
 });

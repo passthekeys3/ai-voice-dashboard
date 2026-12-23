@@ -2,504 +2,125 @@
  * HubSpot action handlers
  */
 
-import { logCallToHubSpot } from '@/lib/integrations/hubspot';
-import type { WorkflowAction } from '@/types';
-import type { CallData, ActionHandlerResult, HubspotConfig } from './types';
+import {
+    addCallNoteToContact,
+    bookNextAvailableMeeting,
+    cancelMeeting,
+    createContact,
+    logCallToHubSpot,
+    searchContactByPhone,
+    triggerWorkflow,
+    updateContact,
+    updateContactPipeline,
+    updateContactProperty,
+    updateContactTags,
+    upsertContact,
+} from '@/lib/integrations/hubspot';
 import { resolveTemplate, safeParseInt } from '../executor';
+import { crmSteps, defaultNotes, defaultTitle, failed, feeling, moveToStage, noteOptions, scoreForCall, tagsForCall, tagsForContact } from './crm';
+import type { HubspotConfig } from './types';
 
-function getPhoneNumber(callData: CallData): string | undefined {
-    return callData.direction === 'inbound'
-        ? callData.from_number
-        : callData.to_number;
-}
+const { withCrm, withPhone, withContact } = crmSteps(
+    'HubSpot',
+    (crm: HubspotConfig) => !!crm.accessToken,
+    (crm, phone) => searchContactByPhone(crm, phone),
+);
 
-export async function handleHubspotLogCall(
-    _action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
+export const handleHubspotLogCall = withPhone(({ crm, phone, call }) =>
+    logCallToHubSpot(crm, {
+        phoneNumber: phone,
+        direction: call.direction as 'inbound' | 'outbound',
+        durationSeconds: call.duration_seconds,
+        summary: call.summary,
+        transcript: call.transcript,
+        recordingUrl: call.recording_url,
+        sentiment: call.sentiment,
+        agentName: call.agent_name,
+        startedAt: call.started_at || new Date().toISOString(),
+    }));
 
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
+export const handleHubspotCreateContact = withPhone(async ({ crm, phone, settings, call }) => {
+    if (await searchContactByPhone(crm, phone)) return { success: true };
 
-    const result = await logCallToHubSpot(hubspotConfig, {
-        phoneNumber,
-        direction: callData.direction as 'inbound' | 'outbound',
-        durationSeconds: callData.duration_seconds,
-        summary: callData.summary,
-        transcript: callData.transcript,
-        recordingUrl: callData.recording_url,
-        sentiment: callData.sentiment,
-        agentName: callData.agent_name,
-        startedAt: callData.started_at || new Date().toISOString(),
+    const contact = await createContact(crm, {
+        phone,
+        firstName: resolveTemplate(settings.first_name || '', call) || 'Unknown',
+        leadStatus: settings.lead_status || 'NEW',
     });
+    return contact ? { success: true } : failed('Failed to create contact');
+});
 
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotCreateContact(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { searchContactByPhone, createContact } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    // Check if contact already exists
-    const existingContact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (existingContact) {
-        return { success: true }; // Already exists
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-    const contact = await createContact(hubspotConfig, {
-        phone: phoneNumber,
-        firstName: resolveTemplate(rawConfig.first_name || '', callData) || 'Unknown',
-        leadStatus: rawConfig.lead_status || 'NEW',
-    });
-
-    return contact
-        ? { success: true }
-        : { success: false, error: 'Failed to create contact' };
-}
-
-export async function handleHubspotUpdateContact(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { searchContactByPhone, updateContact } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const contact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (!contact) {
-        return { success: false, error: 'Contact not found' };
-    }
-
-    // Build properties to update based on config
-    const rawConfig = action.config as Record<string, string>;
+export const handleHubspotUpdateContact = withContact(async ({ crm, contact, settings, call }) => {
     const properties: Record<string, string> = {};
 
-    // Update lead status based on sentiment if configured
-    if (rawConfig.positive_lead_status && callData.sentiment?.toLowerCase().includes('positive')) {
-        properties.hs_lead_status = rawConfig.positive_lead_status;
-    } else if (rawConfig.negative_lead_status && callData.sentiment?.toLowerCase().includes('negative')) {
-        properties.hs_lead_status = rawConfig.negative_lead_status;
-    } else if (rawConfig.default_lead_status) {
-        properties.hs_lead_status = rawConfig.default_lead_status;
+    const mood = feeling(call);
+    const leadStatus = (mood && settings[`${mood}_lead_status`]) || settings.default_lead_status;
+    if (leadStatus) properties.hs_lead_status = leadStatus;
+
+    if (settings.custom_property_name && settings.custom_property_value) {
+        properties[settings.custom_property_name] = resolveTemplate(settings.custom_property_value, call);
     }
 
-    // Add custom property if configured
-    if (rawConfig.custom_property_name && rawConfig.custom_property_value) {
-        properties[rawConfig.custom_property_name] = resolveTemplate(rawConfig.custom_property_value, callData);
-    }
+    return Object.keys(properties).length > 0 ? updateContact(crm, contact.id, properties) : { success: true };
+});
 
-    if (Object.keys(properties).length === 0) {
-        return { success: true }; // Nothing to update
-    }
+export const handleHubspotAddTags = withContact(({ crm, contact, settings, call }) =>
+    updateContactTags(crm, contact.id, tagsForCall(settings, call)));
 
-    const result = await updateContact(hubspotConfig, contact.id, properties);
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
+export const handleHubspotUpdatePipeline = withContact(({ crm, contact, settings, call }) =>
+    moveToStage(settings, call, (pipelineId, stageId, name) => updateContactPipeline(crm, contact.id, pipelineId, stageId, name)));
 
-export async function handleHubspotAddTags(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
+export const handleHubspotLeadScore = withContact(({ crm, contact, settings, call }) =>
+    updateContactProperty(crm, contact.id, settings.property_name || 'ai_lead_score', String(scoreForCall(settings, call))));
 
-    const { searchContactByPhone, updateContactTags } = await import('@/lib/integrations/hubspot');
-    const { calculateAutoTags } = await import('@/lib/integrations/shared');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const contact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (!contact) {
-        return { success: false, error: 'Contact not found' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-    const parseTagList = (val: string | undefined): string[] =>
-        val ? val.split(',').map(t => t.trim()).filter(Boolean) : [];
-
-    const tagsConfig = {
-        always_add: parseTagList(rawConfig.always_add),
-        sentiment_tags: {
-            positive: parseTagList(rawConfig.positive_tags),
-            negative: parseTagList(rawConfig.negative_tags),
-            neutral: [] as string[],
-        },
-        duration_tags: {
-            short: { max_seconds: 30, tags: parseTagList(rawConfig.short_call_tags) },
-            long: { min_seconds: 300, tags: parseTagList(rawConfig.long_call_tags) },
-        },
-    };
-
-    const tags = calculateAutoTags(
-        {
-            sentiment: callData.sentiment,
-            duration_seconds: callData.duration_seconds,
-            transcript: callData.transcript,
-        },
-        tagsConfig
-    );
-
-    const result = await updateContactTags(hubspotConfig, contact.id, tags);
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotUpdatePipeline(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { searchContactByPhone, updateContactPipeline } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const contact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (!contact) {
-        return { success: false, error: 'Contact not found' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-    const pipelineId = rawConfig.pipeline_id;
-
-    if (!pipelineId) {
-        return { success: false, error: 'Pipeline ID not configured' };
-    }
-
-    let targetStageId = rawConfig.default_stage_id;
-
-    if (callData.sentiment?.toLowerCase().includes('positive') && rawConfig.positive_stage_id) {
-        targetStageId = rawConfig.positive_stage_id;
-    } else if (callData.sentiment?.toLowerCase().includes('negative') && rawConfig.negative_stage_id) {
-        targetStageId = rawConfig.negative_stage_id;
-    }
-
-    if (!targetStageId) {
-        return { success: false, error: 'No matching stage found' };
-    }
-
-    const result = await updateContactPipeline(
-        hubspotConfig,
-        contact.id,
-        pipelineId,
-        targetStageId,
-        `${callData.agent_name || 'AI'} Call Lead`
-    );
-
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotLeadScore(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { searchContactByPhone, updateContactProperty } = await import('@/lib/integrations/hubspot');
-    const { calculateLeadScore } = await import('@/lib/integrations/shared');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const contact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (!contact) {
-        return { success: false, error: 'Contact not found' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-
-    const scoringRules = {
-        positive_sentiment: safeParseInt(rawConfig.positive_sentiment_score, 25),
-        negative_sentiment: safeParseInt(rawConfig.negative_sentiment_score, -15),
-        long_call: safeParseInt(rawConfig.long_call_score, 20),
-        short_call: safeParseInt(rawConfig.short_call_score, -10),
-        base_score: safeParseInt(rawConfig.base_score, 50),
-    };
-
-    const score = calculateLeadScore(
-        {
-            sentiment: callData.sentiment,
-            duration_seconds: callData.duration_seconds,
-            transcript: callData.transcript,
-        },
-        scoringRules
-    );
-
-    const fieldName = rawConfig.property_name || 'ai_lead_score';
-    const result = await updateContactProperty(hubspotConfig, contact.id, fieldName, String(score));
-
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotBookAppointment(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { bookNextAvailableMeeting } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-    const durationMinutes = safeParseInt(rawConfig.duration_minutes, 30);
-
+export const handleHubspotBookAppointment = withPhone(({ crm, phone, settings, call }) => {
     // HubSpot doesn't have a free-slots API, so we create a meeting
     // at a configured time offset from now
     const startTime = new Date();
-    startTime.setDate(startTime.getDate() + safeParseInt(rawConfig.days_ahead, 1));
-    startTime.setHours(safeParseInt(rawConfig.preferred_hour, 10), 0, 0, 0);
+    startTime.setDate(startTime.getDate() + safeParseInt(settings.days_ahead, 1));
+    startTime.setHours(safeParseInt(settings.preferred_hour, 10), 0, 0, 0);
 
     const endTime = new Date(startTime);
-    endTime.setMinutes(endTime.getMinutes() + durationMinutes);
+    endTime.setMinutes(endTime.getMinutes() + safeParseInt(settings.duration_minutes, 30));
 
-    const result = await bookNextAvailableMeeting(hubspotConfig, {
-        phoneNumber,
-        title: resolveTemplate(rawConfig.meeting_title || '', callData) || `${callData.agent_name || 'AI'} Call Follow-up`,
+    return bookNextAvailableMeeting(crm, {
+        phoneNumber: phone,
+        title: resolveTemplate(settings.meeting_title || '', call) || defaultTitle(call),
         startTime: startTime.toISOString(),
         endTime: endTime.toISOString(),
-        description: resolveTemplate(rawConfig.description || '', callData) || `Booked automatically after ${callData.direction} call with ${callData.agent_name || 'AI agent'}`,
-        timezone: rawConfig.timezone,
+        description: resolveTemplate(settings.description || '', call) || defaultNotes(call),
+        timezone: settings.timezone,
     });
+});
 
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
+export const handleHubspotCancelAppointment = withCrm(async ({ crm, settings, call }) => {
+    const meetingId = resolveTemplate(settings.meeting_id || '', call) || (call.metadata?.meeting_id as string);
+    return meetingId ? cancelMeeting(crm, meetingId) : failed('No meeting ID available to cancel');
+});
 
-export async function handleHubspotCancelAppointment(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
+export const handleHubspotUpsertContact = withPhone(({ crm, phone, settings, call }) =>
+    upsertContact(crm, phone, {
+        firstName: resolveTemplate(settings.first_name || '', call) || undefined,
+        tags: tagsForContact(settings, call),
+    }));
 
-    const rawConfig = action.config as Record<string, string>;
-    const meetingId = resolveTemplate(rawConfig.meeting_id || '', callData) ||
-        (callData.metadata?.meeting_id as string);
+export const handleHubspotAddCallNote = withContact(({ crm, contact, settings, call }) =>
+    addCallNoteToContact(crm, contact.id, {
+        direction: call.direction,
+        duration_seconds: call.duration_seconds,
+        agent_name: call.agent_name,
+        summary: call.summary,
+        transcript: call.transcript,
+        recording_url: call.recording_url,
+        sentiment: call.sentiment,
+    }, noteOptions(settings)));
 
-    if (!meetingId) {
-        return { success: false, error: 'No meeting ID available to cancel' };
-    }
+export const handleHubspotTriggerWorkflow = withContact(async ({ crm, contact, settings }) =>
+    settings.workflow_id
+        ? triggerWorkflow(crm, contact.id, settings.workflow_id)
+        : failed('HubSpot Workflow ID not configured'));
 
-    const { cancelMeeting } = await import('@/lib/integrations/hubspot');
-    const result = await cancelMeeting(hubspotConfig, meetingId);
-
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotUpsertContact(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { upsertContact } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-
-    const tags: string[] = [];
-    if (rawConfig.default_tags) {
-        tags.push(...rawConfig.default_tags.split(',').map(t => t.trim()).filter(Boolean));
-    }
-    if (callData.direction === 'inbound') {
-        tags.push('inbound-call');
-    }
-    if (callData.sentiment?.toLowerCase().includes('positive')) {
-        tags.push('positive-sentiment');
-    } else if (callData.sentiment?.toLowerCase().includes('negative')) {
-        tags.push('negative-sentiment');
-    }
-
-    const result = await upsertContact(hubspotConfig, phoneNumber, {
-        firstName: resolveTemplate(rawConfig.first_name || '', callData) || undefined,
-        tags: tags.length > 0 ? tags : ['ai-voice-call'],
-    });
-
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotAddCallNote(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { searchContactByPhone, addCallNoteToContact } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const contact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (!contact) {
-        return { success: false, error: 'Contact not found' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-
-    const result = await addCallNoteToContact(hubspotConfig, contact.id, {
-        direction: callData.direction,
-        duration_seconds: callData.duration_seconds,
-        agent_name: callData.agent_name,
-        summary: callData.summary,
-        transcript: callData.transcript,
-        recording_url: callData.recording_url,
-        sentiment: callData.sentiment,
-    }, {
-        includeTranscript: rawConfig.include_transcript !== 'false',
-        maxTranscriptLength: rawConfig.max_transcript_length
-            ? safeParseInt(rawConfig.max_transcript_length, 5000) : undefined,
-    });
-
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotTriggerWorkflow(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { searchContactByPhone, triggerWorkflow } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const contact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (!contact) {
-        return { success: false, error: 'Contact not found' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-    const workflowId = rawConfig.workflow_id;
-
-    if (!workflowId) {
-        return { success: false, error: 'HubSpot Workflow ID not configured' };
-    }
-
-    const result = await triggerWorkflow(hubspotConfig, contact.id, workflowId);
-
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
-
-export async function handleHubspotUpdateContactField(
-    action: WorkflowAction,
-    callData: CallData,
-    hubspotConfig?: HubspotConfig,
-): Promise<ActionHandlerResult> {
-    if (!hubspotConfig?.accessToken) {
-        return { success: false, error: 'HubSpot not configured' };
-    }
-
-    const { searchContactByPhone, updateContactProperty } = await import('@/lib/integrations/hubspot');
-
-    const phoneNumber = getPhoneNumber(callData);
-    if (!phoneNumber) {
-        return { success: false, error: 'No phone number available' };
-    }
-
-    const contact = await searchContactByPhone(hubspotConfig, phoneNumber);
-    if (!contact) {
-        return { success: false, error: 'Contact not found' };
-    }
-
-    const rawConfig = action.config as Record<string, string>;
-    const propertyName = rawConfig.property_name;
-    const propertyValue = resolveTemplate(rawConfig.value_template || '', callData);
-
-    if (!propertyName) {
-        return { success: false, error: 'Property name not configured' };
-    }
-
-    const result = await updateContactProperty(hubspotConfig, contact.id, propertyName, propertyValue);
-
-    return result.success
-        ? { success: true }
-        : { success: false, error: result.error };
-}
+export const handleHubspotUpdateContactField = withContact(async ({ crm, contact, settings, call }) =>
+    settings.property_name
+        ? updateContactProperty(crm, contact.id, settings.property_name, resolveTemplate(settings.value_template || '', call))
+        : failed('Property name not configured'));

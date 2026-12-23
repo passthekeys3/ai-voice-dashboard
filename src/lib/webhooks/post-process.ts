@@ -461,51 +461,59 @@ export async function resolveAllIntegrationConfigs(
 async function processInboundStarted(supabase: SupabaseClient, call: ProcessedCall): Promise<void> {
     try {
         const configs = await resolveAllIntegrationConfigs(supabase, call);
-
-        // Auto-create/lookup CRM contacts for inbound callers
-        if (configs.ghl && call.fromNumber) {
-            const { upsertContact } = await import('@/lib/integrations/ghl');
-            await upsertContact(configs.ghl, call.fromNumber, {
-                source: INBOUND_CALL_SOURCE,
-                tags: ['inbound-call', 'ai-receptionist'],
-            });
-        }
-
-        if (configs.hubspot && call.fromNumber) {
-            const { upsertContact } = await import('@/lib/integrations/hubspot');
-            await upsertContact(configs.hubspot, call.fromNumber, {
-                tags: ['inbound-call', 'ai-receptionist'],
-            });
-        }
-
-        // Execute inbound_call_started workflows
-        const { data: workflows } = await supabase
-            .from('workflows')
-            .select('*')
-            .eq('agency_id', call.agencyId)
-            .eq('trigger', 'inbound_call_started')
-            .eq('is_active', true)
-            .or(`agent_id.is.null,agent_id.eq.${call.agentId}`);
-
-        if (workflows && workflows.length > 0) {
-            const callData = buildWorkflowCallData(call);
-            if (configs.slackWebhookUrl) {
-                callData.metadata = { ...(callData.metadata || {}), slack_webhook_url: configs.slackWebhookUrl };
-            }
-
-            const results = await executeWorkflows(
-                workflows as Workflow[], callData,
-                configs.ghl, configs.hubspot, configs.gcal, configs.calendly,
-                { supabase, agencyId: call.agencyId },
-            );
-            for (const result of results) {
-                if (result.actions_failed > 0) {
-                    console.error(`${call.provider} inbound workflow "${result.workflow_name}" errors:`, result.errors);
-                }
-            }
-        }
+        await saveInboundCaller(configs, call);
+        await runWorkflows(supabase, call, ['inbound_call_started'], configs, 'inbound workflow');
     } catch (err) {
         console.error(`${call.provider} inbound call_started processing error:`, err instanceof Error ? err.message : 'Unknown error');
+    }
+}
+
+/** Find or add the caller in each connected CRM */
+async function saveInboundCaller(configs: ResolvedConfigs, call: ProcessedCall): Promise<void> {
+    if (!call.fromNumber) return;
+    const tags = ['inbound-call', 'ai-receptionist'];
+    if (configs.ghl) {
+        const { upsertContact } = await import('@/lib/integrations/ghl');
+        await upsertContact(configs.ghl, call.fromNumber, { source: INBOUND_CALL_SOURCE, tags });
+    }
+    if (configs.hubspot) {
+        const { upsertContact } = await import('@/lib/integrations/hubspot');
+        await upsertContact(configs.hubspot, call.fromNumber, { tags });
+    }
+}
+
+/** Run the agency's active workflows for these triggers. `configs` is looked up only if there are any. */
+async function runWorkflows(
+    supabase: SupabaseClient,
+    call: ProcessedCall,
+    triggers: string[],
+    configs: ResolvedConfigs | undefined,
+    logName: string,
+): Promise<void> {
+    const { data: workflows } = await supabase
+        .from('workflows')
+        .select('*')
+        .eq('agency_id', call.agencyId)
+        .in('trigger', triggers)
+        .eq('is_active', true)
+        .or(`agent_id.is.null,agent_id.eq.${call.agentId}`);
+    if (!workflows || workflows.length === 0) return;
+
+    configs ??= await resolveAllIntegrationConfigs(supabase, call);
+    const callData = buildWorkflowCallData(call);
+    if (configs.slackWebhookUrl) {
+        callData.metadata = { ...callData.metadata, slack_webhook_url: configs.slackWebhookUrl };
+    }
+
+    const results = await executeWorkflows(
+        workflows as Workflow[], callData,
+        configs.ghl, configs.hubspot, configs.gcal, configs.calendly,
+        { supabase, agencyId: call.agencyId },
+    );
+    for (const result of results) {
+        if (result.actions_failed > 0) {
+            console.error(`${call.provider} ${logName} "${result.workflow_name}" errors:`, result.errors);
+        }
     }
 }
 
@@ -518,52 +526,9 @@ async function processCallEnded(supabase: SupabaseClient, call: ProcessedCall): 
         // Forward to client/agency API webhook
         await forwardToApiWebhook(supabase, call, 'ended');
 
-        // Auto-create/lookup CRM contacts for inbound callers (on end too)
-        if (call.direction === 'inbound') {
-            if (configs.ghl && call.fromNumber) {
-                const { upsertContact } = await import('@/lib/integrations/ghl');
-                await upsertContact(configs.ghl, call.fromNumber, {
-                    source: INBOUND_CALL_SOURCE,
-                    tags: ['inbound-call', 'ai-receptionist'],
-                });
-            }
-            if (configs.hubspot && call.fromNumber) {
-                const { upsertContact } = await import('@/lib/integrations/hubspot');
-                await upsertContact(configs.hubspot, call.fromNumber, {
-                    tags: ['inbound-call', 'ai-receptionist'],
-                });
-            }
-        }
-
-        // Fetch matching workflows
-        const triggers = ['call_ended'];
-        if (call.direction === 'inbound') triggers.push('inbound_call_ended');
-
-        const { data: workflows } = await supabase
-            .from('workflows')
-            .select('*')
-            .eq('agency_id', call.agencyId)
-            .in('trigger', triggers)
-            .eq('is_active', true)
-            .or(`agent_id.is.null,agent_id.eq.${call.agentId}`);
-
-        if (workflows && workflows.length > 0) {
-            const callData = buildWorkflowCallData(call);
-            if (configs.slackWebhookUrl) {
-                callData.metadata = { ...(callData.metadata || {}), slack_webhook_url: configs.slackWebhookUrl };
-            }
-
-            const results = await executeWorkflows(
-                workflows as Workflow[], callData,
-                configs.ghl, configs.hubspot, configs.gcal, configs.calendly,
-                { supabase, agencyId: call.agencyId },
-            );
-            for (const result of results) {
-                if (result.actions_failed > 0) {
-                    console.error(`${call.provider} workflow "${result.workflow_name}" errors:`, result.errors);
-                }
-            }
-        }
+        const inbound = call.direction === 'inbound';
+        if (inbound) await saveInboundCaller(configs, call);
+        await runWorkflows(supabase, call, inbound ? ['call_ended', 'inbound_call_ended'] : ['call_ended'], configs, 'workflow');
     } catch (err) {
         console.error(`${call.provider} workflow processing error:`, err instanceof Error ? err.message : 'Unknown error');
     }
@@ -593,16 +558,6 @@ export async function processCallAnalyzed(
             return;
         }
 
-        const { data: workflows } = await supabase
-            .from('workflows')
-            .select('*')
-            .eq('agency_id', agent.agency_id)
-            .eq('trigger', 'call_analyzed')
-            .eq('is_active', true)
-            .or(`agent_id.is.null,agent_id.eq.${agent.id}`);
-
-        if (!workflows || workflows.length === 0) return;
-
         const call: ProcessedCall = {
             callId: row.external_id,
             agentId: agent.id,
@@ -628,22 +583,7 @@ export async function processCallAnalyzed(
             resolvedKeySource: {},
         };
 
-        const configs = await resolveAllIntegrationConfigs(supabase, call);
-        const callData = buildWorkflowCallData(call);
-        if (configs.slackWebhookUrl) {
-            callData.metadata = { ...(callData.metadata || {}), slack_webhook_url: configs.slackWebhookUrl };
-        }
-
-        const results = await executeWorkflows(
-            workflows as Workflow[], callData,
-            configs.ghl, configs.hubspot, configs.gcal, configs.calendly,
-            { supabase, agencyId: agent.agency_id },
-        );
-        for (const result of results) {
-            if (result.actions_failed > 0) {
-                console.error(`${call.provider} call_analyzed workflow "${result.workflow_name}" errors:`, result.errors);
-            }
-        }
+        await runWorkflows(supabase, call, ['call_analyzed'], undefined, 'call_analyzed workflow');
     } catch (err) {
         console.error('call_analyzed workflow processing error:', err instanceof Error ? err.message : 'Unknown error');
     }

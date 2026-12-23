@@ -1,0 +1,392 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ghl steps > handleGhlAddCallNote 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["addCallNoteToContact","k1",{"agentName":"Riley","direction":"outbound","durationSeconds":10,"recordingUrl":"https://r","sentiment":"negative","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["addCallNoteToContact","k1",{"agentName":"Riley","direction":"outbound","durationSeconds":10,"recordingUrl":"https://r","sentiment":"negative","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":true}]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":true}]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"direction":"inbound","durationSeconds":60,"recordingUrl":"https://r","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"direction":"inbound","durationSeconds":60,"recordingUrl":"https://r","transcript":"Hello"},{"includeTranscript":true}]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlAddTags 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["old","always","call","happy","long"]]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactTags","k1",["old","always","call","sad","short"]]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactTags","k1",["old","always"]]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["old","always","call","happy","long"]]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["old","always"]]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["old","always","call"]]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["old","always"]]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlBookAppointment 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["bookNextAvailableAppointment",{"appointmentDurationMinutes":45,"calendarId":"cal","daysAhead":3,"notes":"N Asked about prices","phoneNumber":"+15550001","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["bookNextAvailableAppointment",{"appointmentDurationMinutes":45,"calendarId":"cal","daysAhead":3,"notes":"N Asked about prices","phoneNumber":"+15550001","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["bookNextAvailableAppointment",{"appointmentDurationMinutes":45,"calendarId":"cal","daysAhead":3,"notes":"N Asked about prices","phoneNumber":"+15550002","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "bad short outbound, no settings": "{"result":{"error":"Calendar ID not configured","success":false},"sent":[]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["bookNextAvailableAppointment",{"appointmentDurationMinutes":45,"calendarId":"cal","daysAhead":3,"notes":"N Asked about prices","phoneNumber":"+15550001","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "good long inbound, no settings": "{"result":{"error":"Calendar ID not configured","success":false},"sent":[]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["bookNextAvailableAppointment",{"appointmentDurationMinutes":45,"calendarId":"cal","daysAhead":3,"notes":"N Asked about prices","phoneNumber":"+15550001","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["bookNextAvailableAppointment",{"appointmentDurationMinutes":45,"calendarId":"cal","daysAhead":3,"notes":"N ","phoneNumber":"+15550001","timezone":"America/New_York","title":"Call with "}]]}",
+  "plain with little known, no settings": "{"result":{"error":"Calendar ID not configured","success":false},"sent":[]}",
+}
+`;
+
+exports[`ghl steps > handleGhlCancelAppointment 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["cancelAppointment","from-config"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["cancelAppointment","from-config"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["cancelAppointment","from-config"]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["cancelAppointment","appt"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["cancelAppointment","from-config"]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["cancelAppointment","appt"]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["cancelAppointment","from-config"]]}",
+  "no number, all settings": "{"result":{"success":true},"sent":[["cancelAppointment","from-config"]]}",
+  "no number, no settings": "{"result":{"success":true},"sent":[["cancelAppointment","appt"]]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["cancelAppointment","from-config"]]}",
+  "plain with little known, no settings": "{"result":{"error":"No appointment ID available to cancel","success":false},"sent":[]}",
+}
+`;
+
+exports[`ghl steps > handleGhlCreateContact 1`] = `
+{
+  "CRM refuses": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Failed to create contact","success":false},"sent":[["searchContactByPhone","+15550001"],["createContact",{"phone":"+15550001","source":"AI Call","tags":["one","two"]}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["createContact",{"phone":"+15550001","source":"AI Call","tags":["one","two"]}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlLeadScore 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","score",75]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactCustomField","k1","score",25]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactCustomField","k1","lead_score",25]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","score",75]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","lead_score",95]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","score",40]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","lead_score",50]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlLogCall 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["logCallToGHL",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["logCallToGHL",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["logCallToGHL",{"agentName":"Riley","direction":"outbound","durationSeconds":10,"phoneNumber":"+15550002","recordingUrl":"https://r","sentiment":"negative","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["logCallToGHL",{"agentName":"Riley","direction":"outbound","durationSeconds":10,"phoneNumber":"+15550002","recordingUrl":"https://r","sentiment":"negative","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["logCallToGHL",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["logCallToGHL",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["logCallToGHL",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["logCallToGHL",{"direction":"inbound","durationSeconds":60,"phoneNumber":"+15550001","recordingUrl":"https://r","transcript":"Hello"}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["logCallToGHL",{"direction":"inbound","durationSeconds":60,"phoneNumber":"+15550001","recordingUrl":"https://r","transcript":"Hello"}]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlTriggerWorkflow 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["triggerContactWorkflow","k1","w1"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["triggerContactWorkflow","k1","w1"]]}",
+  "bad short outbound, no settings": "{"result":{"error":"GHL Workflow ID not configured","success":false},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["triggerContactWorkflow","k1","w1"]]}",
+  "good long inbound, no settings": "{"result":{"error":"GHL Workflow ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["triggerContactWorkflow","k1","w1"]]}",
+  "plain with little known, no settings": "{"result":{"error":"GHL Workflow ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlUpdateContactField 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","f1","F inbound"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactCustomField","k1","f1","F outbound"]]}",
+  "bad short outbound, no settings": "{"result":{"error":"Field key not configured","success":false},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","f1","F inbound"]]}",
+  "good long inbound, no settings": "{"result":{"error":"Field key not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactCustomField","k1","f1","F inbound"]]}",
+  "plain with little known, no settings": "{"result":{"error":"Field key not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlUpdatePipeline 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactPipeline","k1","p1","s-good","Riley Call Lead"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactPipeline","k1","p1","s-bad","Riley Call Lead"]]}",
+  "bad short outbound, no settings": "{"result":{"error":"Pipeline ID not configured","success":false},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactPipeline","k1","p1","s-good","Riley Call Lead"]]}",
+  "good long inbound, no settings": "{"result":{"error":"Pipeline ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactPipeline","k1","p1","s-default","AI Call Lead"]]}",
+  "plain with little known, no settings": "{"result":{"error":"Pipeline ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`ghl steps > handleGhlUpsertContact 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["upsertContact","+15550001",{"customFields":[{"key":"score","value":"C inbound"}],"source":"Website","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["upsertContact","+15550001",{"customFields":[{"key":"score","value":"C inbound"}],"source":"Website","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["upsertContact","+15550002",{"customFields":[{"key":"score","value":"C outbound"}],"source":"Website","tags":["a","b","negative-sentiment"]}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["upsertContact","+15550002",{"source":"AI Call","tags":["negative-sentiment"]}]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"customFields":[{"key":"score","value":"C inbound"}],"source":"Website","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"source":"AI Call","tags":["inbound-call","positive-sentiment"]}]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"customFields":[{"key":"score","value":"C inbound"}],"source":"Website","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"GoHighLevel not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"customFields":[{"key":"score","value":"C inbound"}],"source":"Website","tags":["a","b","inbound-call"]}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"source":"AI Call","tags":["inbound-call"]}]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotAddCallNote 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"agent_name":"Riley","direction":"inbound","duration_seconds":400,"recording_url":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["addCallNoteToContact","k1",{"agent_name":"Riley","direction":"outbound","duration_seconds":10,"recording_url":"https://r","sentiment":"negative","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["addCallNoteToContact","k1",{"agent_name":"Riley","direction":"outbound","duration_seconds":10,"recording_url":"https://r","sentiment":"negative","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":true}]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"agent_name":"Riley","direction":"inbound","duration_seconds":400,"recording_url":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"agent_name":"Riley","direction":"inbound","duration_seconds":400,"recording_url":"https://r","sentiment":"Positive","summary":"Asked about prices","transcript":"Hello"},{"includeTranscript":true}]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"direction":"inbound","duration_seconds":60,"recording_url":"https://r","transcript":"Hello"},{"includeTranscript":false,"maxTranscriptLength":900}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["addCallNoteToContact","k1",{"direction":"inbound","duration_seconds":60,"recording_url":"https://r","transcript":"Hello"},{"includeTranscript":true}]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotAddTags 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["always","call","happy","long"]]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactTags","k1",["always","call","sad","short"]]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactTags","k1",[]]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["always","call","happy","long"]]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",[]]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",["always","call"]]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactTags","k1",[]]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotBookAppointment 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["bookNextAvailableMeeting",{"description":"D Asked about prices","endTime":"2026-01-08T09:45:00.000Z","phoneNumber":"+15550001","startTime":"2026-01-08T09:00:00.000Z","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["bookNextAvailableMeeting",{"description":"D Asked about prices","endTime":"2026-01-08T09:45:00.000Z","phoneNumber":"+15550001","startTime":"2026-01-08T09:00:00.000Z","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["bookNextAvailableMeeting",{"description":"D Asked about prices","endTime":"2026-01-08T09:45:00.000Z","phoneNumber":"+15550002","startTime":"2026-01-08T09:00:00.000Z","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["bookNextAvailableMeeting",{"description":"Booked automatically after outbound call with Riley","endTime":"2026-01-06T10:30:00.000Z","phoneNumber":"+15550002","startTime":"2026-01-06T10:00:00.000Z","title":"Riley Call Follow-up"}]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["bookNextAvailableMeeting",{"description":"D Asked about prices","endTime":"2026-01-08T09:45:00.000Z","phoneNumber":"+15550001","startTime":"2026-01-08T09:00:00.000Z","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["bookNextAvailableMeeting",{"description":"Booked automatically after inbound call with Riley","endTime":"2026-01-06T10:30:00.000Z","phoneNumber":"+15550001","startTime":"2026-01-06T10:00:00.000Z","title":"Riley Call Follow-up"}]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["bookNextAvailableMeeting",{"description":"D Asked about prices","endTime":"2026-01-08T09:45:00.000Z","phoneNumber":"+15550001","startTime":"2026-01-08T09:00:00.000Z","timezone":"America/New_York","title":"Call with Riley"}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["bookNextAvailableMeeting",{"description":"D ","endTime":"2026-01-08T09:45:00.000Z","phoneNumber":"+15550001","startTime":"2026-01-08T09:00:00.000Z","timezone":"America/New_York","title":"Call with "}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["bookNextAvailableMeeting",{"description":"Booked automatically after inbound call with AI agent","endTime":"2026-01-06T10:30:00.000Z","phoneNumber":"+15550001","startTime":"2026-01-06T10:00:00.000Z","title":"AI Call Follow-up"}]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotCancelAppointment 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["cancelMeeting","from-config"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["cancelMeeting","from-config"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["cancelMeeting","from-config"]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["cancelMeeting","meet"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["cancelMeeting","from-config"]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["cancelMeeting","meet"]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["cancelMeeting","from-config"]]}",
+  "no number, all settings": "{"result":{"success":true},"sent":[["cancelMeeting","from-config"]]}",
+  "no number, no settings": "{"result":{"success":true},"sent":[["cancelMeeting","meet"]]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["cancelMeeting","from-config"]]}",
+  "plain with little known, no settings": "{"result":{"error":"No meeting ID available to cancel","success":false},"sent":[]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotCreateContact 1`] = `
+{
+  "CRM refuses": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Failed to create contact","success":false},"sent":[["searchContactByPhone","+15550001"],["createContact",{"firstName":"Sam","leadStatus":"OPEN","phone":"+15550001"}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["createContact",{"firstName":"Sam","leadStatus":"OPEN","phone":"+15550001"}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotLeadScore 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","score","75"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactProperty","k1","score","25"]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactProperty","k1","ai_lead_score","25"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","score","75"]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","ai_lead_score","95"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","score","40"]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","ai_lead_score","50"]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotLogCall 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["logCallToHubSpot",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","startedAt":"2026-01-05T10:00:00.000Z","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["logCallToHubSpot",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","startedAt":"2026-01-05T10:00:00.000Z","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["logCallToHubSpot",{"agentName":"Riley","direction":"outbound","durationSeconds":10,"phoneNumber":"+15550002","recordingUrl":"https://r","sentiment":"negative","startedAt":"2026-01-05T10:00:00.000Z","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["logCallToHubSpot",{"agentName":"Riley","direction":"outbound","durationSeconds":10,"phoneNumber":"+15550002","recordingUrl":"https://r","sentiment":"negative","startedAt":"2026-01-05T10:00:00.000Z","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["logCallToHubSpot",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","startedAt":"2026-01-05T10:00:00.000Z","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["logCallToHubSpot",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","startedAt":"2026-01-05T10:00:00.000Z","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["logCallToHubSpot",{"agentName":"Riley","direction":"inbound","durationSeconds":400,"phoneNumber":"+15550001","recordingUrl":"https://r","sentiment":"Positive","startedAt":"2026-01-05T10:00:00.000Z","summary":"Asked about prices","transcript":"Hello"}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["logCallToHubSpot",{"direction":"inbound","durationSeconds":60,"phoneNumber":"+15550001","recordingUrl":"https://r","startedAt":"2026-01-05T10:00:00.000Z","transcript":"Hello"}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["logCallToHubSpot",{"direction":"inbound","durationSeconds":60,"phoneNumber":"+15550001","recordingUrl":"https://r","startedAt":"2026-01-05T10:00:00.000Z","transcript":"Hello"}]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotTriggerWorkflow 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["triggerWorkflow","k1","w1"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["triggerWorkflow","k1","w1"]]}",
+  "bad short outbound, no settings": "{"result":{"error":"HubSpot Workflow ID not configured","success":false},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["triggerWorkflow","k1","w1"]]}",
+  "good long inbound, no settings": "{"result":{"error":"HubSpot Workflow ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["triggerWorkflow","k1","w1"]]}",
+  "plain with little known, no settings": "{"result":{"error":"HubSpot Workflow ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotUpdateContact 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContact","k1",{"hs_lead_status":"WARM","prop":"V inbound"}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContact","k1",{"hs_lead_status":"COLD","prop":"V outbound"}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContact","k1",{"hs_lead_status":"WARM","prop":"V inbound"}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContact","k1",{"hs_lead_status":"NEW","prop":"V inbound"}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotUpdateContactField 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","score","F inbound"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactProperty","k1","score","F outbound"]]}",
+  "bad short outbound, no settings": "{"result":{"error":"Property name not configured","success":false},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","score","F inbound"]]}",
+  "good long inbound, no settings": "{"result":{"error":"Property name not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactProperty","k1","score","F inbound"]]}",
+  "plain with little known, no settings": "{"result":{"error":"Property name not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotUpdatePipeline 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["searchContactByPhone","+15550001"],["updateContactPipeline","k1","p1","s-good","Riley Call Lead"]]}",
+  "CRM refuses a new contact": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550002"],["updateContactPipeline","k1","p1","s-bad","Riley Call Lead"]]}",
+  "bad short outbound, no settings": "{"result":{"error":"Pipeline ID not configured","success":false},"sent":[["searchContactByPhone","+15550002"]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactPipeline","k1","p1","s-good","Riley Call Lead"]]}",
+  "good long inbound, no settings": "{"result":{"error":"Pipeline ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no contact yet": "{"result":{"error":"Contact not found","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["searchContactByPhone","+15550001"],["updateContactPipeline","k1","p1","s-default","AI Call Lead"]]}",
+  "plain with little known, no settings": "{"result":{"error":"Pipeline ID not configured","success":false},"sent":[["searchContactByPhone","+15550001"]]}",
+}
+`;
+
+exports[`hubspot steps > handleHubspotUpsertContact 1`] = `
+{
+  "CRM refuses": "{"result":{"error":"CRM said no","success":false},"sent":[["upsertContact","+15550001",{"firstName":"Sam","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "CRM refuses a new contact": "{"result":{"error":"CRM said no","success":false},"sent":[["upsertContact","+15550001",{"firstName":"Sam","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "bad short outbound, all settings": "{"result":{"success":true},"sent":[["upsertContact","+15550002",{"firstName":"Sam","tags":["a","b","negative-sentiment"]}]]}",
+  "bad short outbound, no settings": "{"result":{"success":true},"sent":[["upsertContact","+15550002",{"tags":["negative-sentiment"]}]]}",
+  "good long inbound, all settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"firstName":"Sam","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "good long inbound, no settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"tags":["inbound-call","positive-sentiment"]}]]}",
+  "no contact yet": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"firstName":"Sam","tags":["a","b","inbound-call","positive-sentiment"]}]]}",
+  "no number, all settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "no number, no settings": "{"result":{"error":"No phone number available","success":false},"sent":[]}",
+  "not connected": "{"result":{"error":"HubSpot not configured","success":false},"sent":[]}",
+  "plain with little known, all settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"firstName":"Sam","tags":["a","b","inbound-call"]}]]}",
+  "plain with little known, no settings": "{"result":{"success":true},"sent":[["upsertContact","+15550001",{"tags":["inbound-call"]}]]}",
+}
+`;

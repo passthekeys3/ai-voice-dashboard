@@ -205,7 +205,7 @@ export function StripeConnectSection({ currentTier }: { currentTier?: PlanTier |
     // ---- Tier gate: Stripe Connect requires Growth+ ----
     if (!currentTier || !hasFeature(currentTier, 'stripe_connect')) {
         return (
-            <TierGateCard currentTier={currentTier ?? null} requiredFeature="stripe_connect" label="Stripe Connect Client Billing" />
+            <TierGateCard requiredFeature="stripe_connect" label="Stripe Connect Client Billing" />
         );
     }
 

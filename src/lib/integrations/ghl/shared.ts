@@ -3,8 +3,9 @@
  * All GHL submodules import from here to avoid duplication.
  */
 
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
+
 export const GHL_API_BASE = 'https://services.leadconnectorhq.com';
-export const GHL_API_TIMEOUT = 15_000;
 
 /** Standard GHL API headers */
 const GHL_HEADERS = {
@@ -67,7 +68,7 @@ export async function ghlFetch<T>(
                 ...(calendar ? GHL_CALENDAR_HEADERS : GHL_HEADERS),
             },
             ...(body ? { body: JSON.stringify(body) } : {}),
-            signal: AbortSignal.timeout(GHL_API_TIMEOUT),
+            signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
         });
 
         if (!response.ok) {

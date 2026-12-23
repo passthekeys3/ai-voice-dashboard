@@ -277,7 +277,7 @@ export function CustomDomainSettings({ currentTier }: { currentTier?: PlanTier |
     // ---- Tier gate: Custom domains: white_label feature (all plans) ----
     if (!currentTier || !hasFeature(currentTier, 'white_label')) {
         return (
-            <TierGateCard currentTier={currentTier ?? null} requiredFeature="white_label" label="White-Label & Custom Domains" />
+            <TierGateCard requiredFeature="white_label" label="White-Label & Custom Domains" />
         );
     }
 

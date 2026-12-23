@@ -8,8 +8,9 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { GHL_API_BASE, GHL_API_TIMEOUT } from './shared';
+import { GHL_API_BASE } from './shared';
 import { getValidAccessToken } from './auth';
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
 export interface StoredGhlConfig {
     access_token?: string | null;
@@ -55,7 +56,7 @@ export async function uninstallGhlApp(args: {
                     'Version': '2021-07-28',
                 },
                 body: JSON.stringify({ locationId }),
-                signal: AbortSignal.timeout(GHL_API_TIMEOUT),
+                signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
             },
         );
         if (!response.ok) {

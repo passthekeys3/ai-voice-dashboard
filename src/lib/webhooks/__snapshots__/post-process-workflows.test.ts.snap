@@ -1,0 +1,42 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`workflows after a call > does the same at every point 1`] = `
+{
+  "analysis arrives": [
+    "["asked for workflows",["select","*"],["eq","agency_id","ag1"],["in","trigger",["call_analyzed"]],["eq","is_active",true],["or","agent_id.is.null,agent_id.eq.a1"]]",
+    "["workflows",["w1"],{"m":1,"slack_webhook_url":"https://slack"},{"apiKey":"g","locationId":"l"},{"accessToken":"h"},null,null,["supabase","agencyId"]]",
+    "["retell call_analyzed workflow \\"Mine\\" errors:",["no"]]",
+  ],
+  "analysis arrives, no workflows": [
+    "["asked for workflows",["select","*"],["eq","agency_id","ag1"],["in","trigger",["call_analyzed"]],["eq","is_active",true],["or","agent_id.is.null,agent_id.eq.a1"]]",
+  ],
+  "inbound ends": [
+    "["ghl contact",{"apiKey":"g","locationId":"l"},"+1555",{"source":"AI Inbound Call","tags":["inbound-call","ai-receptionist"]}]",
+    "["hubspot contact",{"accessToken":"h"},"+1555",{"tags":["inbound-call","ai-receptionist"]}]",
+    "["asked for workflows",["select","*"],["eq","agency_id","ag1"],["in","trigger",["call_ended","inbound_call_ended"]],["eq","is_active",true],["or","agent_id.is.null,agent_id.eq.a1"]]",
+    "["workflows",["w1"],{"m":1,"slack_webhook_url":"https://slack"},{"apiKey":"g","locationId":"l"},{"accessToken":"h"},null,null,["supabase","agencyId"]]",
+    "["retell workflow \\"Mine\\" errors:",["no"]]",
+  ],
+  "inbound ends, hidden number": [
+    "["asked for workflows",["select","*"],["eq","agency_id","ag1"],["in","trigger",["call_ended","inbound_call_ended"]],["eq","is_active",true],["or","agent_id.is.null,agent_id.eq.a1"]]",
+    "["workflows",["w1"],{"m":1,"slack_webhook_url":"https://slack"},{"apiKey":"g","locationId":"l"},{"accessToken":"h"},null,null,["supabase","agencyId"]]",
+    "["retell workflow \\"Mine\\" errors:",["no"]]",
+  ],
+  "inbound starts": [
+    "["ghl contact",{"apiKey":"g","locationId":"l"},"+1555",{"source":"AI Inbound Call","tags":["inbound-call","ai-receptionist"]}]",
+    "["hubspot contact",{"accessToken":"h"},"+1555",{"tags":["inbound-call","ai-receptionist"]}]",
+    "["asked for workflows",["select","*"],["eq","agency_id","ag1"],["in","trigger",["inbound_call_started"]],["eq","is_active",true],["or","agent_id.is.null,agent_id.eq.a1"]]",
+    "["workflows",["w1"],{"m":1,"slack_webhook_url":"https://slack"},{"apiKey":"g","locationId":"l"},{"accessToken":"h"},null,null,["supabase","agencyId"]]",
+    "["retell inbound workflow \\"Mine\\" errors:",["no"]]",
+  ],
+  "inbound starts, nothing connected or set up": [
+    "["asked for workflows",["select","*"],["eq","agency_id","ag1"],["in","trigger",["inbound_call_started"]],["eq","is_active",true],["or","agent_id.is.null,agent_id.eq.a1"]]",
+  ],
+  "outbound ends": [
+    "["asked for workflows",["select","*"],["eq","agency_id","ag1"],["in","trigger",["call_ended"]],["eq","is_active",true],["or","agent_id.is.null,agent_id.eq.a1"]]",
+    "["workflows",["w1"],{"m":1,"slack_webhook_url":"https://slack"},{"apiKey":"g","locationId":"l"},{"accessToken":"h"},null,null,["supabase","agencyId"]]",
+    "["retell workflow \\"Mine\\" errors:",["no"]]",
+  ],
+  "outbound starts": [],
+}
+`;

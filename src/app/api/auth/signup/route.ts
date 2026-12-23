@@ -7,7 +7,7 @@ import { welcomeEmail } from '@/lib/email/templates';
 import { sendVerificationEmail } from '@/lib/auth/verification-email';
 import { safeParseJson } from '@/lib/validation';
 import { cleanIntent } from '@/lib/onboarding/signup-intent';
-import { BETA_PRICE_ID, TRIAL_PRICE_ID } from '@/lib/billing/tiers';
+import { createAgency, trialFor } from '@/lib/onboarding/new-agency';
 
 // Use admin client to bypass RLS for signup
 // Created lazily so importing this module (e.g. during `next build` page-data
@@ -94,27 +94,8 @@ export async function POST(request: NextRequest) {
         }
 
         // Validate promo code BEFORE creating auth user to avoid cleanup race conditions
-        const betaPromoCode = process.env.BETA_PROMO_CODE;
-        const betaEndDateStr = process.env.BETA_TRIAL_END_DATE; // e.g. "2026-04-30"
-        const isBeta = !!(
-            promoCode &&
-            typeof promoCode === 'string' &&
-            betaPromoCode &&
-            promoCode.trim().toLowerCase() === betaPromoCode.trim().toLowerCase()
-        );
-
-        if (promoCode && !isBeta) {
-            return NextResponse.json({ error: 'Invalid promo code' }, { status: 400 });
-        }
-
-        // A beta code past its end date would create an account whose trial is already over
-        const betaEndDate = betaEndDateStr ? new Date(betaEndDateStr + 'T23:59:59.999Z') : null;
-        if (isBeta && betaEndDate && (isNaN(betaEndDate.getTime()) || betaEndDate.getTime() <= Date.now())) {
-            return NextResponse.json(
-                { error: 'This promo code has expired. You can still sign up without it for a free trial.' },
-                { status: 400 }
-            );
-        }
+        const trial = trialFor(promoCode);
+        if ('problem' in trial) return NextResponse.json({ error: trial.problem }, { status: 400 });
 
         // Create user with admin client
         // email_confirm: true = auto-confirmed (no verification email needed)
@@ -145,65 +126,11 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Failed to create user' }, { status: 500 });
         }
 
-        // Create agency with free trial (7 days standard, or beta end date for beta users)
-        const baseSlug = sanitizedAgencyName.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'agency';
-        const generateSlug = () => `${baseSlug}-${Math.random().toString(36).slice(2, 10)}`;
-        const slug = generateSlug();
-        const trialDays = parseInt(process.env.TRIAL_DAYS || '7', 10);
-
-        let trialEnd: Date;
-        if (isBeta && betaEndDate) {
-            trialEnd = betaEndDate;
-        } else {
-            trialEnd = new Date();
-            trialEnd.setDate(trialEnd.getDate() + trialDays);
-        }
-
-        const agencyInsert: Record<string, unknown> = {
-            name: sanitizedAgencyName,
-            slug,
-            branding: {
-                primary_color: '#0f172a',
-                secondary_color: '#1e293b',
-                accent_color: '#3b82f6',
-                company_name: sanitizedAgencyName,
-            },
-            subscription_status: 'trialing',
-            subscription_current_period_end: trialEnd.toISOString(),
-            // Full Agency access until the trial (or beta) ends
-            subscription_price_id: isBeta ? BETA_PRICE_ID : TRIAL_PRICE_ID,
-            beta_ends_at: trialEnd.toISOString(),
-            ...(isBeta ? { is_beta: true } : {}),
-        };
-
-        // Retry with new slug on unique constraint violation
-        let agency: Record<string, unknown> | null = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
-            if (attempt > 0) agencyInsert.slug = generateSlug();
-            const { data, error: agencyError } = await getSupabaseAdmin()
-                .from('agencies')
-                .insert(agencyInsert)
-                .select()
-                .single();
-
-            if (!agencyError) {
-                agency = data;
-                break;
-            }
-
-            // Retry on unique constraint violation (slug collision)
-            if (agencyError.code === '23505' && attempt < 2) continue;
-
+        const agency = await createAgency(getSupabaseAdmin(), sanitizedAgencyName, trial);
+        if ('error' in agency) {
             // Cleanup: delete the user if agency creation fails
             await getSupabaseAdmin().auth.admin.deleteUser(authData.user.id);
-            return NextResponse.json(
-                { error: 'Failed to create agency' },
-                { status: 500 }
-            );
-        }
-
-        if (!agency) {
-            await getSupabaseAdmin().auth.admin.deleteUser(authData.user.id);
+            console.error('[SIGNUP] Agency creation failed:', agency.error);
             return NextResponse.json({ error: 'Failed to create agency' }, { status: 500 });
         }
 
@@ -237,9 +164,9 @@ export async function POST(request: NextRequest) {
                     ...welcomeEmail({
                         userName: sanitizedName,
                         agencyName: sanitizedAgencyName,
-                        trialDays: isBeta ? undefined : trialDays,
-                        isBeta,
-                        betaEndDate: isBeta ? trialEnd : undefined,
+                        trialDays: trial.isBeta ? undefined : trial.days,
+                        isBeta: trial.isBeta,
+                        betaEndDate: trial.isBeta ? trial.end : undefined,
                     }),
                 }).catch(() => { /* logged inside sendEmail */ })
             );

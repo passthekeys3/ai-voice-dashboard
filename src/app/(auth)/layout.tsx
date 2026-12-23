@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Image from 'next/image';
-import { getAgencyFromDomain, isPlatformDomain } from '@/lib/getAgencyFromDomain';
+import { getAgencyFromDomain } from '@/lib/getAgencyFromDomain';
+import { isPlatformDomain } from '@/lib/platform-domains';
 import { DEFAULT_AGENCY_BRANDING } from '@/types/database';
 
 export const metadata: Metadata = {

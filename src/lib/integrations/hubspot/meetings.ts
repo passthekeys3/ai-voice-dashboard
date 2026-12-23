@@ -7,8 +7,9 @@
  */
 
 import type { HubSpotConfig, HubSpotMeeting } from './shared';
-import { hubspotFetch, HUBSPOT_API_BASE, HUBSPOT_API_TIMEOUT } from './shared';
+import { hubspotFetch, HUBSPOT_API_BASE } from './shared';
 import { upsertContact } from './contacts';
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
 
 /**
  * Create a meeting engagement and associate it with a contact.
@@ -96,7 +97,7 @@ export async function getMeetingsByContact(
                     'Authorization': `Bearer ${config.accessToken}`,
                     'Content-Type': 'application/json',
                 },
-                signal: AbortSignal.timeout(HUBSPOT_API_TIMEOUT),
+                signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
                 body: JSON.stringify({
                     inputs: meetingIds.map(id => ({ id })),
                     properties: [

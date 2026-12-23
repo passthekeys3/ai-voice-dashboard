@@ -11,15 +11,21 @@ import { workflowTemplates } from './templates';
 
 const read = (file: string) => readFileSync(join(process.cwd(), 'src/lib/workflows', file), 'utf8');
 const handlers = ['ghl', 'hubspot', 'google-calendar', 'calendly', 'communication', 'webhook'].map(f => read(`actions/${f}.ts`)).join('\n');
+const shared = [...read('actions/crm.ts').matchAll(/^export (?:async )?(?:function|const) (\w+)[\s\S]*?(?=\n\n|$(?![\s\S]))/gm)];
 
 /** Config keys the action's handler reads, taken from its source */
 function keysRead(type: string): Set<string> {
     const name = 'handle' + type.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join('');
-    const start = handlers.indexOf(`export async function ${name}(`);
+    const start = handlers.search(new RegExp(`export (?:async function ${name}\\(|const ${name} = )`));
     if (start < 0) throw new Error(`No handler ${name}`);
     const end = handlers.indexOf('\nexport ', start + 1);
-    const body = handlers.slice(start, end < 0 ? undefined : end);
-    return new Set([...body.matchAll(/\b(?:rawConfig|config|action\.config)\??\.(\w+)/g)].map(m => m[1]));
+    let body = handlers.slice(start, end < 0 ? undefined : end);
+    // What the CRM steps read through a shared helper
+    for (const [source, helper] of shared) if (body.includes(`${helper}(`)) body += source;
+    return new Set([
+        ...[...body.matchAll(/\b(?:rawConfig|config|settings|action\.config)\??\.(\w+)/g)].map(m => m[1]),
+        ...[...body.matchAll(/settings\[`\$\{mood\}(\w+)`\]/g)].flatMap(m => [`positive${m[1]}`, `negative${m[1]}`]),
+    ]);
 }
 
 const unread = (type: string, keys: string[]) => {

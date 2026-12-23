@@ -27,42 +27,8 @@ export interface Post extends PostMeta {
     content: string;
 }
 
-export function getAllPosts(): PostMeta[] {
-    if (!fs.existsSync(CONTENT_DIR)) return [];
-
-    const files = fs.readdirSync(CONTENT_DIR).filter((f) => f.endsWith('.mdx'));
-
-    const posts = files.map((filename) => {
-        const slug = filename.replace(/\.mdx$/, '');
-        const filePath = path.join(CONTENT_DIR, filename);
-        const fileContent = fs.readFileSync(filePath, 'utf-8');
-        const { data, content } = matter(fileContent);
-        const stats = readingTime(content);
-
-        return {
-            slug,
-            title: data.title || slug,
-            seoTitle: data.seoTitle,
-            description: data.description || '',
-            date: data.date || '',
-            lastModified: data.lastModified || data.date || '',
-            author: data.author || 'BuildVoiceAI Team',
-            tags: data.tags || [],
-            readingTime: stats.text,
-        };
-    });
-
-    return posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-}
-
-export function getPostBySlug(slug: string): Post | null {
-    const filePath = path.join(CONTENT_DIR, `${slug}.mdx`);
-    if (!fs.existsSync(filePath)) return null;
-
-    const fileContent = fs.readFileSync(filePath, 'utf-8');
-    const { data, content } = matter(fileContent);
-    const stats = readingTime(content);
-
+function readPost(slug: string): Post {
+    const { data, content } = matter(fs.readFileSync(path.join(CONTENT_DIR, `${slug}.mdx`), 'utf-8'));
     return {
         slug,
         title: data.title || slug,
@@ -72,9 +38,26 @@ export function getPostBySlug(slug: string): Post | null {
         lastModified: data.lastModified || data.date || '',
         author: data.author || 'BuildVoiceAI Team',
         tags: data.tags || [],
-        readingTime: stats.text,
+        readingTime: readingTime(content).text,
         content,
     };
+}
+
+export function getAllPosts(): PostMeta[] {
+    if (!fs.existsSync(CONTENT_DIR)) return [];
+
+    return fs.readdirSync(CONTENT_DIR)
+        .filter((file) => file.endsWith('.mdx'))
+        .map((file) => {
+            // Lists don't need the articles themselves
+            const { content: _content, ...meta } = readPost(file.replace(/\.mdx$/, ''));
+            return meta;
+        })
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+export function getPostBySlug(slug: string): Post | null {
+    return fs.existsSync(path.join(CONTENT_DIR, `${slug}.mdx`)) ? readPost(slug) : null;
 }
 
 /** Search results cut titles at about 60 characters, so the brand is added only where it fits. */

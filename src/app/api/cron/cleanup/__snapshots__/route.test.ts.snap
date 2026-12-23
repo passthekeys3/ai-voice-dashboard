@@ -1,0 +1,150 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`deletes only what is past its keep-by date, and carries on past a failure 1`] = `
+{
+  "asked": [
+    [
+      "api_trigger_log",
+      [
+        "delete",
+        {
+          "count": "exact",
+        },
+      ],
+      [
+        "lt",
+        "created_at",
+        "2026-04-01T00:00:00.000Z",
+      ],
+    ],
+    [
+      "ghl_trigger_log",
+      [
+        "delete",
+        {
+          "count": "exact",
+        },
+      ],
+      [
+        "lt",
+        "created_at",
+        "2026-04-01T00:00:00.000Z",
+      ],
+    ],
+    [
+      "hubspot_trigger_log",
+      [
+        "delete",
+        {
+          "count": "exact",
+        },
+      ],
+      [
+        "lt",
+        "created_at",
+        "2026-04-01T00:00:00.000Z",
+      ],
+    ],
+    [
+      "workflow_execution_log",
+      [
+        "delete",
+        {
+          "count": "exact",
+        },
+      ],
+      [
+        "lt",
+        "created_at",
+        "2026-04-01T00:00:00.000Z",
+      ],
+    ],
+    [
+      "scheduled_calls",
+      [
+        "delete",
+        {
+          "count": "exact",
+        },
+      ],
+      [
+        "in",
+        "status",
+        [
+          "completed",
+          "failed",
+        ],
+      ],
+      [
+        "lt",
+        "updated_at",
+        "2026-05-31T00:00:00.000Z",
+      ],
+    ],
+    [
+      "webhook_events",
+      [
+        "delete",
+        {
+          "count": "exact",
+        },
+      ],
+      [
+        "lt",
+        "created_at",
+        "2026-06-16T00:00:00.000Z",
+      ],
+    ],
+    [
+      "rate_limits",
+      [
+        "delete",
+        {
+          "count": "exact",
+        },
+      ],
+      [
+        "lt",
+        "expires_at",
+        "2026-06-30T00:00:00.000Z",
+      ],
+    ],
+  ],
+  "body": {
+    "results": [
+      {
+        "deleted": 1,
+        "table": "api_trigger_log",
+      },
+      {
+        "deleted": 2,
+        "table": "ghl_trigger_log",
+      },
+      {
+        "deleted": 3,
+        "table": "hubspot_trigger_log",
+      },
+      {
+        "deleted": 4,
+        "table": "workflow_execution_log",
+      },
+      {
+        "deleted": 5,
+        "table": "scheduled_calls (completed/failed)",
+      },
+      {
+        "deleted": 0,
+        "error": "57014",
+        "table": "webhook_events",
+      },
+      {
+        "deleted": 7,
+        "table": "rate_limits",
+      },
+    ],
+    "success": true,
+    "totalDeleted": 22,
+  },
+  "status": 200,
+}
+`;

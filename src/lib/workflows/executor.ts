@@ -35,6 +35,7 @@ import {
     handleCalendlyCheckAvailability, handleCalendlyCreateBookingLink,
     handleCalendlyCancelEvent,
 } from './actions/calendly';
+import type { CallData } from './actions/types';
 
 /**
  * Safely parse an integer from config, returning a default if value is missing or non-numeric
@@ -50,26 +51,6 @@ export const EXTERNAL_API_TIMEOUT = 15_000;
 interface ExecutionOptions {
     supabase?: SupabaseClient;
     agencyId?: string;
-}
-
-interface CallData {
-    call_id: string;
-    agent_id: string;
-    agent_name?: string;
-    status: string;
-    direction: string;
-    duration_seconds: number;
-    cost_cents: number;
-    from_number?: string;
-    to_number?: string;
-    transcript?: string;
-    recording_url?: string;
-    summary?: string;
-    sentiment?: string;
-    started_at?: string;
-    ended_at?: string;
-    metadata?: Record<string, unknown>;
-    [key: string]: unknown; // Index signature for dynamic field access
 }
 
 // Re-export escapeHtml from email templates (single source of truth)

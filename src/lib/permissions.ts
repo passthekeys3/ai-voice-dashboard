@@ -43,3 +43,11 @@ export function getUserPermissions(user: AuthUser): ClientPermissions {
     if (user.profile.role === 'client_admin') return permissions;
     return { ...permissions, can_edit_agents: false, can_create_agents: false, can_manage_integrations: false };
 }
+
+/** What is wrong with permissions sent by the browser, or null if they can be saved */
+export function permissionsProblem(permissions: unknown): string | null {
+    if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions)) return 'Permissions must be an object';
+    const unknown = Object.keys(permissions).filter((key) => !(key in DEFAULT_CLIENT_PERMISSIONS));
+    if (unknown.length > 0) return `Invalid permission keys: ${unknown.join(', ')}`;
+    return Object.values(permissions).every((value) => typeof value === 'boolean') ? null : 'Permission values must be booleans';
+}

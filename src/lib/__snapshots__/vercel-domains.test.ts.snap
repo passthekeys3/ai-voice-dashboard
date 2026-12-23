@@ -1,0 +1,131 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`addDomainToVercel 1`] = `
+{
+  "already added": {
+    "domain": {
+      "name": "app.acme.com",
+      "verified": true,
+    },
+    "success": true,
+  },
+  "asked": "POST https://api.vercel.com/v10/projects/p/domains?teamId=team {"name":"app.acme.com"} Bearer t",
+  "not set up": {
+    "error": "Vercel API not configured (missing VERCEL_TOKEN or VERCEL_PROJECT_ID)",
+    "success": false,
+  },
+  "not there": {
+    "error": "Not found",
+    "success": false,
+  },
+  "ok": {
+    "domain": {
+      "name": "app.acme.com",
+      "verified": false,
+    },
+    "success": true,
+  },
+  "unexplained failure": {
+    "error": "Vercel API error (500)",
+    "success": false,
+  },
+  "unreachable": {
+    "error": "Failed to communicate with Vercel API",
+    "success": false,
+  },
+}
+`;
+
+exports[`getDomainFromVercel 1`] = `
+{
+  "already added": {
+    "error": "Exists",
+    "success": false,
+  },
+  "asked": "GET https://api.vercel.com/v9/projects/p/domains/app.acme.com?teamId=team  Bearer t",
+  "not set up": {
+    "error": "Vercel API not configured (missing VERCEL_TOKEN or VERCEL_PROJECT_ID)",
+    "success": false,
+  },
+  "not there": {
+    "error": "Not found",
+    "success": false,
+  },
+  "ok": {
+    "domain": {
+      "name": "app.acme.com",
+      "verified": false,
+    },
+    "success": true,
+  },
+  "unexplained failure": {
+    "error": "Vercel API error (500)",
+    "success": false,
+  },
+  "unreachable": {
+    "error": "Failed to communicate with Vercel API",
+    "success": false,
+  },
+}
+`;
+
+exports[`removeDomainFromVercel 1`] = `
+{
+  "already added": {
+    "error": "Exists",
+    "success": false,
+  },
+  "asked": "DELETE https://api.vercel.com/v9/projects/p/domains/app.acme.com?teamId=team  Bearer t",
+  "not set up": {
+    "error": "Vercel API not configured (missing VERCEL_TOKEN or VERCEL_PROJECT_ID)",
+    "success": false,
+  },
+  "not there": {
+    "success": true,
+  },
+  "ok": {
+    "success": true,
+  },
+  "unexplained failure": {
+    "error": "Vercel API error (500)",
+    "success": false,
+  },
+  "unreachable": {
+    "error": "Failed to communicate with Vercel API",
+    "success": false,
+  },
+}
+`;
+
+exports[`verifyDomainOnVercel 1`] = `
+{
+  "already added": {
+    "error": "Exists",
+    "success": false,
+  },
+  "asked": "POST https://api.vercel.com/v9/projects/p/domains/app.acme.com/verify?teamId=team  Bearer t",
+  "not set up": {
+    "error": "Vercel API not configured (missing VERCEL_TOKEN or VERCEL_PROJECT_ID)",
+    "success": false,
+  },
+  "not there": {
+    "error": "Not found",
+    "success": false,
+  },
+  "ok": {
+    "domain": {
+      "name": "app.acme.com",
+      "verified": false,
+    },
+    "success": true,
+  },
+  "unexplained failure": {
+    "error": "Vercel API error (500)",
+    "success": false,
+  },
+  "unreachable": {
+    "error": "Failed to communicate with Vercel API",
+    "success": false,
+  },
+}
+`;

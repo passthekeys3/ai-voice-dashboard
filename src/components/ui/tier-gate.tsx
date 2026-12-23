@@ -36,6 +36,14 @@ export function TierGate({ currentTier, requiredFeature, children, label, isPage
         return <>{children}</>;
     }
 
+    return <TierGateCard requiredFeature={requiredFeature} label={label} isPage={isPage} />;
+}
+
+/**
+ * Standalone upgrade card — renders the locked card directly without needing children.
+ * Use this inside components where the tier check is done separately (e.g., after hooks).
+ */
+export function TierGateCard({ requiredFeature, label, isPage }: Pick<TierGateProps, 'requiredFeature' | 'label' | 'isPage'>) {
     const minTier = minimumTierForFeature(requiredFeature);
     const displayLabel = label || featureLabel(requiredFeature);
 
@@ -46,41 +54,6 @@ export function TierGate({ currentTier, requiredFeature, children, label, isPage
                     <Lock className="h-6 w-6 text-muted-foreground" />
                 </div>
                 <CardTitle className="text-lg">{isPage ? <h1>{displayLabel}</h1> : displayLabel}</CardTitle>
-                <CardDescription>
-                    This feature is available on the{' '}
-                    <Badge variant="secondary" className="font-semibold">
-                        {tierDisplayName(minTier)}
-                    </Badge>{' '}
-                    plan and above.
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="flex justify-center pb-6">
-                <Button asChild>
-                    <Link href="/billing/upgrade">
-                        Upgrade Plan
-                        <ArrowUpRight className="ml-2 h-4 w-4" />
-                    </Link>
-                </Button>
-            </CardContent>
-        </Card>
-    );
-}
-
-/**
- * Standalone upgrade card — renders the locked card directly without needing children.
- * Use this inside components where the tier check is done separately (e.g., after hooks).
- */
-export function TierGateCard({ currentTier: _currentTier, requiredFeature, label }: Omit<TierGateProps, 'children' | 'isPage'>) {
-    const minTier = minimumTierForFeature(requiredFeature);
-    const displayLabel = label || featureLabel(requiredFeature);
-
-    return (
-        <Card className="border-dashed">
-            <CardHeader className="text-center pb-2">
-                <div className="mx-auto mb-3 p-3 rounded-full bg-muted w-fit">
-                    <Lock className="h-6 w-6 text-muted-foreground" />
-                </div>
-                <CardTitle className="text-lg">{displayLabel}</CardTitle>
                 <CardDescription>
                     This feature is available on the{' '}
                     <Badge variant="secondary" className="font-semibold">

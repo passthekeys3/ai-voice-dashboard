@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
-import { getAgencyFromDomain, isPlatformDomain } from '@/lib/getAgencyFromDomain';
+import { getAgencyFromDomain } from '@/lib/getAgencyFromDomain';
+import { isPlatformDomain } from '@/lib/platform-domains';
 
 /** What "Add to Home Screen" uses. On an agency's own domain it carries their name and icon, never ours. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {

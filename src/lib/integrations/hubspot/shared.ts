@@ -3,8 +3,9 @@
  * All HubSpot submodules import from here to avoid duplication.
  */
 
+import { PROVIDER_API_TIMEOUT } from '@/lib/constants/config';
+
 export const HUBSPOT_API_BASE = 'https://api.hubspot.com';
-export const HUBSPOT_API_TIMEOUT = 15_000;
 
 // ── Types ────────────────────────────────────────────────
 
@@ -72,7 +73,7 @@ export async function hubspotFetch<T>(
                 'Content-Type': 'application/json',
             },
             ...(body ? { body: JSON.stringify(body) } : {}),
-            signal: AbortSignal.timeout(HUBSPOT_API_TIMEOUT),
+            signal: AbortSignal.timeout(PROVIDER_API_TIMEOUT),
         });
 
         if (!response.ok) {
