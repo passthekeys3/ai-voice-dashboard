@@ -1,5 +1,6 @@
 'use client';
 import { Component, ReactNode } from 'react';
+import { unstable_rethrow } from 'next/navigation';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,6 +21,8 @@ export class ErrorBoundary extends Component<Props, State> {
     }
 
     static getDerivedStateFromError(error: Error): State {
+        // notFound() and redirect() work by throwing, so let Next.js handle those
+        unstable_rethrow(error);
         return { hasError: true, error };
     }
 
