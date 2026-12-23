@@ -2,7 +2,7 @@
  * Live booking settings for one agent.
  *
  * GET: current settings (without the secret), which calendars are connected,
- *      and the Google calendars / Calendly event types to choose from.
+ *      and the calendars / Calendly event types to choose from.
  * PUT: save settings and add or remove the booking tools on the provider agent.
  */
 
@@ -15,10 +15,11 @@ import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-
 import { resolveIntegrations, createTokenRefreshCallback } from '@/lib/integrations/resolve';
 import { getValidAccessToken, listCalendars } from '@/lib/integrations/gcal';
 import { getValidCalendlyToken, buildCalendlyConfig, getEventTypes, getCurrentUser as getCalendlyUser } from '@/lib/integrations/calendly';
+import { ghlConfigFor, getCalendars, calendarDurationMinutes } from '@/lib/integrations/ghl';
 import { setRetellBookingTools } from '@/lib/providers/retell';
 import { setVapiBookingTools } from '@/lib/providers/vapi';
 import {
-    BOOKING_TOOL_NAMES, bookingToolUrl, retellBookingTools, validateBookingSettings, vapiBookingTools,
+    BOOKING_CALENDAR_NAMES, BOOKING_TOOL_NAMES, bookingToolUrl, retellBookingTools, validateBookingSettings, vapiBookingTools,
     type LiveBookingSettings,
 } from '@/lib/booking/live-booking';
 import { bookingBackendFor } from '@/lib/booking/server';
@@ -55,11 +56,13 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     const { supabase, agent } = await loadAgent(id, user.agency.id);
     if (!agent) return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
 
-    const { integrations, source } = await resolveIntegrations(supabase, agent.agency_id, agent.client_id);
+    const resolved = await resolveIntegrations(supabase, agent.agency_id, agent.client_id);
+    const { integrations, source } = resolved;
     const options: {
         calendars: { id: string; name: string; primary?: boolean; time_zone?: string }[];
         event_types: { uri: string; name: string; duration: number }[];
-    } = { calendars: [], event_types: [] };
+        ghl_calendars: { id: string; name: string; duration: number }[];
+    } = { calendars: [], event_types: [], ghl_calendars: [] };
 
     if (integrations.google_calendar?.access_token) {
         const token = await getValidAccessToken(integrations.google_calendar, createTokenRefreshCallback(
@@ -86,12 +89,22 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
         }
     }
 
+    if (integrations.ghl?.enabled) {
+        const config = await ghlConfigFor(supabase, { agencyId: agent.agency_id, clientId: agent.client_id }, resolved);
+        if (config) {
+            options.ghl_calendars = (await getCalendars(config))
+                .filter(c => c.isActive !== false)
+                .map(c => ({ id: c.id, name: c.name, duration: calendarDurationMinutes(c) }));
+        }
+    }
+
     return NextResponse.json({
         data: {
             supported: SUPPORTED.includes(agent.provider as VoiceProvider),
             settings: publicSettings((agent.config as { live_booking?: LiveBookingSettings } | null)?.live_booking),
             connected: {
                 google: !!integrations.google_calendar?.access_token,
+                ghl: !!integrations.ghl?.enabled && !!(integrations.ghl.access_token || integrations.ghl.api_key),
                 calendly: !!integrations.calendly && !!(integrations.calendly.access_token || integrations.calendly.api_token),
             },
             options,
@@ -125,8 +138,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     if (!settings) return NextResponse.json({ error }, { status: 400 });
 
     if (settings.enabled && !(await bookingBackendFor(supabase, agent, settings))) {
-        const name = settings.calendar === 'google' ? 'Google Calendar' : 'Calendly';
-        return NextResponse.json({ error: `Connect ${name} in Integrations first` }, { status: 400 });
+        return NextResponse.json({ error: `Connect ${BOOKING_CALENDAR_NAMES[settings.calendar]} in Integrations first` }, { status: 400 });
     }
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;

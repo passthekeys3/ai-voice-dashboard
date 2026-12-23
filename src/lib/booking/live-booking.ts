@@ -1,6 +1,6 @@
 /**
  * Live booking: tools a voice agent calls DURING a call to find open times
- * and book one on the agency's (or client's) Google Calendar or Calendly.
+ * and book one on the agency's (or client's) Google Calendar, GoHighLevel or Calendly.
  *
  * The provider (Retell custom function / Vapi function tool) POSTs to
  * /api/webhooks/booking/[agentId]?key=<secret>; this module turns the tool call
@@ -17,7 +17,13 @@ export const CHECK_TOOL = 'check_availability';
 export const BOOK_TOOL = 'book_appointment';
 export const BOOKING_TOOL_NAMES = [CHECK_TOOL, BOOK_TOOL] as const;
 
-export type BookingCalendar = 'google' | 'calendly';
+export type BookingCalendar = 'google' | 'calendly' | 'ghl';
+
+export const BOOKING_CALENDAR_NAMES: Record<BookingCalendar, string> = {
+    google: 'Google Calendar',
+    ghl: 'GoHighLevel',
+    calendly: 'Calendly',
+};
 
 export interface LiveBookingSettings {
     enabled: boolean;
@@ -26,7 +32,9 @@ export interface LiveBookingSettings {
     calendar_id?: string;
     /** Calendly: event type to offer and book */
     event_type_uri?: string;
-    /** Google only; Calendly uses the event type's own length */
+    /** GoHighLevel: calendar to offer and book */
+    ghl_calendar_id?: string;
+    /** Google only; the others use their own calendar's length */
     duration_minutes: number;
     timezone: string;
     /** Google only: bookable hours and days in `timezone` */
@@ -73,7 +81,7 @@ export function validateBookingSettings(
     existingSecret?: string,
 ): { settings?: LiveBookingSettings; error?: string } {
     const calendar = input.calendar;
-    if (calendar !== 'google' && calendar !== 'calendly') return { error: 'Pick Google Calendar or Calendly' };
+    if (calendar !== 'google' && calendar !== 'calendly' && calendar !== 'ghl') return { error: 'Pick Google Calendar, GoHighLevel or Calendly' };
     if (!isValidTimeZone(input.timezone)) return { error: 'Pick a valid time zone' };
 
     const duration = int(input.duration_minutes ?? DEFAULT_BOOKING.duration_minutes, 5, 240);
@@ -104,6 +112,10 @@ export function validateBookingSettings(
         const id = typeof input.calendar_id === 'string' ? input.calendar_id.trim() : '';
         if (!id || id.length > 300) return { error: 'Pick a Google calendar' };
         settings.calendar_id = id;
+    } else if (calendar === 'ghl') {
+        const id = typeof input.ghl_calendar_id === 'string' ? input.ghl_calendar_id.trim() : '';
+        if (!/^[A-Za-z0-9_-]{5,64}$/.test(id)) return { error: 'Pick a GoHighLevel calendar' };
+        settings.ghl_calendar_id = id;
     } else {
         const uri = typeof input.event_type_uri === 'string' ? input.event_type_uri.trim() : '';
         if (!/^https:\/\/api\.calendly\.com\/event_types\/[A-Za-z0-9-]+$/.test(uri)) return { error: 'Pick a Calendly event type' };

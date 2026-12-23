@@ -10,13 +10,20 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CalendarCheck, Loader2 } from 'lucide-react';
 
-type CalendarKind = 'google' | 'calendly';
+type CalendarKind = 'google' | 'ghl' | 'calendly';
+
+const CALENDAR_NAMES: Record<CalendarKind, string> = {
+    google: 'Google Calendar',
+    ghl: 'GoHighLevel',
+    calendly: 'Calendly',
+};
 
 interface Settings {
     enabled: boolean;
     calendar: CalendarKind;
     calendar_id?: string;
     event_type_uri?: string;
+    ghl_calendar_id?: string;
     duration_minutes: number;
     timezone: string;
     start_hour: number;
@@ -28,10 +35,11 @@ interface Settings {
 interface LoadedData {
     supported: boolean;
     settings: Settings | null;
-    connected: { google: boolean; calendly: boolean };
+    connected: Record<CalendarKind, boolean>;
     options: {
         calendars: { id: string; name: string; primary?: boolean; time_zone?: string }[];
         event_types: { uri: string; name: string; duration: number }[];
+        ghl_calendars: { id: string; name: string; duration: number }[];
     };
 }
 
@@ -65,13 +73,15 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
             if (!res.ok) throw new Error(json.error || 'Failed to load live booking');
             const d = json.data as LoadedData;
             setData(d);
-            const calendar: CalendarKind = d.settings?.calendar ?? (d.connected.google || !d.connected.calendly ? 'google' : 'calendly');
+            const calendar: CalendarKind = d.settings?.calendar
+                ?? (Object.keys(CALENDAR_NAMES) as CalendarKind[]).find(k => d.connected[k]) ?? 'google';
             const primary = d.options.calendars.find(c => c.primary) ?? d.options.calendars[0];
             setForm(d.settings ?? {
                 enabled: false,
                 calendar,
                 calendar_id: primary?.id,
                 event_type_uri: d.options.event_types[0]?.uri,
+                ghl_calendar_id: d.options.ghl_calendars[0]?.id,
                 duration_minutes: 30,
                 timezone: primary?.time_zone || browserTimeZone(),
                 start_hour: 9,
@@ -121,8 +131,8 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
     }
 
     const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm({ ...form, [k]: v });
-    const connected = form.calendar === 'google' ? data.connected.google : data.connected.calendly;
-    const calendarName = form.calendar === 'google' ? 'Google Calendar' : 'Calendly';
+    const connected = data.connected[form.calendar];
+    const calendarName = CALENDAR_NAMES[form.calendar];
 
     return (
         <Card>
@@ -152,8 +162,9 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
                                 <Select value={form.calendar} onValueChange={(v: string) => set('calendar', v as CalendarKind)}>
                                     <SelectTrigger aria-label="Calendar"><SelectValue /></SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="google">Google Calendar</SelectItem>
-                                        <SelectItem value="calendly">Calendly</SelectItem>
+                                        {Object.entries(CALENDAR_NAMES).map(([value, name]) => (
+                                            <SelectItem key={value} value={value}>{name}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -169,6 +180,25 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                </div>
+                            )}
+
+                            {connected && form.calendar === 'ghl' && (
+                                <div className="space-y-2">
+                                    <Label>Which calendar</Label>
+                                    <Select value={form.ghl_calendar_id ?? ''} onValueChange={(v: string) => set('ghl_calendar_id', v)}>
+                                        <SelectTrigger aria-label="GoHighLevel calendar"><SelectValue placeholder="Pick a calendar" /></SelectTrigger>
+                                        <SelectContent>
+                                            {data.options.ghl_calendars.map(c => (
+                                                <SelectItem key={c.id} value={c.id}>{c.name} ({c.duration} min)</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {data.options.ghl_calendars.length === 0 && (
+                                        <p className="text-xs text-muted-foreground">
+                                            No active calendars found. Create one in GoHighLevel, then reload this page.
+                                        </p>
+                                    )}
                                 </div>
                             )}
 
@@ -246,6 +276,12 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
                                             </div>
                                         </div>
                                     </>
+                                )}
+
+                                {form.calendar === 'ghl' && (
+                                    <p className="text-sm text-muted-foreground">
+                                        GoHighLevel decides the open times and length from the calendar. Each booking is added to the caller&apos;s contact, or a new one if they aren&apos;t in GoHighLevel yet.
+                                    </p>
                                 )}
 
                                 {form.calendar === 'calendly' && (

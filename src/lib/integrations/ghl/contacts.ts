@@ -9,6 +9,12 @@ interface GHLContactSearchResponse {
     total: number;
 }
 
+/** Compare by the last 10 digits, so a missing country code still matches */
+function sameNumber(stored: string | undefined, digits: string): boolean {
+    const storedDigits = (stored || '').replace(/[^0-9]/g, '');
+    return storedDigits.length >= 7 && digits.length >= 7 && storedDigits.slice(-10) === digits.slice(-10);
+}
+
 /** Search for a contact by phone number */
 export async function searchContactByPhone(
     config: GHLConfig,
@@ -18,7 +24,32 @@ export async function searchContactByPhone(
     const data = await ghlFetch<GHLContactSearchResponse>(config, '/contacts/', {
         params: { locationId: config.locationId, query: normalizedPhone },
     });
-    return data?.contacts?.[0] || null;
+    // `query` is a loose text search, so check the number before trusting the result
+    return data?.contacts?.find(c => sameNumber(c.phone, normalizedPhone)) || null;
+}
+
+/**
+ * Save someone who has no contact under this phone number yet. GHL matches on
+ * phone and email itself, so a known email doesn't fail as a duplicate.
+ * No tags: this endpoint replaces a matched contact's tags.
+ */
+export async function saveCaller(
+    config: GHLConfig,
+    caller: { name: string; phone: string; email?: string },
+): Promise<GHLContact | null> {
+    const [firstName, ...rest] = caller.name.split(/\s+/);
+    const data = await ghlFetch<{ contact: GHLContact }>(config, '/contacts/upsert', {
+        method: 'POST',
+        body: {
+            locationId: config.locationId,
+            firstName,
+            lastName: rest.join(' ') || undefined,
+            phone: caller.phone,
+            email: caller.email,
+            source: 'BuildVoiceAI Call',
+        },
+    });
+    return data?.contact || null;
 }
 
 /** Create a new contact */

@@ -13,11 +13,10 @@ export interface GHLCalendar {
     description?: string;
     locationId: string;
     teamMembers?: { userId: string; priority?: number }[];
-}
-
-export interface GHLTimeSlot {
-    startTime: string;
-    endTime: string;
+    isActive?: boolean;
+    /** Appointment length, in `slotDurationUnit` (minutes unless it says hours) */
+    slotDuration?: number;
+    slotDurationUnit?: 'mins' | 'hours';
 }
 
 export interface GHLAppointment {
@@ -38,46 +37,59 @@ export interface GHLAppointment {
 /** Get all calendars for a location */
 export async function getCalendars(config: GHLConfig): Promise<GHLCalendar[]> {
     const data = await ghlFetch<{ calendars: GHLCalendar[] }>(config, '/calendars/', {
+        calendar: true,
         params: { locationId: config.locationId },
     });
     return data?.calendars || [];
 }
 
-/** Get free slots for a calendar between a date range */
+/** Appointment length GHL uses for this calendar, or null if it can't be read */
+export async function getCalendarDurationMinutes(config: GHLConfig, calendarId: string): Promise<number | null> {
+    const data = await ghlFetch<{ calendar: GHLCalendar }>(config, `/calendars/${encodeURIComponent(calendarId)}`, { calendar: true });
+    return data?.calendar ? calendarDurationMinutes(data.calendar) : null;
+}
+
+export function calendarDurationMinutes(calendar: GHLCalendar): number {
+    const length = calendar.slotDuration || 30; // GHL's own default
+    return calendar.slotDurationUnit === 'hours' ? length * 60 : length;
+}
+
+/** GHL refuses a free-slots range over 31 days */
+const MAX_SLOT_RANGE_MS = 30 * 86_400_000;
+
+/**
+ * Open start times on a calendar, earliest first, or null if GHL didn't answer.
+ * GHL groups them by day: { "2026-01-05": { slots: ["2026-01-05T10:00:00-05:00"] } }.
+ */
 export async function getCalendarFreeSlots(
     config: GHLConfig,
     calendarId: string,
     startDate: Date,
     endDate: Date,
     timezone?: string,
-): Promise<Record<string, GHLTimeSlot[]>> {
-    const params: Record<string, string> = {
-        startDate: String(startDate.getTime()),
-        endDate: String(endDate.getTime()),
-    };
-    if (timezone) params.timezone = timezone;
-
-    const data = await ghlFetch<Record<string, GHLTimeSlot[]>>(config, `/calendars/${calendarId}/free-slots`, { params });
-    return data || {};
-}
-
-/** Get the next available slot from a calendar */
-export async function getNextAvailableSlot(
-    config: GHLConfig,
-    calendarId: string,
-    daysAhead: number = 7,
-    timezone?: string,
-): Promise<GHLTimeSlot | null> {
-    const startDate = new Date();
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + daysAhead);
-
-    const slots = await getCalendarFreeSlots(config, calendarId, startDate, endDate, timezone);
-    const sortedDates = Object.keys(slots).sort();
-    for (const date of sortedDates) {
-        if (slots[date]?.length > 0) return slots[date][0];
+): Promise<Date[] | null> {
+    const out: Date[] = [];
+    for (let from = startDate.getTime(); from < endDate.getTime(); from += MAX_SLOT_RANGE_MS) {
+        const params: Record<string, string> = {
+            startDate: String(from),
+            endDate: String(Math.min(from + MAX_SLOT_RANGE_MS, endDate.getTime())),
+        };
+        if (timezone) params.timezone = timezone;
+        const data = await ghlFetch<Record<string, { slots?: string[] } | string>>(
+            config, `/calendars/${encodeURIComponent(calendarId)}/free-slots`, { calendar: true, params },
+        );
+        if (!data) return null;
+        // The reply can also carry a traceId string next to the days
+        for (const day of Object.values(data)) {
+            if (typeof day !== 'object' || !Array.isArray(day?.slots)) continue;
+            for (const slot of day.slots) {
+                const start = new Date(slot);
+                if (!Number.isNaN(start.getTime())) out.push(start);
+            }
+        }
     }
-    return null;
+    const unique = [...new Set(out.map(d => d.getTime()))].sort((x, y) => x - y);
+    return unique.map(t => new Date(t));
 }
 
 /** Create an appointment */
@@ -87,24 +99,12 @@ export async function createAppointment(
         calendarId: string;
         contactId: string;
         startTime: string;
-        endTime?: string;
+        endTime: string;
         title?: string;
         status?: 'confirmed' | 'new';
-        assignedUserId?: string;
-        address?: string;
         notes?: string;
-        timezone?: string;
-        toNotify?: boolean;
     },
 ): Promise<{ success: boolean; appointmentId?: string; error?: string }> {
-    // Default end time: 30 minutes after start
-    let endTime = appointment.endTime;
-    if (!endTime) {
-        const start = new Date(appointment.startTime);
-        start.setMinutes(start.getMinutes() + 30);
-        endTime = start.toISOString();
-    }
-
     const data = await ghlFetch<{ id?: string; appointment?: { id: string } }>(config, '/calendars/events/appointments', {
         method: 'POST',
         calendar: true,
@@ -113,12 +113,11 @@ export async function createAppointment(
             locationId: config.locationId,
             contactId: appointment.contactId,
             startTime: appointment.startTime,
-            endTime,
+            endTime: appointment.endTime,
             title: appointment.title || 'AI Voice Call Follow-up',
+            description: appointment.notes,
             appointmentStatus: appointment.status || 'new',
-            assignedUserId: appointment.assignedUserId,
-            address: appointment.address,
-            toNotify: appointment.toNotify !== false,
+            toNotify: true, // run the location's own confirmation automations
         },
     });
 
@@ -173,6 +172,7 @@ export async function bookNextAvailableAppointment(
         title?: string;
         daysAhead?: number;
         timezone?: string;
+        /** Defaults to the calendar's own appointment length */
         appointmentDurationMinutes?: number;
         notes?: string;
     },
@@ -188,26 +188,29 @@ export async function bookNextAvailableAppointment(
         }
         if (!contact) return { success: false, error: 'Failed to find or create contact' };
 
-        const nextSlot = await getNextAvailableSlot(config, params.calendarId, params.daysAhead || 7, params.timezone);
-        if (!nextSlot) return { success: false, contactId: contact.id, error: 'No available slots found' };
+        const now = new Date();
+        const slots = await getCalendarFreeSlots(
+            config, params.calendarId, now, new Date(now.getTime() + (params.daysAhead || 7) * 86_400_000), params.timezone,
+        );
+        if (!slots) return { success: false, contactId: contact.id, error: 'Could not read the GoHighLevel calendar' };
+        const start = slots[0];
+        if (!start) return { success: false, contactId: contact.id, error: 'No available slots found' };
 
-        const duration = params.appointmentDurationMinutes || 30;
-        const endDate = new Date(nextSlot.startTime);
-        endDate.setMinutes(endDate.getMinutes() + duration);
+        const duration = params.appointmentDurationMinutes
+            || await getCalendarDurationMinutes(config, params.calendarId) || 30;
 
         const result = await createAppointment(config, {
             calendarId: params.calendarId,
             contactId: contact.id,
-            startTime: nextSlot.startTime,
-            endTime: endDate.toISOString(),
-            title: params.title || 'AI Voice Call Follow-up',
+            startTime: start.toISOString(),
+            endTime: new Date(start.getTime() + duration * 60_000).toISOString(),
+            title: params.title,
             status: 'confirmed',
-            timezone: params.timezone,
             notes: params.notes,
         });
 
         return result.success
-            ? { success: true, appointmentId: result.appointmentId, contactId: contact.id, startTime: nextSlot.startTime }
+            ? { success: true, appointmentId: result.appointmentId, contactId: contact.id, startTime: start.toISOString() }
             : { success: false, contactId: contact.id, error: 'Failed to book appointment' };
     } catch (error) {
         console.error('GHL bookNextAvailableAppointment error:', error instanceof Error ? error.message : 'Unknown error');

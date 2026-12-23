@@ -4,6 +4,7 @@
  * All existing `import { ... } from '@/lib/integrations/ghl'` continue
  * to work without changes. Internally, the code is split into:
  *   - ghl/auth.ts     — OAuth token management
+ *   - ghl/connection.ts — Stored connection → usable credentials
  *   - ghl/contacts.ts — Contact CRUD, tags, notes, workflows
  *   - ghl/calendar.ts — Calendar, appointments, booking
  *   - ghl/pipeline.ts — Pipeline/opportunity management
@@ -12,11 +13,13 @@
 
 // Auth
 export { getValidAccessToken } from './auth';
+export { ghlConfigFor } from './connection';
 
 // Contacts
 export {
     searchContactByPhone,
     createContact,
+    saveCaller,
     updateContact,
     upsertContact,
     updateContactTags,
@@ -30,8 +33,9 @@ export {
 // Calendar & Appointments
 export {
     getCalendars,
+    getCalendarDurationMinutes,
+    calendarDurationMinutes,
     getCalendarFreeSlots,
-    getNextAvailableSlot,
     createAppointment,
     updateAppointment,
     cancelAppointment,
@@ -47,7 +51,7 @@ export {
 
 // Types
 export type { GHLConfig, GHLContact } from './shared';
-export type { GHLCalendar, GHLTimeSlot, GHLAppointment } from './calendar';
+export type { GHLCalendar, GHLAppointment } from './calendar';
 
 // Scoring utilities (re-exported from shared integration utilities)
 export { calculateAutoTags, calculateLeadScore } from '../shared';

@@ -7,7 +7,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveIntegrations, createTokenRefreshCallback } from '@/lib/integrations/resolve';
 import { getValidAccessToken } from '@/lib/integrations/gcal';
 import { getValidCalendlyToken, buildCalendlyConfig } from '@/lib/integrations/calendly';
-import { googleBackend, calendlyBackend } from './backends';
+import { ghlConfigFor } from '@/lib/integrations/ghl';
+import { googleBackend, calendlyBackend, ghlBackend } from './backends';
 import type { BookingBackend, LiveBookingSettings } from './live-booking';
 
 export interface BookingAgent {
@@ -23,7 +24,8 @@ export async function bookingBackendFor(
     agent: BookingAgent,
     settings: LiveBookingSettings,
 ): Promise<BookingBackend | null> {
-    const { integrations, source } = await resolveIntegrations(supabase, agent.agency_id, agent.client_id);
+    const resolved = await resolveIntegrations(supabase, agent.agency_id, agent.client_id);
+    const { integrations, source } = resolved;
 
     if (settings.calendar === 'google') {
         const gcal = integrations.google_calendar;
@@ -33,6 +35,11 @@ export async function bookingBackendFor(
         ));
         if (!token) return null;
         return googleBackend(token, settings, { agentName: agent.name });
+    }
+
+    if (settings.calendar === 'ghl') {
+        const config = await ghlConfigFor(supabase, { agencyId: agent.agency_id, clientId: agent.client_id }, resolved);
+        return config && ghlBackend(config, settings, { agentName: agent.name });
     }
 
     const cal = integrations.calendly;

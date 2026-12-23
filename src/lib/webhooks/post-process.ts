@@ -403,17 +403,10 @@ export async function resolveAllIntegrationConfigs(
     const configs: ResolvedConfigs = {};
 
     // GHL
-    const ghlInteg = integrations.ghl;
-    if (ghlInteg?.enabled) {
-        if (ghlInteg.auth_method === 'oauth' && ghlInteg.access_token) {
-            const { getValidAccessToken } = await import('@/lib/integrations/ghl');
-            const token = await getValidAccessToken(ghlInteg, createTokenRefreshCallback(
-                supabase, call.agencyId, call.clientId, 'ghl', integrationSource.ghl ?? 'agency',
-            ));
-            if (token) configs.ghl = { apiKey: token, locationId: ghlInteg.location_id || '' };
-        } else if (ghlInteg.api_key) {
-            configs.ghl = { apiKey: ghlInteg.api_key, locationId: ghlInteg.location_id || '' };
-        }
+    if (integrations.ghl?.enabled) {
+        const { ghlConfigFor } = await import('@/lib/integrations/ghl');
+        const ghl = await ghlConfigFor(supabase, call, { integrations, source: integrationSource });
+        if (ghl) configs.ghl = ghl;
     }
 
     // HubSpot
