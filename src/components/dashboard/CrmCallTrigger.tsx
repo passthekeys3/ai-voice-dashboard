@@ -109,7 +109,7 @@ export function CrmCallTrigger({ provider, name, settings, agents, appUrl }: Crm
             <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="mt-2 w-full">
                     <PhoneOutgoing className="mr-2 h-4 w-4" />
-                    {saved.enabled ? 'Calls from workflows: on' : 'Start calls from workflows'}
+                    {saved.enabled ? 'Workflow calls: on' : 'Workflow calls'}
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
