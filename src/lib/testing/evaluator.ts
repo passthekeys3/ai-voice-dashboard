@@ -6,24 +6,11 @@
  * The model judges each criterion; the overall score is computed here.
  */
 
-import Anthropic from '@anthropic-ai/sdk';
+import { getClaude } from '@/lib/ai/client';
 import type { TranscriptMessage, SuccessCriterion, CriterionResult } from '@/types';
 import { CLAUDE_SMART_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_EVAL_TOKENS = 4096; // includes thinking
-
-let anthropicClient: Anthropic | null = null;
-
-function getClient(): Anthropic {
-    if (!anthropicClient) {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            throw new Error('ANTHROPIC_API_KEY not configured');
-        }
-        anthropicClient = new Anthropic({ apiKey });
-    }
-    return anthropicClient;
-}
 
 export interface EvaluationResult {
     criteriaResults: CriterionResult[];
@@ -100,7 +87,7 @@ export async function evaluateConversation(params: {
     }
 
     try {
-        const client = getClient();
+        const client = getClaude();
 
         // Format transcript for evaluation
         const transcriptText = transcript

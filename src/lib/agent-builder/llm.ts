@@ -4,7 +4,7 @@
  * Handles Claude API calls for agent configuration generation
  */
 
-import Anthropic from '@anthropic-ai/sdk';
+import { getClaude } from '@/lib/ai/client';
 import { APIError } from '@anthropic-ai/sdk';
 import { BUILDER_SYSTEM_PROMPT, buildMessages } from './prompts';
 import { MAX_PROMPT_LENGTH } from '@/lib/constants/config';
@@ -21,19 +21,6 @@ const SCORE_ACCENT = 30;
 const SCORE_AGE = 20;
 const SCORE_PREVIEW = 5;
 
-let anthropicClient: Anthropic | null = null;
-
-function getClient(): Anthropic {
-    if (!anthropicClient) {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            throw new Error('ANTHROPIC_API_KEY not configured');
-        }
-        anthropicClient = new Anthropic({ apiKey });
-    }
-    return anthropicClient;
-}
-
 /**
  * Generate agent configuration via Claude (streaming)
  * Returns a ReadableStream that sends newline-delimited JSON chunks
@@ -44,7 +31,7 @@ export async function generateAgentConfigStream(
     draft: { name: string; systemPrompt: string; firstMessage: string } | null,
     context: { hasGHL: boolean; hasHubSpot: boolean; hasGCal?: boolean; hasCalendly?: boolean; hasSlack?: boolean }
 ): Promise<ReadableStream<Uint8Array>> {
-    const client = getClient();
+    const client = getClaude();
     const messages = buildMessages(history, currentMessage, draft, context);
 
     const stream = await client.messages.stream({

@@ -8,26 +8,13 @@
  * Never blocks webhook response — gracefully handles all errors.
  */
 
-import Anthropic from '@anthropic-ai/sdk';
+import { getClaude } from '@/lib/ai/client';
 import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_TRANSCRIPT_CHARS = 30000; // ~10k tokens
 // Responses are ~250 tokens, but thinking counts toward this cap too
 const MAX_OUTPUT_TOKENS = 2048;
 const ANALYSIS_TIMEOUT_MS = 30000;  // 30 seconds
-
-let anthropicClient: Anthropic | null = null;
-
-function getClient(): Anthropic {
-    if (!anthropicClient) {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            throw new Error('ANTHROPIC_API_KEY not configured');
-        }
-        anthropicClient = new Anthropic({ apiKey });
-    }
-    return anthropicClient;
-}
 
 export interface CallAnalysis {
     sentiment: 'positive' | 'neutral' | 'negative';
@@ -112,7 +99,7 @@ export async function analyzeCallTranscript(
     }
 
     try {
-        const client = getClient();
+        const client = getClaude();
 
         // Truncate very long transcripts
         const truncatedTranscript = transcript.length > MAX_TRANSCRIPT_CHARS

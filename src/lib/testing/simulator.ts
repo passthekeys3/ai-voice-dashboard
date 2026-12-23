@@ -8,7 +8,8 @@
  * Neither context sees the other's system prompt, mirroring real-world conditions.
  */
 
-import Anthropic from '@anthropic-ai/sdk';
+import type Anthropic from '@anthropic-ai/sdk';
+import { getClaude } from '@/lib/ai/client';
 import type { TestPersona, TranscriptMessage } from '@/types';
 import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, logIfRefused } from '@/lib/ai/models';
 
@@ -16,19 +17,6 @@ import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, logIfRefused } from '@/lib/ai/models'
 // reply ends the simulation, so it must leave room for both
 const MAX_TOKENS_PER_TURN = 1024;
 const CALLER_CONNECTED_CUE = '[A caller has just connected. Deliver your opening greeting.]';
-
-let anthropicClient: Anthropic | null = null;
-
-function getClient(): Anthropic {
-    if (!anthropicClient) {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            throw new Error('ANTHROPIC_API_KEY not configured');
-        }
-        anthropicClient = new Anthropic({ apiKey });
-    }
-    return anthropicClient;
-}
 
 export interface SimulationResult {
     transcript: TranscriptMessage[];
@@ -81,7 +69,7 @@ export async function simulateConversation(params: {
     onTurn?: (message: TranscriptMessage) => void;
 }): Promise<SimulationResult> {
     const { agentSystemPrompt, agentFirstMessage, scenario, persona, maxTurns, onTurn } = params;
-    const client = getClient();
+    const client = getClaude();
     const transcript: TranscriptMessage[] = [];
     let totalInputTokens = 0;
     let totalOutputTokens = 0;

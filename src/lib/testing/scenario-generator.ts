@@ -6,23 +6,10 @@
  * adversarial scenarios, and boundary conditions.
  */
 
-import Anthropic from '@anthropic-ai/sdk';
+import { getClaude } from '@/lib/ai/client';
 import { CLAUDE_SMART_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_OUTPUT_TOKENS = 8192; // includes thinking
-
-let anthropicClient: Anthropic | null = null;
-
-function getClient(): Anthropic {
-    if (!anthropicClient) {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            throw new Error('ANTHROPIC_API_KEY not configured');
-        }
-        anthropicClient = new Anthropic({ apiKey });
-    }
-    return anthropicClient;
-}
 
 const GENERATION_SYSTEM_PROMPT = `You are a QA engineer specializing in AI voice agent testing. Given an agent's system prompt, you generate diverse test scenarios that thoroughly validate the agent's behavior.
 
@@ -90,7 +77,7 @@ export async function generateScenariosStream(
     agentPrompt: string,
     agentName?: string,
 ): Promise<ReadableStream<Uint8Array>> {
-    const client = getClient();
+    const client = getClaude();
     const encoder = new TextEncoder();
 
     const userMessage = agentName

@@ -5,7 +5,7 @@
  * Follows the same streaming pattern as the Agent Builder (llm.ts).
  */
 
-import Anthropic from '@anthropic-ai/sdk';
+import { getClaude } from '@/lib/ai/client';
 import { APIError } from '@anthropic-ai/sdk';
 import type { WorkflowTrigger, WorkflowCondition, WorkflowAction } from '@/types';
 import { ALLOWED_TRIGGERS } from '@/lib/workflows/constants';
@@ -13,19 +13,6 @@ import { aiActionTypes, CONNECTION_LABELS, type ConnectionKey, type WorkflowConn
 import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MAX_OUTPUT_TOKENS = 8192; // includes thinking
-
-let anthropicClient: Anthropic | null = null;
-
-function getClient(): Anthropic {
-    if (!anthropicClient) {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            throw new Error('ANTHROPIC_API_KEY not configured');
-        }
-        anthropicClient = new Anthropic({ apiKey });
-    }
-    return anthropicClient;
-}
 
 export interface AIWorkflowResponse {
     message: string;
@@ -305,7 +292,7 @@ export async function generateWorkflowStream(
     connections: WorkflowConnections,
     agents: { id: string; name: string }[]
 ): Promise<ReadableStream<Uint8Array>> {
-    const client = getClient();
+    const client = getClaude();
     const userPrompt = buildWorkflowPrompt(message, connections, agents);
     const actionTypes = aiActionTypes(connections);
 

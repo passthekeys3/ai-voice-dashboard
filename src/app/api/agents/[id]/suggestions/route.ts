@@ -1,26 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { getClaude } from '@/lib/ai/client';
 import { isValidUuid } from '@/lib/validation';
 import { CLAUDE_FAST_MODEL, CLAUDE_EFFORT, isUnusableReply } from '@/lib/ai/models';
 
 const MIN_CALLS_FOR_SUGGESTIONS = 5;
 const MAX_CALLS_TO_ANALYZE = 20;
 const CACHE_DURATION_MS = 6 * 60 * 60 * 1000; // 6 hours
-
-let anthropicClient: Anthropic | null = null;
-
-function getClient(): Anthropic {
-    if (!anthropicClient) {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-            throw new Error('ANTHROPIC_API_KEY not configured');
-        }
-        anthropicClient = new Anthropic({ apiKey });
-    }
-    return anthropicClient;
-}
 
 const SUGGESTIONS_SCHEMA = {
     type: 'object',
@@ -148,7 +135,7 @@ export async function GET(
             || agentConfig?.prompt
             || 'No system prompt available';
 
-        const client = getClient();
+        const client = getClaude();
 
         const response = await client.messages.create({
             model: CLAUDE_FAST_MODEL,

@@ -42,5 +42,3 @@ export { updateContactPipeline } from './pipeline';
 
 // Types
 export type { GHLConfig } from './shared';
-// Scoring utilities (re-exported from shared integration utilities)
-export { calculateAutoTags, calculateLeadScore } from '../shared';

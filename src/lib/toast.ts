@@ -86,5 +86,3 @@ export const toast = {
   info,
   promise,
 };
-
-export default toast;
