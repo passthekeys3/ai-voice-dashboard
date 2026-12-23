@@ -681,12 +681,6 @@ function retellMultipartPost<T>(
     });
 }
 
-export async function listRetellKnowledgeBases(
-    apiKey: string
-): Promise<RetellKnowledgeBase[]> {
-    return retellFetch<RetellKnowledgeBase[]>(apiKey, '/list-knowledge-bases');
-}
-
 export async function getRetellKnowledgeBase(
     apiKey: string,
     kbId: string

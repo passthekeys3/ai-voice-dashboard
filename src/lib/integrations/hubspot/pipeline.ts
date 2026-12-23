@@ -5,25 +5,8 @@
  * contacts through sales stages (e.g., "New Lead" → "Qualified" → "Won").
  */
 
-import type { HubSpotConfig, HubSpotPipeline } from './shared';
+import type { HubSpotConfig } from './shared';
 import { hubspotFetch, HUBSPOT_API_BASE, HUBSPOT_API_TIMEOUT } from './shared';
-
-/** Get all deal pipelines and their stages for the account. */
-export async function getPipelines(
-    config: HubSpotConfig,
-): Promise<HubSpotPipeline[]> {
-    const data = await hubspotFetch<{
-        results: { id: string; label: string; stages: { id: string; label: string }[] }[];
-    }>(config, '/crm/v3/pipelines/deals');
-
-    if (!data?.results) return [];
-
-    return data.results.map(p => ({
-        id: p.id,
-        label: p.label,
-        stages: (p.stages || []).map(s => ({ id: s.id, label: s.label })),
-    }));
-}
 
 /**
  * Create or update a deal in a pipeline for a contact.

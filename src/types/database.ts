@@ -353,29 +353,6 @@ export interface CallInsights {
     engagement_score?: number;
 }
 
-export interface Usage {
-    id: string;
-    client_id: string;
-    period_start: string;
-    period_end: string;
-    total_calls: number;
-    total_minutes: number;
-    total_cost_cents: number;
-    created_at: string;
-}
-
-
-// Analytics Types
-export interface AnalyticsOverview {
-    total_calls: number;
-    total_minutes: number;
-    total_cost: number;
-    success_rate: number;
-    avg_call_duration: number;
-    calls_by_day: { date: string; count: number }[];
-    calls_by_agent: { agent_id: string; agent_name: string; count: number }[];
-}
-
 // Auth Types
 export interface AuthUser {
     id: string;
@@ -387,25 +364,6 @@ export interface AuthUser {
     isImpersonating?: boolean;
     /** The admin's real agency_id (only set during impersonation) */
     realAgencyId?: string;
-}
-
-// API Trigger Log Types
-export type ApiTriggerStatus = 'initiated' | 'scheduled' | 'failed';
-
-export interface ApiTriggerLog {
-    id: string;
-    agency_id: string;
-    phone_number: string;
-    contact_name?: string;
-    agent_id?: string;
-    status: ApiTriggerStatus;
-    scheduled_call_id?: string;
-    call_id?: string;
-    error_message?: string;
-    request_payload?: Record<string, unknown>;
-    created_at: string;
-    // Joined data
-    agent?: { name: string };
 }
 
 // Workflow Types
@@ -565,17 +523,6 @@ export interface ScheduledCall {
 // Do-not-call list
 export type DoNotCallSource = 'manual' | 'import' | 'call_request';
 
-export interface DoNotCallNumber {
-    id: string;
-    agency_id: string;
-    phone: string;
-    source: DoNotCallSource;
-    reason: string | null;
-    call_external_id: string | null;
-    created_by: string | null;
-    created_at: string;
-}
-
 // Phone Number Types
 export type PhoneNumberStatus = 'active' | 'released';
 
@@ -598,83 +545,6 @@ export interface PhoneNumber {
     agent?: { id: string; name: string }; // Deprecated
     inbound_agent?: { id: string; name: string };
     outbound_agent?: { id: string; name: string };
-}
-
-// GHL Trigger Log Types
-export type GHLTriggerStatus = 'received' | 'initiated' | 'scheduled' | 'failed';
-
-export interface GHLTriggerLog {
-    id: string;
-    agency_id: string;
-    ghl_contact_id?: string;
-    phone_number: string;
-    contact_name?: string;
-    agent_id?: string;
-    status: GHLTriggerStatus;
-    scheduled_call_id?: string;
-    call_id?: string;
-    lead_timezone?: string;
-    timezone_delayed?: boolean;
-    scheduled_at?: string;
-    error_message?: string;
-    request_payload?: Record<string, unknown>;
-    created_at: string;
-    // Joined data
-    agent?: { name: string };
-}
-
-// Feedback Types
-export type FeedbackType = 'bug' | 'feature_request' | 'general';
-export type FeedbackStatus = 'new' | 'reviewed' | 'resolved' | 'dismissed';
-
-export interface Feedback {
-    id: string;
-    agency_id: string;
-    user_id?: string;
-    user_email: string;
-    type: FeedbackType;
-    title: string;
-    description: string;
-    page_url?: string;
-    browser_info?: string;
-    status: FeedbackStatus;
-    created_at: string;
-}
-
-// HubSpot Trigger Log Types
-export type HubSpotTriggerStatus = 'received' | 'initiated' | 'scheduled' | 'failed';
-
-export interface HubSpotTriggerLog {
-    id: string;
-    agency_id: string;
-    hubspot_contact_id?: string;
-    phone_number: string;
-    contact_name?: string;
-    agent_id?: string;
-    status: HubSpotTriggerStatus;
-    scheduled_call_id?: string;
-    call_id?: string;
-    lead_timezone?: string;
-    timezone_delayed?: boolean;
-    scheduled_at?: string;
-    error_message?: string;
-    request_payload?: Record<string, unknown>;
-    created_at: string;
-    // Joined data
-    agent?: { name: string };
-}
-
-export interface WebhookDeliveryLog {
-    id: string;
-    agency_id: string;
-    call_id?: string;
-    event: string;
-    webhook_url: string;
-    status_code?: number;
-    success: boolean;
-    error_message?: string;
-    attempt: number;
-    created_at: string;
 }
 
 export type CampaignStatus = 'active' | 'paused' | 'cancelled';

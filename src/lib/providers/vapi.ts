@@ -283,21 +283,6 @@ export async function deleteVapiPhoneNumber(apiKey: string, phoneNumberId: strin
     await vapiFetch(apiKey, `/phone-number/${encodeURIComponent(phoneNumberId)}`, { method: 'DELETE' });
 }
 
-export async function updateVapiPhoneNumber(
-    apiKey: string,
-    phoneNumberId: string,
-    config: Partial<{
-        assistantId: string | null;
-        squadId: string | null;
-        server: VapiServer;
-    }>
-): Promise<VapiPhoneNumber> {
-    return vapiFetch<VapiPhoneNumber>(apiKey, `/phone-number/${encodeURIComponent(phoneNumberId)}`, {
-        method: 'PATCH',
-        body: JSON.stringify(config),
-    });
-}
-
 /**
  * Swap one kind of tool on the assistant (the ones `replaces` picks out of
  * model.tools), keeping every other tool. Pass an empty list to remove them. Vapi replaces the whole model on PATCH, so the

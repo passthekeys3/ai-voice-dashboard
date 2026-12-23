@@ -1,11 +1,5 @@
 import type { VoiceProvider } from './database';
 
-export interface TranscriptUpdate {
-  call_id: string;
-  transcript: TranscriptLine[];
-  raw_transcript: string;
-}
-
 export interface TranscriptLine {
   speaker: 'agent' | 'user';
   text: string;
@@ -24,13 +18,6 @@ export interface ActiveCall {
   to_number?: string;
   direction: string;
   provider: VoiceProvider;
-}
-
-export interface LiveCallDetails extends ActiveCall {
-  transcript: TranscriptLine[];
-  raw_transcript?: string;
-  is_active: boolean;
-  cost_cents?: number;
 }
 
 export interface ConnectionStatus {

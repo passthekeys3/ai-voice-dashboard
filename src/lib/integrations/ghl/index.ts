@@ -11,8 +11,6 @@
  *   - ghl/shared.ts   — Constants, types, fetch helper
  */
 
-// Auth
-export { getValidAccessToken } from './auth';
 export { ghlConfigFor } from './connection';
 
 // Contacts
@@ -20,11 +18,9 @@ export {
     searchContactByPhone,
     createContact,
     saveCaller,
-    updateContact,
     upsertContact,
     updateContactTags,
     updateContactCustomField,
-    addNoteToContact,
     addCallNoteToContact,
     triggerContactWorkflow,
     logCallToGHL,
@@ -37,21 +33,14 @@ export {
     calendarDurationMinutes,
     getCalendarFreeSlots,
     createAppointment,
-    updateAppointment,
     cancelAppointment,
-    getAppointment,
     bookNextAvailableAppointment,
 } from './calendar';
 
 // Pipeline
-export {
-    getPipelines,
-    updateContactPipeline,
-} from './pipeline';
+export { updateContactPipeline } from './pipeline';
 
 // Types
-export type { GHLConfig, GHLContact } from './shared';
-export type { GHLCalendar, GHLAppointment } from './calendar';
-
+export type { GHLConfig } from './shared';
 // Scoring utilities (re-exported from shared integration utilities)
 export { calculateAutoTags, calculateLeadScore } from '../shared';

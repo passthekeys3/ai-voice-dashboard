@@ -20,19 +20,6 @@ export interface GHLCalendar {
     slotDurationUnit?: 'mins' | 'hours';
 }
 
-export interface GHLAppointment {
-    id: string;
-    calendarId: string;
-    contactId: string;
-    title?: string;
-    startTime: string;
-    endTime: string;
-    status: 'confirmed' | 'showed' | 'noshow' | 'cancelled' | 'invalid' | 'new';
-    assignedUserId?: string;
-    address?: string;
-    notes?: string;
-}
-
 // ── Functions ────────────────────────────────────────────
 
 /** Get all calendars for a location */
@@ -154,14 +141,6 @@ export async function cancelAppointment(
     appointmentId: string,
 ): Promise<{ success: boolean; error?: string }> {
     return updateAppointment(config, appointmentId, { status: 'cancelled' });
-}
-
-/** Get an appointment by ID */
-export async function getAppointment(
-    config: GHLConfig,
-    appointmentId: string,
-): Promise<GHLAppointment | null> {
-    return ghlFetch<GHLAppointment>(config, `/calendars/events/appointments/${appointmentId}`, { calendar: true });
 }
 
 /** Book an appointment using the next available slot (high-level helper) */

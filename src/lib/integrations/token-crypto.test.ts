@@ -8,7 +8,6 @@ import { getValidAccessToken as ghlToken } from './ghl/auth';
 import { getValidAccessToken as hubspotToken } from './hubspot/auth';
 import { getValidAccessToken as googleToken } from './gcal';
 import { getValidCalendlyToken, buildCalendlyConfig } from './calendly';
-import { sendSlackNotification } from './slack';
 
 process.env.ENCRYPTION_KEY = 'test-only-key';
 
@@ -110,10 +109,7 @@ describe('token reads', () => {
         delete process.env.HUBSPOT_CLIENT_SECRET;
     });
 
-    it('decrypts for Calendly configs and Slack messages', async () => {
+    it('decrypts for Calendly configs', async () => {
         expect(buildCalendlyConfig({ access_token: encrypt('cal')! })?.apiToken).toBe('cal');
-
-        await sendSlackNotification({ access_token: encrypt('xoxb')!, channel_id: 'C1' }, { text: 'hi', blocks: [] });
-        expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer xoxb');
     });
 });

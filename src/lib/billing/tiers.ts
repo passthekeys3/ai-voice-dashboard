@@ -369,22 +369,6 @@ const LEGACY_PRICE_ENV_VARS: Record<string, { tier: PlanTier; planType: PlanType
 // ---- Public API ----
 
 /**
- * Get all tier definitions, optionally filtered by plan type.
- * Only returns tiers with configured price IDs.
- */
-export function getTierDefinitions(planType?: PlanType): TierDefinition[] {
-    const configs = planType
-        ? TIER_CONFIGS.filter(c => c.planType === planType)
-        : TIER_CONFIGS;
-
-    return configs.map(config => ({
-        ...config,
-        priceId: process.env[BASE_PRICE_ENV_VARS[config.planType][config.tier]] || '',
-        yearlyPriceId: process.env[YEARLY_PRICE_ENV_VARS[config.planType][config.tier]] || '',
-    })).filter(t => t.priceId !== '');
-}
-
-/**
  * Get a single tier definition by tier name and plan type.
  * Returns null if the tier's monthly price ID is not configured.
  */
@@ -516,34 +500,6 @@ export function isYearlyPriceId(priceId: string): boolean {
 }
 
 /**
- * Check whether the given usage exceeds a tier's limits.
- */
-export function checkTierLimits(
-    tier: PlanTier,
-    planType: PlanType = 'self_service',
-    usage: { agentCount: number; callMinutes: number; clientCount: number }
-): { exceeded: boolean; details: string[] } {
-    // Use getTierConfig (no env vars needed) instead of getTierDefinition
-    // so limit checks work even when Stripe price IDs aren't configured (dev/staging)
-    const def = getTierConfig(tier, planType);
-    if (!def) return { exceeded: true, details: ['Tier not configured — limits cannot be verified'] };
-
-    const details: string[] = [];
-
-    if (usage.agentCount > def.limits.maxAgents) {
-        details.push(`Agent limit exceeded (${usage.agentCount}/${def.limits.maxAgents})`);
-    }
-    if (usage.callMinutes > def.limits.maxCallMinutesPerMonth) {
-        details.push(`Call minutes exceeded (${Math.round(usage.callMinutes)}/${def.limits.maxCallMinutesPerMonth})`);
-    }
-    if (usage.clientCount > def.limits.maxClients) {
-        details.push(`Client limit exceeded (${usage.clientCount}/${def.limits.maxClients})`);
-    }
-
-    return { exceeded: details.length > 0, details };
-}
-
-/**
  * Get the tier config for display purposes (no priceId needed).
  * Works even when env vars aren't set (useful for client-side).
  */
@@ -566,4 +522,3 @@ export function getAllTierConfigs(): { tier: PlanTier; selfService: TierConfig; 
         })
         .filter((t): t is NonNullable<typeof t> => t !== null);
 }
-

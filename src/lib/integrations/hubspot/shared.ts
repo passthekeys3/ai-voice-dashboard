@@ -28,18 +28,6 @@ export interface HubSpotContact {
     };
 }
 
-/** Deal object from CRM v3 deals API. */
-export interface HubSpotDeal {
-    id: string;
-    properties: {
-        dealname?: string;
-        dealstage?: string;
-        pipeline?: string;
-        amount?: string;
-        [key: string]: string | undefined;
-    };
-}
-
 /** Meeting engagement from CRM v3 meetings API. */
 export interface HubSpotMeeting {
     id: string;
@@ -51,13 +39,6 @@ export interface HubSpotMeeting {
         hs_meeting_outcome?: string;
         [key: string]: string | undefined;
     };
-}
-
-/** Deal pipeline with stages. */
-export interface HubSpotPipeline {
-    id: string;
-    label: string;
-    stages: { id: string; label: string }[];
 }
 
 // ── Fetch Helper ─────────────────────────────────────────

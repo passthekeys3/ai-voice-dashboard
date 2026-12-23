@@ -164,39 +164,3 @@ function localToUtc(timezone: string, local: Date): Date {
   const guess = new Date(local.getTime() - getUtcOffset(timezone, local));
   return new Date(local.getTime() - getUtcOffset(timezone, guess));
 }
-
-/**
- * Format a timezone for display.
- *
- * @param timezone - IANA timezone string
- * @returns Formatted string like "EST (UTC-5)" or "PDT (UTC-7)"
- */
-export function formatTimezoneDisplay(timezone: string): string {
-  const now = new Date();
-  const abbr = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    timeZoneName: 'short',
-  }).formatToParts(now).find(p => p.type === 'timeZoneName')?.value ?? timezone;
-
-  const offset = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    timeZoneName: 'longOffset',
-  }).formatToParts(now).find(p => p.type === 'timeZoneName')?.value ?? '';
-
-  return `${abbr} (${offset})`;
-}
-
-/**
- * Format the current local time in a timezone for display.
- *
- * @param timezone - IANA timezone string
- * @returns Formatted string like "2:30 PM"
- */
-export function formatLocalTime(timezone: string): string {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).format(new Date());
-}

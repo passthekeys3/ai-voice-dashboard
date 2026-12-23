@@ -4,17 +4,6 @@
 
 import { type GHLConfig, ghlFetch } from './shared';
 
-/** Get pipelines for the location */
-export async function getPipelines(
-    config: GHLConfig,
-): Promise<{ id: string; name: string; stages: { id: string; name: string }[] }[]> {
-    const data = await ghlFetch<{ pipelines: { id: string; name: string; stages: { id: string; name: string }[] }[] }>(
-        config, '/opportunities/pipelines',
-        { params: { locationId: config.locationId } },
-    );
-    return data?.pipelines || [];
-}
-
 /** Create or update an opportunity (pipeline stage) for a contact */
 export async function updateContactPipeline(
     config: GHLConfig,

@@ -233,5 +233,3 @@ export function getComparisons(): Comparison[] {
 export function getComparison(slug: string): Comparison | undefined {
     return getComparisons().find((c) => c.slug === slug);
 }
-
-export { COMPARE_LINKS } from './compare-links';

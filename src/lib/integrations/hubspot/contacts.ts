@@ -45,14 +45,6 @@ export async function searchContactByPhone(
     return searchContacts(config, 'phone', 'CONTAINS_TOKEN', normalized);
 }
 
-/** Search for a contact by email address. Uses exact EQ match. */
-export async function searchContactByEmail(
-    config: HubSpotConfig,
-    email: string,
-): Promise<HubSpotContact | null> {
-    return searchContacts(config, 'email', 'EQ', email.toLowerCase());
-}
-
 // ── Create / Update ──────────────────────────────────────
 
 /** Create a new CRM contact. Returns the created contact or null on failure. */

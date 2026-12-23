@@ -87,23 +87,6 @@ export async function resolveIntegrations(
 }
 
 /**
- * Get only the agency integrations (without client resolution).
- * Use when client context is not available or not needed.
- */
-export async function getAgencyIntegrations(
-    supabase: SupabaseClient,
-    agencyId: string,
-): Promise<AgencyIntegrations> {
-    const { data: agency } = await supabase
-        .from('agencies')
-        .select('integrations')
-        .eq('id', agencyId)
-        .single();
-
-    return (agency?.integrations as AgencyIntegrations) || {};
-}
-
-/**
  * Create a callback for writing refreshed OAuth tokens back to the correct table.
  *
  * When integration config came from a client override (source === 'client'),

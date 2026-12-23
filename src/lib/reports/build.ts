@@ -131,15 +131,3 @@ export function renderClientReport(params: {
     });
     return { stats: data.stats, email, unsubscribe };
 }
-
-export async function buildClientReport(params: {
-    supabase: ServiceClient;
-    client: ReportClient;
-    agency: ReportAgency;
-    now: Date;
-    test?: boolean;
-    recipientEmail?: string;
-}) {
-    const data = await loadClientReportData(params);
-    return renderClientReport({ data, client: params.client, test: params.test, recipientEmail: params.recipientEmail });
-}

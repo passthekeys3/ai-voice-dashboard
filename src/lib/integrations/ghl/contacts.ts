@@ -80,32 +80,6 @@ export async function createContact(
     return data?.contact || null;
 }
 
-/** Update a contact with multiple fields */
-export async function updateContact(
-    config: GHLConfig,
-    contactId: string,
-    updates: {
-        firstName?: string;
-        lastName?: string;
-        email?: string;
-        tags?: string[];
-        customFields?: { key: string; value: string }[];
-    },
-): Promise<{ success: boolean; error?: string }> {
-    const body: Record<string, unknown> = {};
-    if (updates.firstName) body.firstName = updates.firstName;
-    if (updates.lastName) body.lastName = updates.lastName;
-    if (updates.email) body.email = updates.email;
-    if (updates.tags) body.tags = updates.tags;
-    if (updates.customFields) body.customFields = updates.customFields.map(f => ({ key: f.key, value: f.value }));
-
-    const result = await ghlFetch(config, `/contacts/${encodeURIComponent(contactId)}`, {
-        method: 'PUT',
-        body,
-    });
-    return result ? { success: true } : { success: false, error: 'Failed to update contact' };
-}
-
 /** Upsert a contact: find by phone, create if missing, update with provided data */
 export async function upsertContact(
     config: GHLConfig,

@@ -74,23 +74,6 @@ export interface CalendlySchedulingLink {
     owner_type: string;
 }
 
-export interface CalendlyScheduledEvent {
-    uri: string;
-    name: string;
-    status: 'active' | 'canceled';
-    start_time: string;
-    end_time: string;
-    event_type: string;
-    location?: {
-        type: string;
-        location?: string;
-    };
-    cancellation?: {
-        canceled_by: string;
-        reason?: string;
-    };
-}
-
 // ============================================================================
 // HTTP Helper
 // ============================================================================
@@ -245,55 +228,6 @@ export async function cancelEvent(
         return { success: false, error: result.error };
     }
     return { success: true };
-}
-
-/**
- * Get a specific scheduled event
- */
-export async function getScheduledEvent(
-    config: CalendlyConfig,
-    eventUuid: string,
-): Promise<{ data: CalendlyScheduledEvent | null; error?: string }> {
-    const uuid = eventUuid.includes('/') ? eventUuid.split('/').pop()! : eventUuid;
-
-    const result = await calendlyFetch<{ resource: CalendlyScheduledEvent }>(
-        config,
-        `/scheduled_events/${uuid}`,
-    );
-
-    if (result.error || !result.data) {
-        return { data: null, error: result.error };
-    }
-    return { data: result.data.resource };
-}
-
-/**
- * List scheduled events for a user (upcoming)
- */
-export async function getScheduledEvents(
-    config: CalendlyConfig,
-    userUri: string,
-    minStartTime?: string,
-    maxStartTime?: string,
-): Promise<{ data: CalendlyScheduledEvent[]; error?: string }> {
-    const params = new URLSearchParams({
-        user: userUri,
-        status: 'active',
-        count: '20',
-        sort: 'start_time:asc',
-    });
-    if (minStartTime) params.set('min_start_time', minStartTime);
-    if (maxStartTime) params.set('max_start_time', maxStartTime);
-
-    const result = await calendlyFetch<{ collection: CalendlyScheduledEvent[] }>(
-        config,
-        `/scheduled_events?${params.toString()}`,
-    );
-
-    if (result.error || !result.data) {
-        return { data: [], error: result.error };
-    }
-    return { data: result.data.collection };
 }
 
 // ============================================================================

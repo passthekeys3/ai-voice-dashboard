@@ -12,36 +12,25 @@
  */
 
 // Auth
-export { refreshAccessToken, getValidAccessToken } from './auth';
+export { getValidAccessToken } from './auth';
 
 // Contacts
 export {
     searchContactByPhone,
-    searchContactByEmail,
     createContact,
     updateContact,
     updateContactProperty,
     upsertContact,
     updateContactTags,
-    addNoteToContact,
     addCallNoteToContact,
-    createCallEngagement,
     logCallToHubSpot,
 } from './contacts';
 
 // Pipeline
-export { getPipelines, updateContactPipeline } from './pipeline';
+export { updateContactPipeline } from './pipeline';
 
 // Meetings
-export {
-    createMeeting,
-    cancelMeeting,
-    getMeetingsByContact,
-    bookNextAvailableMeeting,
-} from './meetings';
+export { cancelMeeting, bookNextAvailableMeeting } from './meetings';
 
 // Workflows
 export { triggerWorkflow } from './workflows';
-
-// Types
-export type { HubSpotConfig, HubSpotContact, HubSpotDeal, HubSpotMeeting, HubSpotPipeline } from './shared';

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getValidAccessToken as ghlToken } from './ghl';
-import { getValidAccessToken as hubspotToken } from './hubspot';
+import { getValidAccessToken as ghlToken } from './ghl/auth';
+import { getValidAccessToken as hubspotToken } from './hubspot/auth';
 import { getValidAccessToken as googleToken } from './gcal';
 import { getValidCalendlyToken } from './calendly';
 import { unavailableIntegrations } from './availability';
