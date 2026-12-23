@@ -3,10 +3,11 @@
  *
  * Only describe what the product does today: post-call workflows (CRM updates,
  * GoHighLevel/Google Calendar booking, email, webhooks), CRM-triggered and scheduled outbound calls with calling
- * windows, knowledge bases, call transfer, transcripts and analytics.
+ * windows, knowledge bases, booking during calls (Growth and up), transfers to a person (Retell and Vapi),
+ * transcripts and analytics.
  * No invented results or statistics.
  */
-import { Phone, TrendingUp, Users, Headphones, type LucideIcon } from 'lucide-react';
+import { Phone, TrendingUp, Users, Headphones, Wrench, Scale, Car, type LucideIcon } from 'lucide-react';
 import type { SolutionSlug } from './solution-links';
 
 export interface Solution {
@@ -72,6 +73,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         ],
         goodToKnow: [
             'BuildVoiceAI is not HIPAA compliant yet and does not sign BAAs. Talk to your compliance advisor before using it for calls that involve patient health information.',
+            'Send emergencies to a number someone always answers. If a transfer isn’t picked up, some phone carriers end the call, so test it before you rely on it.',
             'There is no direct integration with practice-management software such as Dentrix or Open Dental. Bookings go to GoHighLevel or Google Calendar.',
             'The agent can say which insurance carriers you accept, but it does not check a patient’s eligibility or coverage.',
         ],
@@ -131,6 +133,157 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
             { question: 'Can each agent on my team have their own assistant?', answer: 'Yes. Plans include unlimited agents, so you can set one up per listing agent, team or market.' },
         ],
         examplePrompt: 'A professional real estate assistant that answers questions about our listings, qualifies buyers on budget, timeline and pre-approval, and books showings.',
+    },
+    'home-services': {
+        slug: 'home-services',
+        name: 'Home services',
+        title: 'AI Voice Agents for Home Services',
+        headline: 'Catch the call while you’re on the job',
+        description: 'An AI receptionist for plumbers, electricians, HVAC and roofing companies. It answers every call, takes the job details, and sends real emergencies to whoever is on call.',
+        metaDescription: 'AI voice agents for plumbing, HVAC, electrical and roofing: answer calls 24/7, collect job details, and transfer emergencies to your on-call tech.',
+        icon: Wrench,
+        problem: 'You can’t answer the phone from under a sink or on a roof, and someone with a leak won’t wait for a call back. They ring the next company. An AI receptionist picks up, finds out what’s wrong and where, and gets urgent jobs to your on-call tech while the rest wait for you in one place.',
+        benefits: [
+            { title: 'Answers while you work', description: 'Calls get picked up when you’re on a job, driving, at dinner or asleep.' },
+            { title: 'The right details, every time', description: 'The agent asks for the address, the problem, how long it’s been going on and how to reach the caller, so you arrive knowing what to expect.' },
+            { title: 'Emergencies go to a person', description: 'Say what counts as urgent, such as a burst pipe or no heat. Those calls transfer to your on-call number.' },
+            { title: 'Visits on your calendar', description: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar.' },
+            { title: 'Answers about your business', description: 'Add your service area, hours, trip fees and what you do and don’t fix. The agent answers from that instead of guessing.' },
+            { title: 'Follow-up on estimates', description: 'Schedule a call to people who asked for an estimate, inside the calling hours you set.' },
+        ],
+        callFlow: [
+            { title: 'Homeowner calls', description: 'The call goes to your AI receptionist, day or night.' },
+            { title: 'Agent takes the job details', description: 'It asks what happened, where, and how urgent it is, and checks the caller is in your service area.' },
+            { title: 'Urgent calls transfer', description: 'Emergencies ring your on-call tech. Everything else becomes a request or a booking.' },
+            { title: 'You get the summary', description: 'An email or CRM update tells you who called and what they need before you call back.' },
+        ],
+        sampleConversation: [
+            { speaker: 'agent', text: 'Thanks for calling Ridgeline Plumbing, this is Sam, the virtual assistant. What’s going on?' },
+            { speaker: 'caller', text: 'My water heater is leaking all over the garage.' },
+            { speaker: 'agent', text: 'Sorry to hear that. Were you able to shut off the water, and what’s the address?' },
+            { speaker: 'caller', text: 'Yes, it’s off now. 48 Birch Lane.' },
+            { speaker: 'agent', text: 'Good, that’s in our area. I’m connecting you with our on-call plumber now.' },
+        ],
+        useCases: ['After-hours calls', 'Emergency routing', 'Job details', 'Service area questions', 'Visit booking', 'Estimate follow-up', 'Seasonal tune-up reminders'],
+        setup: [
+            'A phone number: buy one in the dashboard or use one you already have with your voice provider',
+            'Your service area, hours, services and any trip or call-out fees',
+            'What counts as an emergency, and the on-call number to transfer to',
+            'The calendar or CRM you book into (GoHighLevel or Google Calendar)',
+        ],
+        goodToKnow: [
+            'Send emergencies to a number someone always answers. If a transfer isn’t picked up, some phone carriers end the call, so test it before you rely on it.',
+            'There is no direct integration with field-service software such as ServiceTitan, Housecall Pro or Jobber. A webhook can send each call’s details to tools that accept them, often through Zapier or Make.',
+            'The agent shouldn’t quote a price for a job it hasn’t seen. Give it your fixed fees, and have it offer a visit or a callback for the rest.',
+            'Calls that are a danger to life, like a gas smell or an electrical fire, need the emergency services first. Put that in the agent’s instructions.',
+        ],
+        faqs: [
+            { question: 'Can it tell an emergency from a routine job?', answer: 'You describe what counts as urgent in the agent’s instructions, such as flooding or no heat in winter. Those calls transfer to your on-call number, and the rest become requests.' },
+            { question: 'Does it work with ServiceTitan, Housecall Pro or Jobber?', answer: 'Not directly. After each call a webhook can send the details to any tool that accepts webhooks, including automation tools like Zapier and Make.' },
+            { question: 'Can it book the visit?', answer: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar. You can also have it email you so you confirm the time yourself.' },
+            { question: 'What if a caller is outside my service area?', answer: 'Tell the agent which towns or zip codes you cover. It can let the caller know politely instead of taking a job you can’t do.' },
+        ],
+        examplePrompt: 'A friendly receptionist for a plumbing company that asks for the address and what’s wrong, checks the caller is in our service area, transfers leaks and flooding to the on-call plumber, and takes a message for everything else.',
+    },
+    legal: {
+        slug: 'legal',
+        name: 'Law firms',
+        title: 'AI Voice Agents for Law Firms',
+        headline: 'Answer new clients the first time they call',
+        description: 'An AI intake assistant that answers every call, collects the basics of a matter, and gets the summary to your team, without giving legal advice.',
+        metaDescription: 'AI voice agents for law firms: answer calls 24/7, collect intake details by practice area, and send summaries to your team. No legal advice given.',
+        icon: Scale,
+        problem: 'People often call a lawyer on one of the worst days of their life, and often outside office hours. If they reach voicemail, many keep dialing until someone answers. An AI intake assistant picks up, listens, asks the questions your intake form would, and has a summary waiting for you.',
+        benefits: [
+            { title: 'Every inquiry answered', description: 'Evenings, weekends and court days are covered, so a new client talks to someone on the first try.' },
+            { title: 'Intake by practice area', description: 'Set up an agent per practice area, each with its own questions: what happened, when, where and who is involved.' },
+            { title: 'Clear limits on what it says', description: 'Instruct the agent to say it’s a virtual assistant, to give no legal advice, and to make no promises about a case.' },
+            { title: 'Urgent matters reach a person', description: 'Calls you define as urgent, such as an arrest or a hearing tomorrow, transfer to the number you choose.' },
+            { title: 'Consultations on the calendar', description: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar, or email you to confirm a time.' },
+            { title: 'A record of each call', description: 'Your team gets the transcript and summary before calling back, so the caller doesn’t have to start over.' },
+        ],
+        callFlow: [
+            { title: 'Potential client calls', description: 'The AI intake assistant answers and says who, and what, it is.' },
+            { title: 'Agent asks your questions', description: 'It collects contact details, the type of matter, key dates and the other parties’ names.' },
+            { title: 'Urgent calls transfer', description: 'Anything on your urgent list rings through to your team.' },
+            { title: 'Your team decides', description: 'You read the summary, check for conflicts and choose whether to take the matter.' },
+        ],
+        sampleConversation: [
+            { speaker: 'agent', text: 'Thank you for calling Hale and Porter. I’m the firm’s virtual assistant. I can’t give legal advice, but I can take your details for an attorney. What happened?' },
+            { speaker: 'caller', text: 'I was rear-ended last Tuesday and my neck still hurts.' },
+            { speaker: 'agent', text: 'I’m sorry to hear that. Have you seen a doctor, and do you know the other driver’s name?' },
+            { speaker: 'caller', text: 'I went to urgent care the next day. His name was on the police report.' },
+            { speaker: 'agent', text: 'Thank you. Please keep that report handy. What’s the best number for our team to call you back on?' },
+        ],
+        useCases: ['New client intake', 'After-hours calls', 'Consultation requests', 'Office hours and directions', 'Urgent call routing', 'Consultation reminders'],
+        setup: [
+            'A phone number for intake calls',
+            'Your intake questions for each practice area',
+            'What the agent must never say, and how it should introduce itself',
+            'Which calls are urgent, and who they go to',
+        ],
+        goodToKnow: [
+            'The agent collects information. It should not give legal advice, judge a case or agree to represent anyone, and it cannot run a conflict check.',
+            'Callers may share sensitive details. Review confidentiality, call recording consent and your bar’s advertising rules before you go live. Some US states require everyone on a call to agree to recording.',
+            'There is no direct integration with practice-management software such as Clio or MyCase. A webhook can send intake details to tools that accept them.',
+        ],
+        faqs: [
+            { question: 'Will the AI give legal advice?', answer: 'It should not, and you set that rule in its instructions. Like any AI it can make mistakes, so test it with hard questions before launch and review transcripts regularly.' },
+            { question: 'Does it integrate with Clio or MyCase?', answer: 'Not directly. After each call a webhook can send the summary and details to any tool that accepts webhooks, including automation tools like Zapier and Make.' },
+            { question: 'Can it do conflict checks?', answer: 'No. It can ask for the names of the other parties so your team can run the check before calling back.' },
+            { question: 'Will callers know it is an AI?', answer: 'You write the greeting. For law firms we suggest saying so in the first sentence, so nobody mistakes the call for talking to an attorney.' },
+        ],
+        examplePrompt: 'A calm intake assistant for a personal injury firm that says it is a virtual assistant and gives no legal advice, asks what happened, when and who was involved, and takes the best number for a callback.',
+    },
+    automotive: {
+        slug: 'automotive',
+        name: 'Auto dealers and repair shops',
+        title: 'AI Voice Agents for Auto Dealers and Repair Shops',
+        headline: 'Pick up every service and sales call',
+        description: 'An AI assistant that takes service requests, answers common questions, qualifies car buyers, and sends each caller to the right person.',
+        metaDescription: 'AI voice agents for car dealers and repair shops: answer service and sales calls 24/7, take appointment requests, and route callers to the right team.',
+        icon: Car,
+        problem: 'Service advisors are at the counter, sales staff are on test drives, and the phone keeps ringing. Callers sit on hold or give up. An AI assistant answers right away, sorts service from sales, and collects what your team needs to help on the first call back.',
+        benefits: [
+            { title: 'No more hold music', description: 'Calls are answered right away, including the Monday morning rush and after closing.' },
+            { title: 'Service requests captured', description: 'The agent asks for the make, model, year, mileage and the problem, plus when the customer can bring the car in.' },
+            { title: 'Calls go to the right desk', description: 'Service, parts and sales can each have a transfer number, with rules for who gets which call.' },
+            { title: 'Buyers qualified', description: 'It asks what they’re looking for, their budget, whether they have a trade-in and when they want to buy.' },
+            { title: 'Appointments booked', description: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar, or email your advisor.' },
+            { title: 'Fast calls to online leads', description: 'When a new lead reaches GoHighLevel, a trigger can start an outbound call inside your calling hours.' },
+        ],
+        callFlow: [
+            { title: 'Customer calls', description: 'The agent answers and finds out whether it’s about service, parts or buying a car.' },
+            { title: 'Agent gathers the details', description: 'Vehicle, problem and timing for service. Budget, trade-in and timeline for sales.' },
+            { title: 'The call goes where it should', description: 'It transfers when someone needs a person now, or takes the request when they don’t.' },
+            { title: 'Your team follows up', description: 'The summary is emailed or added to the contact in your CRM.' },
+        ],
+        sampleConversation: [
+            { speaker: 'agent', text: 'Thanks for calling Lakeside Auto. This is the virtual assistant. Is this about service or buying a car?' },
+            { speaker: 'caller', text: 'Service. My brakes are squealing.' },
+            { speaker: 'agent', text: 'Got it. What’s the year, make and model, and is the car still stopping normally?' },
+            { speaker: 'caller', text: 'It’s a 2019 Honda CR-V. It stops fine, it’s just loud.' },
+            { speaker: 'agent', text: 'Thanks. When could you bring it in? I’ll pass this to a service advisor, who will call you to confirm a time.' },
+        ],
+        useCases: ['Service requests', 'After-hours calls', 'Department routing', 'Buyer qualification', 'Hours and directions', 'Online lead follow-up', 'Maintenance reminders'],
+        setup: [
+            'A phone number, or one per department',
+            'Your services, hours, location and common questions for the knowledge base',
+            'The transfer numbers for service, parts and sales',
+            'GoHighLevel (optional, for automatic CRM updates and lead triggers)',
+        ],
+        goodToKnow: [
+            'There is no direct integration with dealer management or shop software such as CDK, Reynolds or Tekmetric. A webhook can send call details to tools that accept them.',
+            'It doesn’t see your live inventory. It answers from the knowledge base you maintain, so have it confirm availability with your sales team.',
+            'Outbound calls must follow your local telemarketing rules, including consent and do-not-call lists. Calling windows help, but compliance is your responsibility.',
+        ],
+        faqs: [
+            { question: 'Can it check if a car is still available?', answer: 'Not from a live inventory feed. It can answer from the details you add to its knowledge base, take the buyer’s information and have sales confirm.' },
+            { question: 'Can it book a service appointment?', answer: 'After the call, a workflow can book the next open slot in GoHighLevel or Google Calendar. It does not write to dealer or shop management systems.' },
+            { question: 'Can it send calls to different departments?', answer: 'Yes. Describe when a call belongs to service, parts or sales in the agent’s instructions, with the number to transfer to for each.' },
+            { question: 'Will it quote repair prices?', answer: 'Only if you give it fixed prices, such as an oil change. For anything that needs an inspection, have it take the details and offer an appointment.' },
+        ],
+        examplePrompt: 'A helpful assistant for a repair shop that asks for the year, make, model and what’s wrong, takes the caller’s preferred drop-off time, and transfers questions about a car already in the shop to the service desk.',
     },
     sales: {
         slug: 'sales',

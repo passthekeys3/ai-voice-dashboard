@@ -102,6 +102,9 @@ All plans start with a 7-day free trial, no credit card required. Plans are pric
 - [Solutions](https://buildvoiceai.com/solutions): AI voice agents by industry
 - [Dental practices](https://buildvoiceai.com/solutions/dental): After-hours calls, appointment requests, emergency transfers
 - [Real estate](https://buildvoiceai.com/solutions/real-estate): Listing inquiries, buyer qualification, showing scheduling
+- [Home services](https://buildvoiceai.com/solutions/home-services): Job details, service area checks, emergency transfers for plumbing, HVAC, electrical and roofing
+- [Law firms](https://buildvoiceai.com/solutions/legal): Client intake questions, urgent call routing, no legal advice
+- [Auto dealers and repair shops](https://buildvoiceai.com/solutions/automotive): Service requests, department routing, buyer qualification
 - [Sales teams](https://buildvoiceai.com/solutions/sales): CRM-triggered follow-up calls, qualification, meeting booking
 - [Customer support](https://buildvoiceai.com/solutions/customer-support): FAQ answers from your knowledge base, escalation to humans
 - [Sign up](https://buildvoiceai.com/signup): Start a free 7-day trial
