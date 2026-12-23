@@ -136,10 +136,21 @@ export async function requireAuth(): Promise<AuthUser> {
     const user = await getCurrentUser();
 
     if (!user) {
-        redirect('/login');
+        redirect(await isMidSignup() ? '/complete-signup' : '/login');
     }
 
     return user;
+}
+
+/** Signed in with Google but left before the last step, so there is a login with no account behind it. */
+async function isMidSignup(): Promise<boolean> {
+    const authSupabase = await createAuthClient();
+    const { data: { user } } = await authSupabase.auth.getUser();
+    // Client logins belong to an agency; without a profile they must not start one of their own
+    if (!user?.email || (CLIENT_ROLES as readonly string[]).includes(user.user_metadata?.role)) return false;
+
+    const { data: profile, error } = await authSupabase.from('profiles').select('id').eq('id', user.id).maybeSingle();
+    return !error && !profile;
 }
 
 /**

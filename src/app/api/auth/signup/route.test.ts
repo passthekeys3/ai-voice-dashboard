@@ -115,6 +115,16 @@ describe('POST /api/auth/signup account details', () => {
         expect(insert.mock.calls[0][0]).toMatchObject({ name: "Test Owner's Agency", branding: { company_name: "Test Owner's Agency" } });
     });
 
+    it('says when the email already has an account, so the page can offer a way in', async () => {
+        createUser.mockResolvedValue({ data: { user: null }, error: { status: 422, message: 'A user with this email address has already been registered' } });
+        const { POST } = await import('./route');
+        const res = await POST(request({}));
+
+        expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({ accountExists: true });
+        expect(insert).not.toHaveBeenCalled();
+    });
+
     it('starts a trial with Agency access until its end date', async () => {
         const { POST } = await import('./route');
         await POST(request({ agencyName: 'Test Agency' }));

@@ -24,6 +24,7 @@ export default function SignupPage() {
     const [promoCode, setPromoCode] = useState('');
     const [showPromo, setShowPromo] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [accountExists, setAccountExists] = useState(false);
     const [success, setSuccess] = useState(false);
     const [emailFailed, setEmailFailed] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -44,6 +45,7 @@ export default function SignupPage() {
     const handleSignup = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setAccountExists(false);
 
         if (password.length < 8) {
             setError('Password must be at least 8 characters');
@@ -78,6 +80,7 @@ export default function SignupPage() {
 
             if (!response.ok) {
                 setError(errorText(data, 'Failed to create account'));
+                setAccountExists(Boolean(data.accountExists));
                 return;
             }
 
@@ -204,8 +207,17 @@ export default function SignupPage() {
                 {error && (
                     <div className="p-3 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-md">
                         {error}
+                        {accountExists && (
+                            <p className="mt-1">
+                                <Link href="/login" className="font-medium underline">Sign in</Link>
+                                {' '}or{' '}
+                                <Link href="/forgot-password" className="font-medium underline">reset your password</Link>.
+                                {' '}Never confirmed your email? Send the link again below.
+                            </p>
+                        )}
                     </div>
                 )}
+                {accountExists && <ResendVerificationButton email={email} />}
                 <div className="space-y-2">
                     <Label htmlFor="fullName">Full Name</Label>
                     <Input

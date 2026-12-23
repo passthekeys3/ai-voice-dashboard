@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
             console.error('Signup auth error:', authError.status);
             // Surface duplicate email errors clearly
             if (authError.message?.includes('already been registered') || authError.message?.includes('already exists')) {
-                return NextResponse.json({ error: 'An account with this email already exists' }, { status: 400 });
+                return NextResponse.json({ error: 'An account with this email already exists', accountExists: true }, { status: 400 });
             }
             return NextResponse.json({ error: 'Failed to create account' }, { status: 400 });
         }

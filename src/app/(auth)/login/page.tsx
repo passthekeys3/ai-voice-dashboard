@@ -20,7 +20,7 @@ function LoginForm() {
     // Sent here by /confirm. Only known codes are shown, never text from the URL.
     const [error, setError] = useState<string | null>(
         searchParams.get('error') === 'invalid_link'
-            ? 'This link is invalid or has expired. To verify your email, sign in below to get a new link. If you were invited, ask for a new invite.'
+            ? 'This link has expired or was already used. Sign in below. If your email still needs verifying, you can get a new link there. If you were invited, ask for a new invite.'
             : null
     );
     const [unconfirmed, setUnconfirmed] = useState(false);
