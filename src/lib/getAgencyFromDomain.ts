@@ -121,6 +121,11 @@ export async function getAgencyFromDomain(
     return getCachedAgency(cleanHost);
 }
 
+/** Whether this address is an agency's: its own domain, or its name under ours */
+export async function isAgencyAddress(hostname: string): Promise<boolean> {
+    return !isPlatformDomain(hostname) || (await getAgencyFromDomain(hostname)) !== null;
+}
+
 /**
  * Validate if a domain can be used as a custom domain
  */

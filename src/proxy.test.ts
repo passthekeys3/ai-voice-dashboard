@@ -45,3 +45,31 @@ describe('proxy: routes that external services call without a session', () => {
         expect((await status(path, 'GET')).status).toBe(401);
     });
 });
+
+describe('proxy: our own site on each address', () => {
+    const go = (url: string) => {
+        const { host } = new URL(url);
+        return proxy(new NextRequest(url, { headers: { host } }));
+    };
+
+    it('keeps our public site and signup off an agency\'s domain', async () => {
+        for (const path of ['/blog', '/compare/vapify', '/signup']) {
+            expect((await go(`https://voice.agency.com${path}`)).headers.get('location')).toBe('https://voice.agency.com/');
+        }
+        expect(await (await go('https://voice.agency.com/robots.txt')).text()).toBe('User-agent: *\nDisallow: /\n');
+        expect((await go('https://voice.agency.com/llms.txt')).status).toBe(404);
+    });
+
+    it('still signs clients in there', async () => {
+        expect((await go('https://voice.agency.com/')).headers.get('location')).toContain('https://voice.agency.com/login');
+        expect((await go('https://voice.agency.com/login')).headers.get('x-middleware-next')).toBe('1');
+        expect((await go('https://voice.agency.com/api/webhooks/retell')).headers.get('x-middleware-next')).toBe('1');
+    });
+
+    it('serves our own site as before', async () => {
+        for (const path of ['/blog', '/signup', '/robots.txt', '/complete-signup']) {
+            expect((await go(`https://buildvoiceai.com${path}`)).headers.get('x-middleware-next')).toBe('1');
+        }
+        expect((await go('https://app.buildvoiceai.com/blog')).headers.get('location')).toBe('https://buildvoiceai.com/blog');
+    });
+});

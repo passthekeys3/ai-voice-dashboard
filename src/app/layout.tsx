@@ -39,9 +39,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
         const agency = await getAgencyFromDomain(host);
 
-        if (agency?.branding) {
-            const branding = agency.branding;
+        if (agency) {
+            const branding = agency.branding ?? {};
             const title = branding.company_name || agency.name || DEFAULT_METADATA.title;
+            // Clients see this when a link is shared, so it must not say the product is white-label
+            const description = branding.tagline || `Sign in to ${title}`;
 
             return {
                 metadataBase: new URL('https://buildvoiceai.com'),
@@ -49,12 +51,12 @@ export async function generateMetadata(): Promise<Metadata> {
                     default: title as string,
                     template: `%s | ${title}`,
                 },
-                description: branding.tagline || DEFAULT_METADATA.description,
+                description,
                 // Never our icon on an agency's domain: 'data:,' is a blank one
                 icons: { icon: branding.favicon_url || branding.logo_url || 'data:,' },
                 openGraph: {
                     title: title as string,
-                    description: branding.tagline || (DEFAULT_METADATA.description as string),
+                    description,
                     siteName: title as string,
                     images: branding.logo_url ? [branding.logo_url] : undefined,
                 },

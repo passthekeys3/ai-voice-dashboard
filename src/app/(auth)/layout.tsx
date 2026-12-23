@@ -6,7 +6,7 @@ import { DEFAULT_AGENCY_BRANDING } from '@/types/database';
 
 export const metadata: Metadata = {
     title: 'Account',
-    description: 'Sign in or create your Voice AI Dashboard account.',
+    description: 'Sign in or create your account.',
     robots: {
         index: false,
         follow: false,

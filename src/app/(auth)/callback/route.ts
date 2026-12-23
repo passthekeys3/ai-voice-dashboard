@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAuthClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/server';
 import { safeRedirectPath } from '@/lib/safe-redirect';
+import { isAgencyAddress } from '@/lib/getAgencyFromDomain';
 
 export async function GET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
@@ -23,6 +24,12 @@ export async function GET(request: NextRequest) {
                     .select('id')
                     .eq('id', user.id)
                     .single();
+
+                if (!profile && await isAgencyAddress(request.headers.get('host') || new URL(origin).host)) {
+                    // An agency's clients are invited; don't offer them an agency account of their own
+                    await supabase.auth.signOut({ scope: 'local' });
+                    return NextResponse.redirect(`${origin}/login?error=no_account`);
+                }
 
                 if (!profile) {
                     // New OAuth user — redirect to complete signup (agency name etc.)

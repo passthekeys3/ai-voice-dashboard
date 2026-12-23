@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mainSiteUrl } from './main-site-url';
+import { hideOnAgencyDomain, mainSiteUrl } from './main-site-url';
 
 describe('mainSiteUrl', () => {
     it('sends public pages on app. and www. to the main address', () => {
@@ -22,5 +22,24 @@ describe('mainSiteUrl', () => {
         for (const host of ['buildvoiceai.com', 'docs.buildvoiceai.com', 'acme.buildvoiceai.com', 'voice.example.com', 'app.buildvoiceai.com.example.com', 'localhost:3000']) {
             expect(mainSiteUrl(host, '/blog')).toBeNull();
         }
+    });
+});
+
+describe('hideOnAgencyDomain', () => {
+    it.each(['/landing', '/blog', '/blog/vapi-vs-retell', '/compare/vapify', '/solutions/dental', '/ai-info', '/help/ai-assistants', '/privacy', '/terms', '/signup'])('sends %s to the agency\'s own start page', (path) => {
+        expect(hideOnAgencyDomain(path)).toEqual({ redirect: '/' });
+    });
+
+    it('explains itself to a login with no account, without looping through /', () => {
+        expect(hideOnAgencyDomain('/complete-signup')).toEqual({ redirect: '/login?error=no_account' });
+    });
+
+    it('does not give crawlers the files that name us', () => {
+        expect(hideOnAgencyDomain('/robots.txt')).toEqual({ robots: true });
+        for (const path of ['/sitemap.xml', '/llms.txt', '/llms-full.txt']) expect(hideOnAgencyDomain(path)).toEqual({ notFound: true });
+    });
+
+    it.each(['/', '/login', '/forgot-password', '/reset-password', '/confirm', '/callback', '/portal', '/portal/calls', '/calls', '/widget/abc', '/report-unsubscribe', '/confirm-email-change', '/api/auth/signup', '/api/webhooks/retell', '/manifest.webmanifest'])('serves %s as usual', (path) => {
+        expect(hideOnAgencyDomain(path)).toBeNull();
     });
 });

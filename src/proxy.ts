@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { checkRateLimit, getRateLimitKey, RATE_LIMITS } from '@/lib/rate-limit';
-import { mainSiteUrl } from '@/lib/main-site-url';
+import { hideOnAgencyDomain, mainSiteUrl } from '@/lib/main-site-url';
 
 // Routes that don't require authentication
 const publicRoutes = [
@@ -91,6 +91,16 @@ export async function proxy(request: NextRequest) {
     const publicPageUrl = isRead ? mainSiteUrl(hostname, pathname, request.nextUrl.search) : null;
     if (publicPageUrl && pathname !== '/') {
         return NextResponse.redirect(publicPageUrl, 308);
+    }
+
+    // An agency's clients should never land on our own site or signup from the agency's domain
+    const hidden = isPlatformDomain(hostname) ? null : hideOnAgencyDomain(pathname);
+    if (hidden) {
+        if ('redirect' in hidden) return NextResponse.redirect(new URL(hidden.redirect, request.url), 307);
+        if ('robots' in hidden) {
+            return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain' } });
+        }
+        return new NextResponse('Not found', { status: 404 });
     }
 
     // Get client IP for rate limiting
