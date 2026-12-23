@@ -21,7 +21,7 @@ Four providers are supported: Retell AI, Vapi, Bland, and ElevenLabs. Agents can
 
 - CRM: GoHighLevel (HubSpot coming soon)
 - Calendars: Google Calendar (Calendly coming soon)
-- Notifications: email, SMS, webhooks (Slack coming soon)
+- Notifications: email, webhooks (Slack coming soon)
 - Phone numbers: Purchase directly through the platform, or sync numbers already in your voice provider account
 
 ## Pricing
