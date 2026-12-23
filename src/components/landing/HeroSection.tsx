@@ -1,49 +1,37 @@
-'use client';
-
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useInView } from '@/hooks/useInView';
 import { AgentPreviewDemo } from './AgentPreviewDemo';
+import { HeroBackground } from './HeroBackground';
 
-const HeroAnimation = dynamic(
-    () => import('./remotion/HeroAnimation').then((mod) => ({ default: mod.HeroAnimation })),
-    { ssr: false }
-);
-
+// The text is visible in the HTML and only slides, never fades: hidden text would wait for the
+// page's JavaScript, which takes seconds on a slow phone.
 export function HeroSection() {
-    const { ref, isInView } = useInView({ threshold: 0.1 });
-
     return (
         <section
-            ref={ref}
             className="relative flex flex-col items-center justify-center px-4 pt-24 pb-16 sm:pt-40 sm:pb-28 overflow-hidden"
         >
-            {/* Gradient mesh glow — base layer + fallback for reduced motion / before Player loads */}
+            {/* Gradient mesh glow — all that phones and reduced motion get */}
             <div className="hero-glow absolute inset-0 pointer-events-none" aria-hidden="true" />
 
-            {/* Ambient Remotion animation — lazy-loaded, pauses off-screen */}
-            <div className="absolute inset-0 pointer-events-none z-[1]" aria-hidden="true">
-                <HeroAnimation isInView={isInView} />
-            </div>
+            <HeroBackground />
 
             {/* Subtle dot grid */}
             <div className="landing-grid-bg absolute inset-0 pointer-events-none opacity-40 z-[2]" aria-hidden="true" />
 
             <div className="relative z-10 max-w-4xl mx-auto text-center space-y-5 mb-12">
                 <h1
-                    className={`text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-balance animate-on-scroll stagger-1 ${isInView ? 'is-visible' : ''}`}
+                    className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-balance hero-enter stagger-1"
                 >
                     Launch white-label AI voice agents for your clients
                 </h1>
                 <p
-                    className={`text-lg text-muted-foreground max-w-2xl mx-auto animate-on-scroll stagger-2 ${isInView ? 'is-visible' : ''}`}
+                    className="text-lg text-muted-foreground max-w-2xl mx-auto hero-enter stagger-2"
                 >
                     Describe an agent in plain English and we build it. Each client gets a portal with your logo, their calls and their results.
                 </p>
                 <div
-                    className={`flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-1 animate-on-scroll stagger-3 ${isInView ? 'is-visible' : ''}`}
+                    className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-1 hero-enter stagger-3"
                 >
                     <Button size="lg" className="rounded-full px-7 h-12 text-base" asChild>
                         <Link href="/signup">
@@ -56,7 +44,7 @@ export function HeroSection() {
             </div>
 
             <div
-                className={`relative z-10 w-full max-w-2xl mx-auto animate-on-scroll-scale stagger-4 ${isInView ? 'is-visible' : ''}`}
+                className="relative z-10 w-full max-w-2xl mx-auto hero-enter stagger-4"
             >
                 <h2 className="mb-3 text-center text-sm font-medium">Or try it now: what should your voice agent do?</h2>
                 <AgentPreviewDemo />

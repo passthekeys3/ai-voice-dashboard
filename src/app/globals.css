@@ -225,6 +225,12 @@
   }
 }
 
+@keyframes hero-rise {
+  from {
+    transform: translateY(12px);
+  }
+}
+
 @keyframes fade-in-scale {
   from {
     opacity: 0;
@@ -294,6 +300,11 @@
 }
 .animate-on-scroll-right.is-visible {
   animation: slide-in-right 0.5s var(--ease-out-expo) forwards;
+}
+
+/* Top of the homepage: visible from the first paint, so no opacity here */
+.hero-enter {
+  animation: hero-rise 0.5s var(--ease-out-expo) backwards;
 }
 
 /* Stagger delays */
@@ -396,6 +407,7 @@
     animation: none !important;
     transform: none !important;
   }
+  .hero-enter,
   .hero-glow,
   .demo-frame-glow {
     animation: none !important;

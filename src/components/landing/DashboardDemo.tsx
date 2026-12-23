@@ -3,20 +3,22 @@
 import dynamic from 'next/dynamic';
 import { useInView } from '@/hooks/useInView';
 
+// Same height as the loaded demo at each width, so nothing below it moves
+const Placeholder = () => (
+    <div className="flex min-h-[770px] sm:min-h-[816px] md:min-h-[673px] lg:min-h-[585px] items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
+    </div>
+);
+
 const DashboardDemoContent = dynamic(
     () => import('./DashboardDemoContent').then(mod => ({ default: mod.DashboardDemoContent })),
-    {
-        ssr: false,
-        loading: () => (
-            <div className="flex min-h-[380px] sm:min-h-[460px] items-center justify-center bg-background">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
-            </div>
-        ),
-    }
+    { ssr: false, loading: Placeholder }
 );
 
 export function DashboardDemo() {
     const { ref, isInView } = useInView({ threshold: 0.1 });
+    // The demo brings a 113 KB chart library, so fetch it only as the visitor scrolls towards it
+    const { ref: frameRef, isInView: isNear } = useInView({ threshold: 0, rootMargin: '600px 0px' });
 
     return (
         <section ref={ref} className="py-12 sm:py-16 px-4 sm:px-6 relative">
@@ -54,6 +56,7 @@ export function DashboardDemo() {
                 className={`relative z-10 max-w-5xl mx-auto animate-on-scroll-scale stagger-3 ${isInView ? 'is-visible' : ''}`}
             >
                 <div
+                    ref={frameRef}
                     className="rounded-xl border border-border/50 shadow-2xl shadow-black/[0.08] dark:shadow-black/[0.3] overflow-hidden"
                     role="img"
                     aria-label="BuildVoiceAI dashboard overview showing call analytics, agent performance, and recent call activity, with sample data"
@@ -66,7 +69,7 @@ export function DashboardDemo() {
                     </div>
 
                     {/* Dashboard content */}
-                    <DashboardDemoContent isInView={isInView} />
+                    {isNear ? <DashboardDemoContent isInView={isInView} /> : <Placeholder />}
                 </div>
                 <p className="mt-3 text-center text-xs text-muted-foreground">
                     Sample data for illustration.

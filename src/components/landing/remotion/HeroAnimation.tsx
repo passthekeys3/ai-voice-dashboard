@@ -9,11 +9,8 @@ const COMPOSITION_HEIGHT = 1080;
 const FPS = 30;
 const DURATION_IN_FRAMES = 900; // 30 seconds at 30fps
 
-interface HeroAnimationProps {
-    isInView: boolean;
-}
-
-export function HeroAnimation({ isInView }: HeroAnimationProps) {
+export function HeroAnimation() {
+    const wrapperRef = useRef<HTMLDivElement>(null);
     const playerRef = useRef<PlayerRef>(null);
     const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
         typeof window !== 'undefined'
@@ -42,15 +39,17 @@ export function HeroAnimation({ isInView }: HeroAnimationProps) {
         return () => observer.disconnect();
     }, []);
 
-    // Play/pause based on visibility
+    // Stop drawing frames once the visitor scrolls past, and resume when they come back
     useEffect(() => {
-        if (!playerRef.current) return;
-        if (isInView) {
-            playerRef.current.play();
-        } else {
-            playerRef.current.pause();
-        }
-    }, [isInView]);
+        const wrapper = wrapperRef.current;
+        if (!wrapper) return;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) playerRef.current?.play();
+            else playerRef.current?.pause();
+        });
+        observer.observe(wrapper);
+        return () => observer.disconnect();
+    }, [prefersReducedMotion]);
 
     // Don't render if reduced motion
     if (prefersReducedMotion) {
@@ -58,7 +57,7 @@ export function HeroAnimation({ isInView }: HeroAnimationProps) {
     }
 
     return (
-        <div className="w-full h-full remotion-hero-player">
+        <div ref={wrapperRef} className="w-full h-full remotion-hero-player">
             <Player
                 ref={playerRef}
                 component={HeroComposition}
