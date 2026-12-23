@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
+import { errorText } from '@/lib/error-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,20 +15,27 @@ export default function ForgotPasswordPage() {
     const [error, setError] = useState<string | null>(null);
     const [sent, setSent] = useState(false);
 
+    useEffect(() => {
+        // Sent here by /confirm. Read after the first render, since only the browser knows it.
+        if (new URLSearchParams(window.location.search).get('error') === 'invalid_link') {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setError('That link has expired or was already used. Enter your email to get a new one.');
+        }
+    }, []);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
         setError(null);
 
         try {
-            const supabase = createClient();
-
-            await supabase.auth.resetPasswordForEmail(email, {
-                redirectTo: `${window.location.origin}/reset-password`,
+            const response = await fetch('/api/auth/forgot-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email }),
             });
-
-            // Always show success to prevent email enumeration
-            setSent(true);
+            if (response.ok) setSent(true);
+            else setError(errorText(await response.json(), 'Could not send the email. Please try again.'));
         } catch {
             setError('An unexpected error occurred');
         } finally {
@@ -45,7 +52,7 @@ export default function ForgotPasswordPage() {
                     </div>
                     <h1 className="text-2xl font-bold tracking-tight">Check Your Email</h1>
                     <p className="text-muted-foreground mt-2">
-                        We&apos;ve sent a password reset link to <strong>{email}</strong>
+                        If <strong>{email}</strong> has an account, we&apos;ve sent it a password reset link.
                     </p>
                     <p className="text-sm text-muted-foreground mt-6">
                         Click the link in the email to reset your password.

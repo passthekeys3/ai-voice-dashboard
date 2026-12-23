@@ -12,6 +12,8 @@ const ALLOWED_TYPES: EmailOtpType[] = ['invite', 'recovery', 'magiclink', 'email
  *   /confirm?token_hash=...&type=invite&next=/reset-password
  * and by signup verification emails:
  *   /confirm?token_hash=...&type=email&next=/
+ * and by password reset emails:
+ *   /confirm?token_hash=...&type=recovery&next=/reset-password
  */
 export async function GET(request: NextRequest) {
     const { searchParams, origin } = new URL(request.url);
@@ -27,5 +29,6 @@ export async function GET(request: NextRequest) {
         }
     }
 
-    return NextResponse.redirect(`${origin}/login?error=invalid_link`);
+    // A dead password link is only useful next to the form that sends another
+    return NextResponse.redirect(`${origin}${type === 'recovery' ? '/forgot-password' : '/login'}?error=invalid_link`);
 }

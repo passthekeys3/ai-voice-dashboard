@@ -47,6 +47,11 @@ describe('GET /confirm', () => {
         expect(await hit('token_hash=abc&type=email')).toBe('https://portal.acme.io/login?error=invalid_link');
     });
 
+    it('sends a dead password link to the form that makes a new one', async () => {
+        verifyResult = { error: { message: 'expired' } };
+        expect(await hit('token_hash=abc&type=recovery&next=/reset-password')).toBe('https://portal.acme.io/forgot-password?error=invalid_link');
+    });
+
     it('rejects unknown types and failed verification', async () => {
         expect(await hit('token_hash=abc&type=signup')).toMatch(/\/login\?error=/);
         verifyResult = { error: { message: 'expired' } };

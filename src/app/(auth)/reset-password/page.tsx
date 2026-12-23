@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +9,6 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Loader2, Lock, CheckCircle } from 'lucide-react';
 
 function ResetPasswordContent() {
-    const router = useRouter();
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
@@ -50,7 +48,7 @@ function ResetPasswordContent() {
 
             if (error) {
                 // Map Supabase errors to user-friendly messages
-                if (error.message?.includes('JWT expired') || error.message?.includes('Session not found')) {
+                if (error.message?.includes('JWT expired') || error.message?.includes('session missing') || error.message?.includes('Session not found')) {
                     setError('Your reset link has expired. Please request a new one.');
                 } else {
                     setError('Unable to update password. Please try again or request a new reset link.');
@@ -58,7 +56,8 @@ function ResetPasswordContent() {
             } else {
                 setSuccess(true);
                 redirectTimerRef.current = setTimeout(() => {
-                    router.push('/login');
+                    // The emailed link signed them in already; a full load picks the right home for them
+                    window.location.href = '/';
                 }, 3000);
             }
         } catch {
@@ -77,7 +76,7 @@ function ResetPasswordContent() {
                     </div>
                     <h1 className="text-2xl font-bold tracking-tight">Password Updated!</h1>
                     <p className="text-muted-foreground mt-2">
-                        Your password has been successfully reset. Redirecting to login...
+                        Your password has been successfully reset. Taking you to your account...
                     </p>
                 </CardContent>
             </Card>

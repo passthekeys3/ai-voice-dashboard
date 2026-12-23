@@ -1,4 +1,4 @@
-/** Emails about changing a login's address: the agency's brand for its clients, ours for everyone else. */
+/** Emails about a login's address and password: the agency's brand for its clients, ours for everyone else. */
 
 import { escapeHtml } from '@/lib/email/templates';
 import { brandedLayout, button, emailIdentity, type EmailIdentity } from '@/lib/email/white-label';
@@ -62,6 +62,21 @@ ${p('Hi,')}
 ${p(`Your login email is now <strong>${escapeHtml(to)}</strong>. This address no longer signs in.`)}
 ${p(escapeHtml(help))}`),
         text: `Hi,\n\nYour login email is now ${to}. This address no longer signs in.\n\n${help}`,
+    };
+}
+
+/** To someone who forgot their password. */
+export function resetPasswordMessage(identity: EmailIdentity, params: { url: string }): Message {
+    const { url } = params;
+    const end = 'This link works once and expires soon. If you didn\'t ask for this, ignore this email and your password stays the same.';
+    return {
+        subject: `Reset your ${identity.fromName} password`,
+        html: brandedLayout(identity, `
+${p('Hi,')}
+${p(`Choose a new password for ${escapeHtml(identity.fromName)}:`)}
+${button(identity, url, 'Choose a new password')}
+${p(escapeHtml(end))}`),
+        text: `Hi,\n\nChoose a new password for ${identity.fromName}:\n${url}\n\n${end}`,
     };
 }
 
