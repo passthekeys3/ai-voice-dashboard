@@ -45,7 +45,7 @@ function fakeSupabase(opts: { kpis?: Record<string, unknown>[]; kpiError?: { cod
             const entry = { table, filters: [] as unknown[][] };
             queried.push(entry);
             const chain: Record<string, unknown> = {};
-            for (const m of ['select', 'in', 'gte', 'lte', 'order', 'limit', 'eq']) {
+            for (const m of ['select', 'in', 'gte', 'lte', 'order', 'limit', 'range', 'eq']) {
                 chain[m] = (...args: unknown[]) => {
                     entry.filters.push([m, ...args]);
                     return chain;

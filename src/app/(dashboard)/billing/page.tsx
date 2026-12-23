@@ -12,6 +12,7 @@ import { getUserPermissions } from '@/lib/permissions';
 import { getAgencyTier } from '@/lib/billing/tiers';
 import { redirect } from 'next/navigation';
 import { formatDuration } from '@/lib/utils';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 
 export const metadata: Metadata = { title: 'Billing' };
 
@@ -45,7 +46,7 @@ export default async function BillingPage() {
     // Get current month stats
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
     // Get agents for this user
     let agentQuery = supabase
@@ -61,15 +62,18 @@ export default async function BillingPage() {
     const agentIds = agents?.map(a => a.id) || [];
 
     // Get calls for this month
-    let calls: { duration_seconds: number; cost_cents: number }[] = [];
+    let calls: { duration_seconds: number | null; cost_cents: number | null }[] = [];
     if (agentIds.length > 0) {
-        const { data: callData } = await supabase
+        const { data, error } = await fetchAll<(typeof calls)[number]>((from, to) => supabase
             .from('calls')
             .select('duration_seconds, cost_cents')
             .in('agent_id', agentIds)
             .gte('started_at', startOfMonth.toISOString())
-            .lte('started_at', endOfMonth.toISOString());
-        calls = callData || [];
+            .lte('started_at', endOfMonth.toISOString())
+            .order('id')
+            .range(from, to));
+        if (error) console.error('Billing usage query error:', error.code);
+        calls = data;
     }
 
     const totalCalls = calls.length;

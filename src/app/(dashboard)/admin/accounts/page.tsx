@@ -4,6 +4,7 @@ import { isPlatformAdmin } from '@/lib/admin';
 import { createServiceClient } from '@/lib/supabase/server';
 import { ManagedAccountsTable } from '@/components/admin/ManagedAccountsTable';
 import { getTierFromPriceId } from '@/lib/billing/tiers';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 
 export const metadata = {
     title: 'Managed accounts | Admin',
@@ -33,58 +34,46 @@ export default async function AdminAccountsPage() {
     const agencyIds = agencyList.map(a => a.id);
 
     // Parallel fetch: agent counts, client counts, and usage stats
-    let agentCounts: Record<string, number> = {};
-    let clientCounts: Record<string, number> = {};
+    const agentCounts: Record<string, number> = {};
+    const clientCounts: Record<string, number> = {};
     const usageStats: Record<string, { minutes: number; cost_cents: number }> = {};
 
     if (agencyIds.length > 0) {
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-        const [agentResult, clientResult, agentIdsResult] = await Promise.all([
-            supabase.from('agents').select('agency_id').in('agency_id', agencyIds),
-            supabase.from('clients').select('agency_id').in('agency_id', agencyIds),
-            supabase.from('agents').select('id, agency_id').in('agency_id', agencyIds),
+        const [{ data: agents }, { data: clients }] = await Promise.all([
+            fetchAll<{ id: string; agency_id: string }>((from, to) =>
+                supabase.from('agents').select('id, agency_id').in('agency_id', agencyIds).order('id').range(from, to)),
+            fetchAll<{ agency_id: string }>((from, to) =>
+                supabase.from('clients').select('agency_id').in('agency_id', agencyIds).order('id').range(from, to)),
         ]);
-
-        if (agentResult.data) {
-            agentCounts = agentResult.data.reduce<Record<string, number>>((acc, row) => {
-                acc[row.agency_id] = (acc[row.agency_id] || 0) + 1;
-                return acc;
-            }, {});
-        }
-
-        if (clientResult.data) {
-            clientCounts = clientResult.data.reduce<Record<string, number>>((acc, row) => {
-                acc[row.agency_id] = (acc[row.agency_id] || 0) + 1;
-                return acc;
-            }, {});
-        }
 
         // Build agent_id → agency_id map for usage aggregation
         const agentToAgency: Record<string, string> = {};
-        if (agentIdsResult.data) {
-            for (const row of agentIdsResult.data) {
-                agentToAgency[row.id] = row.agency_id;
-            }
+        for (const { id, agency_id } of agents) {
+            agentCounts[agency_id] = (agentCounts[agency_id] || 0) + 1;
+            agentToAgency[id] = agency_id;
         }
+        for (const { agency_id } of clients) clientCounts[agency_id] = (clientCounts[agency_id] || 0) + 1;
 
         const allAgentIds = Object.keys(agentToAgency);
         if (allAgentIds.length > 0) {
-            const { data: calls } = await supabase
-                .from('calls')
-                .select('agent_id, duration_seconds, cost_cents')
-                .in('agent_id', allAgentIds)
-                .gte('started_at', startOfMonth);
+            const { data: calls } = await fetchAll<{ agent_id: string; duration_seconds: number | null; cost_cents: number | null }>((from, to) =>
+                supabase
+                    .from('calls')
+                    .select('agent_id, duration_seconds, cost_cents')
+                    .in('agent_id', allAgentIds)
+                    .gte('started_at', startOfMonth)
+                    .order('id')
+                    .range(from, to));
 
-            if (calls) {
-                for (const call of calls) {
-                    const aid = agentToAgency[call.agent_id];
-                    if (!aid) continue;
-                    if (!usageStats[aid]) usageStats[aid] = { minutes: 0, cost_cents: 0 };
-                    usageStats[aid].minutes += (call.duration_seconds || 0) / 60;
-                    usageStats[aid].cost_cents += call.cost_cents || 0;
-                }
+            for (const call of calls) {
+                const aid = agentToAgency[call.agent_id];
+                if (!aid) continue;
+                if (!usageStats[aid]) usageStats[aid] = { minutes: 0, cost_cents: 0 };
+                usageStats[aid].minutes += (call.duration_seconds || 0) / 60;
+                usageStats[aid].cost_cents += call.cost_cents || 0;
             }
         }
     }

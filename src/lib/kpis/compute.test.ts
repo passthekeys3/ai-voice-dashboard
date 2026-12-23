@@ -23,6 +23,11 @@ function kpi(overrides: Partial<CustomKpi> = {}): CustomKpi {
 function fakeSupabase(rows: Record<string, unknown>[], error: { code: string } | null = null) {
     const log: { method: string; args: unknown[] }[] = [];
     const chain: Record<string, unknown> = {};
+    let range: [number, number] = [0, rows.length];
+    chain.range = (from: number, to: number) => {
+        range = [from, Math.min(to + 1, from + 1000)];
+        return chain;
+    };
     for (const m of ['select', 'in', 'gte', 'lte', 'order', 'limit', 'eq']) {
         chain[m] = (...args: unknown[]) => {
             log.push({ method: m, args });
@@ -30,7 +35,7 @@ function fakeSupabase(rows: Record<string, unknown>[], error: { code: string } |
         };
     }
     chain.then = (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) =>
-        Promise.resolve({ data: error ? null : rows, error }).then(ok, bad);
+        Promise.resolve({ data: error ? null : rows.slice(...range), error }).then(ok, bad);
     return { client: { from: () => chain } as never, log };
 }
 
@@ -154,6 +159,13 @@ describe('computeKpis', () => {
         const { client } = fakeSupabase(rows);
         const out = await computeKpis({ supabase: client, kpis: [kpi()], agentIds: ['a1'], days: 30, now: NOW });
         expect(out.truncated).toBe(true);
+    });
+
+    it('counts every call when there are more than one request can return', async () => {
+        const { client } = fakeSupabase(Array.from({ length: 2300 }, () => row(1)));
+        const out = await computeKpis({ supabase: client, kpis: [kpi()], agentIds: ['a1'], days: 30, now: NOW });
+        expect(out.results[0].value).toBe(2300);
+        expect(out.truncated).toBe(false);
     });
 
     it('throws a generic error when the query fails, without leaking details', async () => {

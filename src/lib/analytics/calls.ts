@@ -2,11 +2,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from '@/lib/service-error';
-
-/** Supabase returns at most this many rows per request */
-const PAGE = 1000;
-/** Protects memory on high-volume agencies */
-const MAX_CALLS = 50_000;
+import { fetchAll } from '@/lib/supabase/fetch-all';
 
 export interface CallRow {
     id: string;
@@ -34,14 +30,13 @@ interface Period {
     end: Date;
 }
 
-/** Every call by `agentIds` in the period, newest first, up to MAX_CALLS. */
+/** Every call by `agentIds` in the period, newest first. */
 export async function loadCalls(
     supabase: SupabaseClient,
     { agentIds, clientId, start, end }: Period & { agentIds: string[] },
 ): Promise<CallRow[]> {
-    const rows: CallRow[] = [];
-    if (agentIds.length === 0) return rows;
-    while (rows.length < MAX_CALLS) {
+    if (agentIds.length === 0) return [];
+    const { data, error } = await fetchAll<CallRow>((from, to) => {
         let query = supabase
             .from('calls')
             .select('id, agent_id, client_id, status, started_at, duration_seconds, cost_cents')
@@ -49,18 +44,13 @@ export async function loadCalls(
             .gte('started_at', start.toISOString())
             .lte('started_at', end.toISOString());
         if (clientId) query = query.eq('client_id', clientId);
-        const { data, error } = await query
-            .order('started_at', { ascending: false })
-            .order('id')
-            .range(rows.length, rows.length + PAGE - 1);
-        if (error) {
-            console.error('Analytics calls query error:', error.code);
-            throw new ServiceError(500, 'Failed to fetch analytics');
-        }
-        rows.push(...((data ?? []) as CallRow[]));
-        if (!data || data.length < PAGE) break;
+        return query.order('started_at', { ascending: false }).order('id').range(from, to);
+    });
+    if (error) {
+        console.error('Analytics calls query error:', error.code);
+        throw new ServiceError(500, 'Failed to fetch analytics');
     }
-    return rows;
+    return data;
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;

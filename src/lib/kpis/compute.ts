@@ -6,6 +6,7 @@
  */
 
 import type { createServiceClient } from '@/lib/supabase/server';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import { kpiUsesCost, parseStoredFilters, type CustomKpi } from './definition';
 import { evaluateKpi, splitPeriods, type KpiCall, type KpiResult } from './evaluate';
 
@@ -108,24 +109,22 @@ export async function computeKpis(params: ComputeKpisParams): Promise<ComputeKpi
         'ai_analysis:metadata->ai_analysis',
     ].join(',');
 
-    let query = supabase
-        .from('calls')
-        .select(columns)
-        .in('agent_id', agentIds)
-        .gte('started_at', fetchFrom)
-        .lte('started_at', end.toISOString())
-        .order('started_at', { ascending: false })
-        .limit(KPI_CALL_LIMIT);
-
-    if (clientId) query = query.eq('client_id', clientId);
-
-    const { data, error } = await query;
+    const { data, error } = await fetchAll<Record<string, unknown>>((from, to) => {
+        let query = supabase
+            .from('calls')
+            .select(columns)
+            .in('agent_id', agentIds)
+            .gte('started_at', fetchFrom)
+            .lte('started_at', end.toISOString());
+        if (clientId) query = query.eq('client_id', clientId);
+        return query.order('started_at', { ascending: false }).order('id').range(from, to);
+    }, KPI_CALL_LIMIT);
     if (error) {
         console.error('KPI calls query error:', error.code);
         throw new Error('Failed to load calls for KPIs');
     }
 
-    const rows = ((data ?? []) as unknown as Record<string, unknown>[]).map(toKpiCall);
+    const rows = data.map(toKpiCall);
     const truncated = rows.length >= KPI_CALL_LIMIT;
 
     const { current, previous } = start ? splitPeriods(rows, start, end) : { current: rows, previous: undefined };

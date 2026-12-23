@@ -4,6 +4,7 @@ import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { checkFeatureAccess } from '@/lib/billing/tiers';
 import { safeParseJson, isValidUuid } from '@/lib/validation';
 import { computeVariantMetrics, computeSignificance } from '@/lib/experiments/metrics';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -50,18 +51,21 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         if (experiment.variants && experiment.variants.length > 0) {
             const variantIds = experiment.variants.map((v: { id: string }) => v.id);
 
-            const { data: allCalls } = await supabase
+            const { data: allCalls, error: callsError } = await fetchAll<{ variant_id: string | null; duration_seconds?: number; sentiment?: string; status?: string }>((from, to) => supabase
                 .from('calls')
                 .select('variant_id, duration_seconds, sentiment, status')
                 .in('variant_id', variantIds)
-                .eq('experiment_id', experiment.id);
+                .eq('experiment_id', experiment.id)
+                .order('id')
+                .range(from, to));
+            if (callsError) console.error('Experiment calls query error:', callsError.code);
 
             // Group calls by variant_id
             const variantCallsMap: Record<string, { duration_seconds?: number; sentiment?: string; status?: string }[]> = {};
             for (const variant of experiment.variants) {
                 variantCallsMap[variant.id] = [];
             }
-            for (const call of allCalls || []) {
+            for (const call of allCalls) {
                 if (call.variant_id && variantCallsMap[call.variant_id]) {
                     variantCallsMap[call.variant_id].push(call);
                 }

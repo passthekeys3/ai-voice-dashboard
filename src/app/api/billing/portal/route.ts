@@ -5,6 +5,7 @@ import { getCurrentUser, isBillingAdmin } from '@/lib/auth';
 import { getTierFromPriceId, getTierDefinition, getPerMinuteRate } from '@/lib/billing/tiers';
 import { getStripe } from '@/lib/stripe';
 import { withErrorHandling } from '@/lib/api/response';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 
 // POST /api/billing/portal - Create Stripe customer portal session
 export const POST = withErrorHandling(async (request: NextRequest) => {
@@ -117,7 +118,7 @@ export const GET = withErrorHandling(async (_request: NextRequest) => {
             : new Date(now.getFullYear(), now.getMonth(), 1);
         const periodEnd = agency.subscription_current_period_end
             ? new Date(agency.subscription_current_period_end)
-            : new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            : new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
         // Get agents for this agency
         const { data: agents } = await supabase
@@ -137,17 +138,20 @@ export const GET = withErrorHandling(async (_request: NextRequest) => {
 
         if (agentIds.length > 0) {
             // Get calls for the current billing period
-            const { data: calls } = await supabase
+            const { data: calls, error: callsError } = await fetchAll<{ duration_seconds: number | null; cost_cents: number | null }>((from, to) => supabase
                 .from('calls')
                 .select('duration_seconds, cost_cents')
                 .in('agent_id', agentIds)
                 .gte('started_at', periodStart.toISOString())
-                .lte('started_at', periodEnd.toISOString());
+                .lte('started_at', periodEnd.toISOString())
+                .order('id')
+                .range(from, to));
+            if (callsError) console.error('Billing usage query error:', callsError.code);
 
-            const totalCalls = calls?.length || 0;
-            const totalSeconds = calls?.reduce((sum, c) => sum + (c.duration_seconds || 0), 0) || 0;
+            const totalCalls = calls.length;
+            const totalSeconds = calls.reduce((sum, c) => sum + (c.duration_seconds || 0), 0);
             const totalMinutes = Math.round(totalSeconds / 60 * 100) / 100;
-            const totalCostCents = calls?.reduce((sum, c) => sum + (c.cost_cents || 0), 0) || 0;
+            const totalCostCents = calls.reduce((sum, c) => sum + (c.cost_cents || 0), 0);
             const totalCost = totalCostCents / 100;
 
             usageData = {

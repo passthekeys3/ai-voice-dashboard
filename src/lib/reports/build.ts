@@ -9,6 +9,7 @@ import { emailIdentity, type EmailIdentity, type WhiteLabelAgency } from '@/lib/
 import { kpiUsesCost } from '@/lib/kpis/definition';
 import { evaluateKpi, formatKpiValue, type KpiCall } from '@/lib/kpis/evaluate';
 import { KPI_CALL_LIMIT, toCustomKpi, toKpiCall } from '@/lib/kpis/compute';
+import { fetchAll } from '@/lib/supabase/fetch-all';
 import { clientReportEmail, MAX_REPORT_KPIS, type ReportKpiRow } from './email';
 import { previousMonthPeriod, type ReportPeriod } from './period';
 import { computeReportStats, type ReportStats } from './stats';
@@ -77,19 +78,20 @@ export async function loadClientReportData(params: {
         ...(needsAnalysis ? ['ai_analysis:metadata->ai_analysis'] : []),
     ].join(',');
 
-    const { data: rows, error } = await supabase
+    const { data: rows, error } = await fetchAll<Record<string, unknown>>((from, to) => supabase
         .from('calls')
         .select(columns)
         .eq('client_id', client.id)
         .gte('started_at', period.prevStart.toISOString())
         .lt('started_at', period.end.toISOString())
         .order('started_at', { ascending: false })
-        .limit(KPI_CALL_LIMIT);
+        .order('id')
+        .range(from, to), KPI_CALL_LIMIT);
     if (error) throw new Error(`Failed to load calls (${error.code ?? 'unknown'})`);
 
     const current: KpiCall[] = [];
     const previous: KpiCall[] = [];
-    for (const row of (rows ?? []) as unknown as Record<string, unknown>[]) {
+    for (const row of rows) {
         const call = toKpiCall(row);
         if (new Date(call.started_at).getTime() >= period.start.getTime()) current.push(call);
         else previous.push(call);
