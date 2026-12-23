@@ -513,6 +513,8 @@ export interface RetellPhoneNumber {
     phone_number: string;
     phone_number_id?: string;
     phone_number_pretty?: string;
+    /** `custom` means it was brought from the user's own carrier */
+    phone_number_type?: 'retell-twilio' | 'retell-telnyx' | 'retell-bandwidth' | 'custom';
     nickname?: string;
     inbound_agents?: { agent_id: string; weight?: number }[];
     outbound_agents?: { agent_id: string; weight?: number }[];

@@ -40,6 +40,13 @@ interface PhoneNumbersListProps {
 
 type AssignmentType = 'inbound' | 'outbound';
 
+/** 0 means we don't know the price, so don't claim the number is free */
+function MonthlyCost({ cents }: { cents: number }) {
+    return cents > 0
+        ? <Badge variant="outline">${(cents / 100).toFixed(2)}/mo</Badge>
+        : <span className="text-sm text-muted-foreground">Check with your provider</span>;
+}
+
 export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNumbersListProps) {
     const [assigning, setAssigning] = useState<{ phoneId: string; type: AssignmentType } | null>(null);
     const [deleting, setDeleting] = useState<string | null>(null);
@@ -231,9 +238,7 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
                                 </div>
                             </div>
                             <div className="flex items-center justify-between text-sm text-muted-foreground">
-                                <Badge variant="outline">
-                                    ${(phone.monthly_cost_cents / 100).toFixed(2)}/mo
-                                </Badge>
+                                <MonthlyCost cents={phone.monthly_cost_cents} />
                                 <span>{new Date(phone.purchased_at).toLocaleDateString()}</span>
                             </div>
                         </div>
@@ -336,9 +341,7 @@ export function PhoneNumbersList({ phoneNumbers, agents, onDataChange }: PhoneNu
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <Badge variant="outline">
-                                            ${(phone.monthly_cost_cents / 100).toFixed(2)}/mo
-                                        </Badge>
+                                        <MonthlyCost cents={phone.monthly_cost_cents} />
                                     </TableCell>
                                     <TableCell>
                                         {new Date(phone.purchased_at).toLocaleDateString()}

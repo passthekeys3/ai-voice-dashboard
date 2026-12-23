@@ -21,6 +21,8 @@ export interface PhoneNumberUpsertRow {
     /** Retell only; omitted elsewhere so the app's own assignment is kept */
     outbound_agent_id?: string | null;
     nickname?: string | null;
+    /** Retell only; the other providers don't say what a number costs */
+    monthly_cost_cents?: number;
     updated_at: string;
 }
 

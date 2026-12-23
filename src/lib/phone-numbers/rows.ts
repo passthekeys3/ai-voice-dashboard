@@ -14,6 +14,18 @@ type AgentIds = Map<string, string>;
 const lookup = (agentIds: AgentIds, externalId: string | null | undefined) =>
     externalId ? agentIds.get(externalId) || null : null;
 
+const TOLL_FREE = /^\+1(800|833|844|855|866|877|888)/;
+
+/**
+ * Retell's monthly price for a number (retellai.com/pricing, checked 2026-12-22).
+ * Its API doesn't return one. 0 means Retell charges nothing we know of: the
+ * user's own carrier bills a `custom` number.
+ */
+export function retellNumberCostCents(phone: Pick<RetellPhoneNumber, 'phone_number' | 'phone_number_type'>): number {
+    if (!phone.phone_number_type?.startsWith('retell-')) return 0;
+    return TOLL_FREE.test(phone.phone_number) ? 500 : 200;
+}
+
 export function retellPhoneRow(agencyId: string, phone: RetellPhoneNumber, agentIds: AgentIds): PhoneNumberUpsertRow {
     // Prefer new weighted agent lists, fall back to deprecated fields
     const inbound = lookup(agentIds, phone.inbound_agents?.[0]?.agent_id ?? phone.inbound_agent_id);
@@ -28,6 +40,7 @@ export function retellPhoneRow(agencyId: string, phone: RetellPhoneNumber, agent
         agent_id: inbound,
         inbound_agent_id: inbound,
         outbound_agent_id: outbound,
+        monthly_cost_cents: retellNumberCostCents(phone),
         updated_at: new Date().toISOString(),
     };
 }

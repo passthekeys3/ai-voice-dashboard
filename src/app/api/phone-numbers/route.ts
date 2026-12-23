@@ -1,3 +1,4 @@
+import { retellNumberCostCents } from '@/lib/phone-numbers/rows';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
@@ -163,7 +164,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
                     provider: 'retell',
                     agent_id: agent_id || null,
                     inbound_agent_id: agent_id || null,
-                    monthly_cost_cents: 0,
+                    monthly_cost_cents: retellNumberCostCents(retellNumber),
                     purchased_at: new Date().toISOString(),
                 })
                 .select('*, inbound_agent:agents!phone_numbers_inbound_agent_id_fkey(id, name), outbound_agent:agents!phone_numbers_outbound_agent_id_fkey(id, name)')
