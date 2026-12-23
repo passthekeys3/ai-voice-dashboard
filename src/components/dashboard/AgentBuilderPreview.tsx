@@ -42,6 +42,10 @@ interface AgentBuilderPreviewProps {
     availableProviders: VoiceProvider[];
     /** Set after successful agent creation — triggers the success/test state */
     createdAgent?: CreatedAgentData | null;
+    /** No voice account yet: hide voice and model choices, and ask for one on save */
+    needsProvider?: boolean;
+    /** Set when an unsaved agent was brought back */
+    onStartOver?: () => void;
 }
 
 export function AgentBuilderPreview({
@@ -56,6 +60,8 @@ export function AgentBuilderPreview({
     availableTemplates,
     availableProviders,
     createdAgent,
+    needsProvider = false,
+    onStartOver,
 }: AgentBuilderPreviewProps) {
     const [isPromptExpanded, setIsPromptExpanded] = useState(false);
     const [selectedClientId, setSelectedClientId] = useState<string>('');
@@ -105,10 +111,10 @@ export function AgentBuilderPreview({
     const missingFieldsText = useMemo(() => {
         const missing: string[] = [];
         if (!draft.name) missing.push('Name');
-        if (!draft.voiceId) missing.push('Voice');
+        if (!draft.voiceId && !needsProvider) missing.push('Voice');
         if (!draft.systemPrompt) missing.push('System prompt');
         return missing.length > 0 ? `${missing.join(', ')} still needed` : '';
-    }, [draft.name, draft.voiceId, draft.systemPrompt]);
+    }, [draft.name, draft.voiceId, draft.systemPrompt, needsProvider]);
 
     // ── Post-creation success state ──
     if (createdAgent) {
@@ -192,11 +198,18 @@ export function AgentBuilderPreview({
                         <Bot className="h-4 w-4 text-muted-foreground" />
                         <h2 className="font-semibold text-sm">Agent Preview</h2>
                     </div>
-                    {hasContent && (
-                        <Badge variant={isReady ? 'success' : 'secondary'} className="text-xs">
-                            {isReady ? 'Ready to create' : 'In progress'}
-                        </Badge>
-                    )}
+                    <div className="flex items-center gap-2">
+                        {onStartOver && (
+                            <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" onClick={onStartOver}>
+                                Start over
+                            </Button>
+                        )}
+                        {hasContent && (
+                            <Badge variant={isReady ? 'success' : 'secondary'} className="text-xs">
+                                {isReady ? 'Ready to create' : 'In progress'}
+                            </Badge>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -247,8 +260,16 @@ export function AgentBuilderPreview({
                             />
                         </Section>
 
+                        {needsProvider && (
+                            <Section icon={<Mic className="h-3.5 w-3.5" />} label="Voice">
+                                <p className="text-sm text-muted-foreground">
+                                    We&apos;ll match a voice when you connect a voice account. You can change it later.
+                                </p>
+                            </Section>
+                        )}
+
                         {/* Voice */}
-                        <Section icon={<Mic className="h-3.5 w-3.5" />} label="Voice">
+                        {!needsProvider && <Section icon={<Mic className="h-3.5 w-3.5" />} label="Voice">
                             <AgentBuilderVoicePicker
                                 selectedVoiceId={draft.voiceId}
                                 selectedVoiceName={draft.voiceName || ''}
@@ -262,10 +283,10 @@ export function AgentBuilderPreview({
                                     })
                                 }
                             />
-                        </Section>
+                        </Section>}
 
                         {/* Voice Model (Retell + ElevenLabs; speech-to-speech LLMs bring their own voice) */}
-                        {voiceModelsFor(draft.provider, draft.voiceId).length > 0 && !isRetellS2SModel(draft.llmModel) && (
+                        {!needsProvider && voiceModelsFor(draft.provider, draft.voiceId).length > 0 && !isRetellS2SModel(draft.llmModel) && (
                             <Section icon={<Mic className="h-3.5 w-3.5" />} label="Voice Model">
                                 <Select
                                     value={fitVoiceModel(draft.provider, draft.voiceId, draft.voiceModel)}
@@ -287,7 +308,7 @@ export function AgentBuilderPreview({
                         )}
 
                         {/* LLM Model (Retell + Vapi + ElevenLabs) */}
-                        {llmModelsFor(draft.provider).length > 0 && (
+                        {!needsProvider && llmModelsFor(draft.provider).length > 0 && (
                             <Section icon={<Bot className="h-3.5 w-3.5" />} label="LLM Model">
                                 <Select
                                     value={draft.llmModel || defaultModelsFor(draft.provider).llmModel}
@@ -308,13 +329,13 @@ export function AgentBuilderPreview({
                             </Section>
                         )}
 
-                        <CostEstimate
+                        {!needsProvider && <CostEstimate
                             provider={draft.provider}
                             voiceModel={fitVoiceModel(draft.provider, draft.voiceId, draft.voiceModel)}
                             llmModel={draft.llmModel || defaultModelsFor(draft.provider).llmModel}
                             voiceId={draft.voiceId}
                             className="px-1 py-1.5"
-                        />
+                        />}
 
                         {/* First Message */}
                         <Section icon={<MessageSquare className="h-3.5 w-3.5" />} label="First Message">
@@ -515,7 +536,8 @@ export function AgentBuilderPreview({
                         <Card className="border-violet-500/20 bg-violet-50 dark:bg-violet-950/20">
                             <CardContent className="p-3">
                                 <Button
-                                    onClick={() => setShowConfirmation(true)}
+                                    // Connecting an account is its own confirmation step
+                                    onClick={() => needsProvider ? handleCreate() : setShowConfirmation(true)}
                                     disabled={!isReady || isCreating}
                                     className="w-full bg-violet-600 hover:bg-violet-700 text-white"
                                 >

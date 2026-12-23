@@ -2,9 +2,10 @@ import { requireAuth, isAgencyAdmin } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { createAuthClient } from '@/lib/supabase/server';
 import { getPoolKey } from '@/lib/providers/retell-pool';
+import { cleanIntent } from '@/lib/onboarding/signup-intent';
 import { OnboardingWizard } from '@/components/dashboard/OnboardingWizard';
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
     const user = await requireAuth();
 
     // Only agency admins can complete onboarding
@@ -25,6 +26,8 @@ export default async function OnboardingPage() {
                     agency={{ name: user.agency.name }}
                     userName={user.profile.full_name}
                     isOnboarded={isOnboarded}
+                    startAtProvider={(await searchParams).step === 'provider'}
+                    builderPrompt={user.isImpersonating ? undefined : cleanIntent(authUser?.user_metadata).builder_prompt}
                     askHeardFrom={!user.isImpersonating && !!authUser && !authUser.user_metadata?.heard_from}
                 />
             </div>

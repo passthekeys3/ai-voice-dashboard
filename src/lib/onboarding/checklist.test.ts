@@ -6,7 +6,7 @@ const empty = { hasProviderKey: false, agentCount: 0, clientCount: 0, clientUser
 describe('getSetupChecklist', () => {
     it('returns five ordered steps, none done, for a brand new agency', () => {
         const c = getSetupChecklist(empty);
-        expect(c.steps.map((s) => s.id)).toEqual(['provider', 'agent', 'client', 'invite', 'call']);
+        expect(c.steps.map((s) => s.id)).toEqual(['agent', 'provider', 'client', 'invite', 'call']);
         expect(c.completedCount).toBe(0);
         expect(c.allDone).toBe(false);
         for (const s of c.steps) {
@@ -18,7 +18,7 @@ describe('getSetupChecklist', () => {
 
     it('marks steps done from their own counts', () => {
         const c = getSetupChecklist({ ...empty, hasProviderKey: true, agentCount: 2 });
-        expect(c.steps.filter((s) => s.done).map((s) => s.id)).toEqual(['provider', 'agent']);
+        expect(c.steps.filter((s) => s.done).map((s) => s.id)).toEqual(['agent', 'provider']);
         expect(c.completedCount).toBe(2);
     });
 

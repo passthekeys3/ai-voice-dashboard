@@ -679,8 +679,8 @@ export function SettingsForm({ agency }: SettingsFormProps) {
                         />
                         <p className="text-xs text-muted-foreground">
                             Find your API key at{' '}
-                            <a href="https://beta.retellai.com/dashboard" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                beta.retellai.com/dashboard
+                            <a href="https://dashboard.retellai.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                dashboard.retellai.com
                             </a>
                         </p>
                     </div>
@@ -759,8 +759,8 @@ export function SettingsForm({ agency }: SettingsFormProps) {
                         />
                         <p className="text-xs text-muted-foreground">
                             Find your API key at{' '}
-                            <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                elevenlabs.io/app/settings/api-keys
+                            <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                elevenlabs.io/app/developers/api-keys
                             </a>
                         </p>
                     </div>

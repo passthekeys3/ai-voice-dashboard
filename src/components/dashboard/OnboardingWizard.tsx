@@ -19,6 +19,8 @@ import { toast } from '@/lib/toast';
 import { VOICE_PROVIDERS, PROVIDER_KEY_MAP } from '@/lib/constants/config';
 import type { VoiceProvider } from '@/types';
 import Link from 'next/link';
+import { ProviderKeySteps } from '@/components/dashboard/ProviderKeySteps';
+import { KEY_HELP } from '@/lib/providers/key-help';
 import { HeardQuestion } from '@/components/dashboard/HeardQuestion';
 import {
     ONBOARDING_SKIPPED_COOKIE,
@@ -32,14 +34,18 @@ interface OnboardingWizardProps {
     isOnboarded: boolean;
     /** Ask how they found us, if they haven't said yet */
     askHeardFrom?: boolean;
+    /** What they described on the homepage before signing up */
+    builderPrompt?: string;
+    /** Skip the welcome and go straight to connecting an account */
+    startAtProvider?: boolean;
 }
 
 type Step = 'welcome' | 'provider' | 'verify' | 'complete';
 
 const STEPS: Step[] = ['welcome', 'provider', 'verify', 'complete'];
 
-export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom = false }: OnboardingWizardProps) {
-    const [step, setStep] = useState<Step>(isOnboarded ? 'complete' : 'welcome');
+export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom = false, builderPrompt, startAtProvider = false }: OnboardingWizardProps) {
+    const [step, setStep] = useState<Step>(isOnboarded ? 'complete' : startAtProvider ? 'provider' : 'welcome');
     const [provider, setProvider] = useState<VoiceProvider>('retell');
     const [apiKey, setApiKey] = useState('');
     const [showKey, setShowKey] = useState(false);
@@ -58,14 +64,15 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
 
     const currentIndex = STEPS.indexOf(step);
 
-    const handleSkip = () => {
+    /** Leave setup without a voice account */
+    const leaveFor = (href: string) => {
         // Display preference only: lets the dashboard open without a provider key
         document.cookie = buildPreferenceCookie(
             ONBOARDING_SKIPPED_COOKIE,
             ONBOARDING_SKIPPED_MAX_AGE,
             window.location.protocol === 'https:',
         );
-        window.location.href = '/';
+        window.location.href = href;
     };
 
     const handleSaveApiKey = async () => {
@@ -145,7 +152,7 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
         </Link>
     );
 
-    const providerName = provider === 'retell' ? 'Retell' : provider === 'vapi' ? 'VAPI' : provider === 'bland' ? 'Bland' : 'ElevenLabs';
+    const providerName = KEY_HELP[provider].label;
 
     return (
         <div className="w-full max-w-lg">
@@ -178,13 +185,29 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
                                 Welcome, {userName.split(' ')[0]}
                             </CardTitle>
                             <CardDescription>
-                                Connect your voice AI provider to get {agency.name} up and running. Takes about 2 minutes.
+                                Tell us what your first agent should do and we&apos;ll write it. You don&apos;t need a voice account until you save it.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-5">
-                            <p className="text-sm text-muted-foreground">
-                                You&apos;ll connect your Retell, Vapi, Bland, or ElevenLabs account, and we&apos;ll import your agents automatically.
-                            </p>
+                            {builderPrompt && (
+                                <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+                                    <p className="font-medium">You asked for</p>
+                                    <p className="line-clamp-3 text-muted-foreground">{builderPrompt}</p>
+                                </div>
+                            )}
+
+                            <div className="space-y-2">
+                                <Button className="w-full" size="lg" onClick={() => leaveFor('/agent-builder')}>
+                                    {builderPrompt ? 'Build this agent' : 'Build my first agent'}
+                                    <ArrowRight className="h-4 w-4 ml-2" />
+                                </Button>
+                                <Button variant="outline" className="w-full" onClick={() => setStep('provider')}>
+                                    I already have a voice account
+                                </Button>
+                                <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => leaveFor('/')}>
+                                    Look around first
+                                </Button>
+                            </div>
 
                             <a
                                 href="https://docs.buildvoiceai.com/docs/getting-started"
@@ -197,20 +220,6 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
                                 <ExternalLink className="h-3 w-3" />
                             </a>
 
-                            <div className="flex gap-3">
-                                <Button
-                                    variant="outline"
-                                    className="flex-1"
-                                    onClick={handleSkip}
-                                >
-                                    Skip for now
-                                </Button>
-                                <Button className="flex-1" onClick={() => setStep('provider')}>
-                                    Get started
-                                    <ArrowRight className="h-4 w-4 ml-2" />
-                                </Button>
-                            </div>
-
                             {askHeardFrom && <HeardQuestion />}
                         </CardContent>
                     </>
@@ -220,38 +229,31 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
                 {step === 'provider' && (
                     <>
                         <CardHeader>
-                            <CardTitle>Connect your provider</CardTitle>
+                            <CardTitle>Connect a voice account</CardTitle>
                             <CardDescription>
-                                Paste your API key — we&apos;ll encrypt and store it securely.
+                                Paste its API key and we&apos;ll import your agents. We encrypt the key before storing it.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-5">
                             <Tabs value={provider} onValueChange={(v: string) => { setProvider(v as VoiceProvider); setApiKey(''); }}>
                                 <TabsList className="grid w-full grid-cols-4">
                                     <TabsTrigger value="retell">Retell</TabsTrigger>
-                                    <TabsTrigger value="vapi">VAPI</TabsTrigger>
+                                    <TabsTrigger value="vapi">Vapi</TabsTrigger>
                                     <TabsTrigger value="bland">Bland</TabsTrigger>
                                     <TabsTrigger value="elevenlabs">ElevenLabs</TabsTrigger>
                                 </TabsList>
 
                                 {VOICE_PROVIDERS.map((p) => {
-                                    const urls = {
-                                        retell: 'https://beta.retellai.com/dashboard',
-                                        vapi: 'https://dashboard.vapi.ai',
-                                        bland: 'https://app.bland.ai/dashboard',
-                                        elevenlabs: 'https://elevenlabs.io/app/settings/api-keys',
-                                    };
-                                    const placeholders = { retell: 'key_...', vapi: 'vapi_...', bland: 'sk-...', elevenlabs: 'xi_...' };
-
                                     return (
                                         <TabsContent key={p} value={p} className="space-y-3 mt-4">
+                                            <ProviderKeySteps provider={p} />
                                             <div className="space-y-2">
                                                 <Label htmlFor={`${p}-key`}>API Key</Label>
                                                 <div className="relative">
                                                     <Input
                                                         id={`${p}-key`}
                                                         type={showKey ? 'text' : 'password'}
-                                                        placeholder={placeholders[p]}
+                                                        placeholder={KEY_HELP[p].placeholder}
                                                         value={apiKey}
                                                         onChange={(e) => setApiKey(e.target.value)}
                                                         className="pr-10"
@@ -267,12 +269,6 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
                                                         {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                                     </button>
                                                 </div>
-                                                <p className="text-xs text-muted-foreground">
-                                                    Find it at{' '}
-                                                    <a href={urls[p]} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                                                        {urls[p].replace('https://', '')}
-                                                    </a>
-                                                </p>
                                             </div>
                                         </TabsContent>
                                     );

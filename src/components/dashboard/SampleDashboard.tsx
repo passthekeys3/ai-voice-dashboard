@@ -17,7 +17,7 @@ export function SampleDashboard({ data }: { data: SampleDashboardData }) {
                     <span className="font-medium">Sample data.</span>{' '}
                     <span className="text-muted-foreground">Connect a provider to see your own calls.</span>
                 </p>
-                <Link href="/onboarding" className="font-medium underline underline-offset-4 hover:text-foreground">
+                <Link href="/onboarding?step=provider" className="font-medium underline underline-offset-4 hover:text-foreground">
                     Connect a provider
                 </Link>
             </div>

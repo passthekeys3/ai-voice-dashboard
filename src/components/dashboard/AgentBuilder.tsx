@@ -15,6 +15,9 @@ import type {
 import { getAvailableTemplates } from '@/lib/agent-builder/templates';
 import type { VoiceProvider } from '@/types';
 import { matchVoicesToDescription } from '@/lib/agent-builder/llm';
+import { clearDraft, loadDraft, storeDraft } from '@/lib/agent-builder/saved-draft';
+import { ConnectProviderDialog } from './ConnectProviderDialog';
+import { createClient } from '@/lib/supabase/client';
 import { defaultModelsFor } from '@/lib/constants/config';
 
 /** Data returned from the apply API after successful agent creation */
@@ -31,6 +34,11 @@ interface AgentBuilderProps {
     phoneNumbers: { id: string; phone_number: string; nickname?: string; agent_id?: string | null }[];
     context: BuilderContext;
     availableProviders: VoiceProvider[];
+    agencyId: string;
+    /** The agency has no voice account yet: build first, ask for a key when they save */
+    needsProvider?: boolean;
+    /** What they described on the homepage before signing up; sent once, on arrival */
+    initialPrompt?: string;
 }
 
 let messageIdCounter = 0;
@@ -38,8 +46,21 @@ function generateMessageId(role: string) {
     return `msg-${Date.now()}-${++messageIdCounter}-${role}`;
 }
 
-export function AgentBuilder({ clients, phoneNumbers, context, availableProviders }: AgentBuilderProps) {
-    const defaultProvider = availableProviders[0] || 'retell';
+export function AgentBuilder({
+    clients,
+    phoneNumbers,
+    context,
+    availableProviders: initialProviders,
+    agencyId,
+    needsProvider: initiallyNeedsProvider = false,
+    initialPrompt,
+}: AgentBuilderProps) {
+    const defaultProvider = initialProviders[0] || 'retell';
+    const [availableProviders, setAvailableProviders] = useState(initialProviders);
+    const [needsProvider, setNeedsProvider] = useState(initiallyNeedsProvider);
+    // Set while the connect dialog is open: what to create once they have a key
+    const [pendingCreate, setPendingCreate] = useState<{ clientId?: string; phoneNumberId?: string } | null>(null);
+    const [wasRestored, setWasRestored] = useState(false);
     const [messages, setMessages] = useState<BuilderMessage[]>([]);
     const [draft, setDraft] = useState<AgentDraft>({
         name: '',
@@ -82,7 +103,8 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
         [context.hasGHL, context.hasHubSpot, context.hasGCal, context.hasCalendly, context.hasSlack]
     );
 
-    const fetchAndMatchVoices = useCallback(async (characteristics: VoiceCharacteristics, provider?: string) => {
+    /** Resolves to the best match, or undefined when there are no voices to pick from. */
+    const fetchAndMatchVoices = useCallback(async (characteristics: VoiceCharacteristics, provider?: string): Promise<VoiceRecommendation | undefined> => {
         try {
             const providerParam = provider || draftRef.current.provider;
             const url = providerParam ? `/api/voices?provider=${providerParam}` : '/api/voices';
@@ -110,6 +132,7 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                     return prev;
                 });
             }
+            return topVoices[0];
         } catch (err) {
             console.error('Failed to fetch voices:', err);
         }
@@ -144,7 +167,8 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
         // Handle voice recommendations
         if (updates.voiceCharacteristics) {
             lastVoiceCharacteristicsRef.current = updates.voiceCharacteristics;
-            fetchAndMatchVoices(updates.voiceCharacteristics);
+            // Without a voice account there are none to list; one is matched when they connect
+            if (!needsProvider) fetchAndMatchVoices(updates.voiceCharacteristics);
         }
 
         // Handle integration suggestions
@@ -189,10 +213,11 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                 }));
             }
         }
-    }, [context.hasGHL, context.hasHubSpot, context.hasGCal, context.hasCalendly, context.hasSlack, availableTemplates, fetchAndMatchVoices]);
+    }, [context.hasGHL, context.hasHubSpot, context.hasGCal, context.hasCalendly, context.hasSlack, availableTemplates, fetchAndMatchVoices, needsProvider]);
 
-    const handleSendMessage = useCallback(async (content: string) => {
-        if (!content.trim() || isStreaming) return;
+    /** Resolves to true once a reply has arrived. */
+    const handleSendMessage = useCallback(async (content: string): Promise<boolean> => {
+        if (!content.trim() || isStreaming) return false;
 
         // Cancel any in-flight request
         abortControllerRef.current?.abort();
@@ -258,6 +283,7 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
             const decoder = new TextDecoder();
             let buffer = '';
             let _fullMessage = '';
+            let gotResult = false;
 
             const processLine = (line: string) => {
                 if (!line.trim()) return;
@@ -272,6 +298,7 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                     } else if (chunk.type === 'result') {
                         const result = chunk.data as LLMBuilderResponse;
                         handleLLMResult(result, assistantMessageId);
+                        gotResult = true;
                     } else if (chunk.type === 'error') {
                         throw new Error(chunk.error);
                     }
@@ -299,9 +326,10 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
             if (buffer.trim()) {
                 processLine(buffer);
             }
+            return gotResult;
         } catch (err) {
             // Ignore abort errors (user navigated away or sent new message)
-            if (err instanceof DOMException && err.name === 'AbortError') return;
+            if (err instanceof DOMException && err.name === 'AbortError') return false;
 
             const errorMsg = err instanceof Error ? err.message : 'Something went wrong';
             setError(errorMsg);
@@ -317,6 +345,7 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                 }
                 return updated;
             });
+            return false;
         } finally {
             setIsStreaming(false);
         }
@@ -353,11 +382,10 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
         setDraft(prev => ({ ...prev, voiceId, voiceName }));
     }, []);
 
-    const handleCreateAgent = useCallback(async (clientId?: string, phoneNumberId?: string) => {
+    const createAgent = useCallback(async (currentDraft: AgentDraft, clientId?: string, phoneNumberId?: string) => {
         if (isCreating) return;
 
-        const currentDraft = draftRef.current;
-        if (!currentDraft.name || !currentDraft.voiceId || !currentDraft.systemPrompt) {
+        if (!currentDraft.name || (!currentDraft.voiceId && currentDraft.provider !== 'bland') || !currentDraft.systemPrompt) {
             setError('Please complete the agent name, voice, and system prompt before creating.');
             return;
         }
@@ -388,6 +416,7 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                 ? phoneNumbers.find(p => p.id === phoneNumberId)
                 : undefined;
 
+            clearDraft(agencyId);
             setCreatedAgent({
                 ...data,
                 phone_number: assignedPhone?.nickname || assignedPhone?.phone_number,
@@ -401,15 +430,82 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
         } finally {
             setIsCreating(false);
         }
-    }, [isCreating, phoneNumbers]);
+    }, [isCreating, phoneNumbers, agencyId]);
+
+    const handleCreateAgent = useCallback(async (clientId?: string, phoneNumberId?: string) => {
+        if (needsProvider) {
+            setPendingCreate({ clientId, phoneNumberId });
+            return;
+        }
+        return createAgent(draftRef.current, clientId, phoneNumberId);
+    }, [needsProvider, createAgent]);
+
+    /** They connected a voice account from the dialog: match a voice, then create the agent. */
+    const handleConnected = useCallback(async (provider: VoiceProvider) => {
+        setAvailableProviders([provider]);
+        setNeedsProvider(false);
+
+        const connected: AgentDraft = { ...draftRef.current, provider, voiceId: '', voiceName: '', ...defaultModelsFor(provider) };
+        setDraft(connected);
+        const voice = provider === 'bland' ? undefined : await fetchAndMatchVoices(lastVoiceCharacteristicsRef.current ?? {}, provider);
+        const ready = voice ? { ...connected, voiceId: voice.voice_id, voiceName: voice.name } : connected;
+        setDraft(ready);
+
+        try {
+            await createAgent(ready, pendingCreate?.clientId, pendingCreate?.phoneNumberId);
+        } catch {
+            // The account is connected, so they carry on in the builder, where the error shows
+        }
+        setPendingCreate(null);
+    }, [createAgent, fetchAndMatchVoices, pendingCreate]);
+
+    // On arrival: bring back an unsaved agent, or build what they described on the homepage.
+    // Deferred so a remount (React runs effects twice in development) cannot send it twice.
+    const arrivalRef = useRef(() => {});
+    useEffect(() => {
+        arrivalRef.current = () => {
+            const saved = loadDraft(agencyId);
+            if (saved) {
+                const provider = initialProviders[0] ?? saved.draft.provider;
+                setMessages(saved.messages);
+                setDraft({ ...saved.draft, provider, voiceId: '', voiceName: '', ...defaultModelsFor(provider) });
+                setWasRestored(true);
+                lastVoiceCharacteristicsRef.current = saved.voice;
+                // They connected an account elsewhere in the meantime
+                if (!initiallyNeedsProvider) void fetchAndMatchVoices(saved.voice ?? {}, provider);
+            } else if (initialPrompt) {
+                void handleSendMessage(initialPrompt).then((ok) => {
+                    if (ok) return createClient().auth.updateUser({ data: { builder_prompt: null } });
+                }).catch(() => { /* worst case, it is offered again next time */ });
+            }
+        };
+    });
+    useEffect(() => {
+        const timer = setTimeout(() => arrivalRef.current(), 0);
+        return () => clearTimeout(timer);
+    }, []);
+
+    // Getting a voice account means leaving this page, so keep the unsaved agent meanwhile
+    useEffect(() => {
+        if (needsProvider && !isStreaming && draft.systemPrompt) {
+            storeDraft(agencyId, { draft, messages, voice: lastVoiceCharacteristicsRef.current });
+        }
+    }, [needsProvider, isStreaming, draft, messages, agencyId]);
+
+    const handleStartOver = useCallback(() => {
+        clearDraft(agencyId);
+        window.location.reload();
+    }, [agencyId]);
 
     // Voice is required for all providers except Bland (which uses pathway-level voices)
-    const isReadyToCreate = !!(draft.name && draft.systemPrompt && (draft.voiceId || draft.provider === 'bland'));
+    const isReadyToCreate = !!(draft.name && draft.systemPrompt && (draft.voiceId || draft.provider === 'bland' || needsProvider));
 
     return (
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-            {/* Chat Panel — fixed height on mobile so input stays visible */}
-            <div className="flex flex-col min-w-0 h-[calc(100dvh-7rem)] lg:h-auto lg:flex-1 lg:max-w-[55%] border-b lg:border-b-0 lg:border-r border-border">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
+            {/* Chat Panel: fixed height on mobile so input stays visible, with the top of the preview below it */}
+            <div className={`flex flex-col shrink-0 lg:shrink min-w-0 ${
+                draft.systemPrompt ? 'h-[calc(100dvh-15rem)]' : 'h-[calc(100dvh-11rem)]'
+            } lg:h-auto lg:flex-1 lg:max-w-[55%] border-b lg:border-b-0 lg:border-r border-border`}>
                 <AgentBuilderChat
                     messages={messages}
                     isStreaming={isStreaming}
@@ -422,7 +518,7 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
             </div>
 
             {/* Preview Panel — hidden on mobile until agent draft has content */}
-            <div className={`lg:flex-1 flex flex-col min-w-0 min-h-[400px] lg:min-h-0 bg-slate-50 dark:bg-slate-950 ${
+            <div className={`shrink-0 lg:shrink lg:flex-1 flex flex-col min-w-0 min-h-[400px] lg:min-h-0 bg-slate-50 dark:bg-slate-950 ${
                 !draft.systemPrompt ? 'hidden lg:flex' : ''
             }`}>
                 <AgentBuilderPreview
@@ -437,8 +533,17 @@ export function AgentBuilder({ clients, phoneNumbers, context, availableProvider
                     availableTemplates={availableTemplates}
                     availableProviders={availableProviders}
                     createdAgent={createdAgent}
+                    needsProvider={needsProvider}
+                    onStartOver={wasRestored ? handleStartOver : undefined}
                 />
             </div>
+
+            <ConnectProviderDialog
+                open={pendingCreate !== null}
+                onOpenChange={(open) => { if (!open) setPendingCreate(null); }}
+                agentName={draft.name}
+                onConnected={handleConnected}
+            />
         </div>
     );
 }

@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 
 import { requireAuth, isAgencyAdmin } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createAuthClient, createClient, createServiceClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { getUserPermissions } from '@/lib/permissions';
 import { Header } from '@/components/dashboard/Header';
 import { AgentBuilder } from '@/components/dashboard/AgentBuilder';
-import { getAvailableProviders } from '@/lib/constants/config';
+import { VOICE_PROVIDERS } from '@/lib/constants/config';
+import { cleanIntent } from '@/lib/onboarding/signup-intent';
+import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
 export const metadata: Metadata = { title: 'Agent Builder' };
 
@@ -44,8 +46,15 @@ export default async function AgentBuilderPage() {
         hasSlack: !!user.agency.integrations?.slack?.enabled,
     };
 
-    // Determine which providers the agency has configured
-    const availableProviders = getAvailableProviders(user.agency);
+    // Every provider they can create on, including a workspace we gave them
+    const keys = await resolveProviderApiKeys(createServiceClient(), user.agency.id);
+    const availableProviders = VOICE_PROVIDERS.filter(p => !!keys[`${p}_api_key`]);
+    // Managed customers never add a key: we provide their workspace
+    const needsProvider = isAgencyAdmin(user) && availableProviders.length === 0 && user.agency.plan_type !== 'managed';
+
+    // What they described on the homepage before signing up
+    const { data: { user: authUser } } = await (await createAuthClient()).auth.getUser();
+    const initialPrompt = user.isImpersonating ? undefined : cleanIntent(authUser?.user_metadata).builder_prompt;
 
     return (
         <div className="flex flex-col h-full">
@@ -67,6 +76,9 @@ export default async function AgentBuilderPage() {
                 phoneNumbers={phoneNumbersResult.data || []}
                 context={context}
                 availableProviders={availableProviders}
+                agencyId={user.agency.id}
+                needsProvider={needsProvider}
+                initialPrompt={initialPrompt}
             />
         </div>
     );

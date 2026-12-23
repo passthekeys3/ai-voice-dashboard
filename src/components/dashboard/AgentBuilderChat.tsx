@@ -73,7 +73,7 @@ export function AgentBuilderChat({
     error,
 }: AgentBuilderChatProps) {
     const [input, setInput] = useState('');
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const logRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     // Compute last assistant message ID once (not inside the .map loop)
@@ -84,7 +84,9 @@ export function AgentBuilderChat({
 
     // Auto-scroll: use 'auto' during streaming to avoid animation queue
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({
+        // Scroll only the message list: scrollIntoView also moves the page on phones
+        logRef.current?.scrollTo({
+            top: logRef.current.scrollHeight,
             behavior: isStreaming ? 'auto' : 'smooth',
         });
     }, [messages.length, isStreaming]);
@@ -139,7 +141,7 @@ export function AgentBuilderChat({
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4" role="log" aria-live="polite">
+            <div ref={logRef} className="flex-1 overflow-y-auto px-6 py-4 space-y-4" role="log" aria-live="polite">
                 {isEmpty ? (
                     <div className="flex flex-col items-center justify-center h-full space-y-6 py-8">
                         <div className="text-center space-y-2">
@@ -203,7 +205,6 @@ export function AgentBuilderChat({
                             </div>
                         ))}
 
-                        <div ref={messagesEndRef} />
                     </>
                 )}
             </div>
