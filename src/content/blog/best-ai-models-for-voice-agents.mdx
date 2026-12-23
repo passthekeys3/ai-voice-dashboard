@@ -1,0 +1,127 @@
+---
+title: "The Best AI Models for Voice Agents (December 2026)"
+seoTitle: "Best AI Models for Voice Agents (December 2026)"
+description: "The top AI models for phone agents compared on price per minute, speed and quality, with a pick for each job and the shutdown dates to plan for."
+date: "2026-12-22"
+author: "BuildVoiceAI Team"
+tags: ["technical", "guides"]
+lastModified: "2026-12-22"
+---
+
+> **TL;DR:** For most phone agents, start with Tell-1 on Retell, or GPT-6 Luna on Vapi, and move up only if your test calls show a need. Claude Sonnet 5.5 and GPT-6.1 Terra are stronger choices for harder calls. If an agent still runs on GPT-4o or GPT-4.1, change it soon: OpenAI shuts both down on January 14, 2027.
+
+A model that's excellent in a chat window can be a poor phone agent. On a call, a two-second pause feels broken, and nobody can scroll back to read a long answer. This guide covers the models worth considering, what they cost and which ones are about to disappear.
+
+Everything here was checked on December 22, 2026. This list ages quickly, so look at the date before you rely on it.
+
+## What matters on a phone call
+
+- **Speed.** How soon the first words come back. This matters more than anything a leaderboard measures.
+- **Following instructions.** Does it stay on script, ask one question at a time and stop when it should?
+- **Using tools.** Can it check a calendar or transfer a call without inventing details?
+- **Price.** Models range from under half a cent to more than 30 cents a minute.
+
+Knowledge matters less than you'd expect. A receptionist should answer from your client's information, not from what the model remembers.
+
+## The top models compared
+
+The price is Retell's rate per minute for the model alone. The score and speed come from [Retell's own benchmark](https://www.retellai.com/blog/best-llm-for-voice-ai-agents), read on November 24 and 25, 2026. Speed is the median time to the first sentence on its live calls.
+
+| Model | Made by | Price per minute | Benchmark score | Time to first sentence |
+| --- | --- | --- | --- | --- |
+| Tell-1 | Retell | $0.035 | 94.5% | 84 ms |
+| GPT-6.1 Terra | OpenAI | $0.032 | 92.4% | 1,062 ms |
+| GPT-6 Sol | OpenAI | $0.064 | 92.3% | 625 ms |
+| Claude Sonnet 5.5 | Anthropic | $0.064 | 91.2% | 834 ms |
+| Gemini 3.8 Flash | Google | $0.048 | 90.6% | 1,708 ms |
+| GPT-5.6 Luna | OpenAI | $0.0064 | 86.9% | 326 ms |
+| Claude Haiku 5.5 | Anthropic | $0.0032 | 85.4% | 704 ms |
+| Gemini 3.5 Flash-Lite | Google | $0.0096 | 82.7% | 612 ms |
+| GPT-6 Luna | OpenAI | $0.0032 | Not in the results we read | Not in the results we read |
+
+**Read this table with care.** Retell makes Tell-1 and runs the benchmark that ranks it first. The company says so itself, but it isn't an independent test. Speeds also change from day to day. Use the table to build a shortlist, then test on your own calls.
+
+These prices are Retell's. Vapi and ElevenLabs pass on what the model company charges, by the amount of text used, so your cost per minute there depends on your prompt and how long the calls are.
+
+## Our picks by job
+
+**Receptionist or simple booking.** Tell-1 on Retell, or GPT-6 Luna on Vapi. These are the defaults for new agents in BuildVoiceAI. The calls are short and the answers come from your instructions, so speed and price count most.
+
+**High call volume on a tight budget.** GPT-6 Luna or Claude Haiku 5.5, at about a third of a cent a minute on Retell. Keep the prompt short and test booking carefully, because smaller models skip steps more often.
+
+**Qualifying leads or handling objections.** Claude Sonnet 5.5, GPT-6 Sol or GPT-6.1 Terra. Longer conversations with more branches are where a stronger model earns its price.
+
+**Long, unusual or sensitive calls.** Test a stronger model, but also ask whether the call should go to a person. A good transfer rule often beats a bigger model.
+
+We'd leave the largest models, such as GPT-6 Astra at $0.32 a minute on Retell, for work that isn't a live conversation.
+
+## Models that are shutting down
+
+This is the part to act on. When a model shuts down, an agent that depends on it may be moved to another model, and it can start behaving differently.
+
+| Model | What happens | When |
+| --- | --- | --- |
+| GPT-4o, GPT-4o mini | OpenAI shuts them down | January 14, 2027 |
+| GPT-4.1, GPT-4.1 mini | OpenAI shuts them down | January 14, 2027 |
+| GPT-5.1, GPT-5.4 nano | OpenAI shuts them down | April 1, 2027 |
+| GPT-5, GPT-5 mini, GPT-5 nano | OpenAI has shut them down | December 11, 2026 |
+| Gemini 2.5 Flash | Google sends requests to Gemini 3.5 Flash-Lite | December 1, 2026 |
+| Claude Sonnet 4.5 | Retired by Anthropic | November 30, 2026 |
+
+Sources: [OpenAI](https://developers.openai.com/api/docs/deprecations), [Google](https://aistudio.google.com/docs/deprecations), [Anthropic](https://platform.claude.com/docs/en/about-claude/model-deprecations).
+
+Voice platforms may keep a model for longer or replace it for you. Retell, for example, [plans to move](https://docs.retellai.com/deprecation-notice/models) remaining GPT-4.1 agents to Tell-1 on April 10, 2027, but strongly recommends switching before January 14. Choosing the new model yourself, with time to test, is better than finding out from a client.
+
+## What about speech-to-speech models?
+
+Most agents use three parts: one turns speech into text, a model writes the reply, and a voice reads it. Speech-to-speech models, such as GPT Realtime 2.1 and Grok Voice 3.0, listen and talk directly.
+
+They can sound more natural, but they often cost more. On Retell, GPT Realtime 2.1 is $0.38 a minute, its mini version is $0.07 and Grok Voice 3.0 is $0.135. For most business calls, we'd still start with the three-part setup. You can change one part without touching the others.
+
+## The voice and the transcriber matter too
+
+If your agent feels slow, the model may not be the cause. Retell's docs [group voices by how soon they start speaking](https://docs.retellai.com/reliability/troubleshoot-latency):
+
+- **About 100 ms or less:** Cartesia and Retell's own voices.
+- **About 150 to 300 ms:** ElevenLabs Flash, MiniMax and Fish Audio.
+- **About 500 ms or more:** OpenAI voices, ElevenLabs v3 and v4.
+
+The transcriber decides whether names, addresses and phone numbers come through correctly. If callers keep repeating themselves, try another transcriber or add keywords before you change the model.
+
+## How to choose in an afternoon
+
+1. Pick two models from the table: one small, one stronger.
+2. Write ten calls that matter, including an angry caller, a wrong number and a question the agent can't answer.
+3. Run each call on both, with the same prompt and voice.
+4. Listen for pauses, skipped steps and invented answers.
+5. Keep the cheaper model unless it fails at something you can name.
+
+Our [guide to testing a voice agent](/blog/test-ai-voice-agent-before-launch) has a fuller checklist.
+
+## Changing models in BuildVoiceAI
+
+BuildVoiceAI runs agents on Retell, Vapi and ElevenLabs, and each agent has its own model setting. For Vapi agents, the list of models, voices and transcribers comes from Vapi, so new ones appear as Vapi adds them. Change the model, save, and make a test call from the browser on Retell and Vapi agents. You can start with one client and leave the rest alone.
+
+Not sure which platform to use? See [Vapi vs Retell](/blog/vapi-vs-retell).
+
+## Frequently Asked Questions
+
+### What is the best AI model for voice agents?
+
+There isn't one best model for every call. Tell-1 leads Retell's own benchmark and is a good default there. GPT-6 Luna and Claude Haiku 5.5 are strong low-cost choices, and Claude Sonnet 5.5 or GPT-6.1 Terra suit harder conversations.
+
+### What is the cheapest model for a phone agent?
+
+Among current models on Retell, GPT-6 Luna and Claude Haiku 5.5 cost $0.0032 a minute. The model is often a small part of the bill, though. The platform fee, voice and phone line usually cost more.
+
+### Is GPT-4o still good for voice agents?
+
+It's time to move off it. OpenAI shuts down GPT-4o and GPT-4o mini on January 14, 2027, and names GPT-6 Luna as the replacement.
+
+### How fast should a voice agent reply?
+
+Retell advises keeping the estimated delay under 1.5 seconds from when the caller stops speaking to when the agent starts. Check it with real calls, because the model, voice, prompt and phone network all add to it.
+
+### Do I need a different model for each client?
+
+No. Start every client on the same default and change it only when a client's calls show a reason to. Fewer models means less to retest when one is retired.

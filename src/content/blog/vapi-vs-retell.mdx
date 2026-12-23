@@ -1,0 +1,125 @@
+---
+title: "Vapi vs Retell: How to Choose, and How to Run Both"
+description: "Vapi vs Retell compared on price, models, builders, phone numbers and compliance, with sources, plus how agencies run both from one dashboard."
+date: "2026-12-22"
+author: "BuildVoiceAI Team"
+tags: ["comparison", "agencies"]
+lastModified: "2026-12-22"
+---
+
+> **TL;DR:** Pick Retell if you want a shorter setup, a predictable price per minute and a knowledge base that reads websites. Pick Vapi if you want to swap every part yourself, use your own model provider accounts, or run a model Retell doesn't offer. If you serve several clients, you don't have to pick: BuildVoiceAI connects to both, and each agent runs on whichever suits it.
+
+Vapi and Retell do the same basic job. They connect a phone call to speech recognition, an AI model and a voice, quickly enough to hold a conversation. The differences are in what you control, how you're billed and what's included.
+
+We work with both, so we have no reason to push you to one. All prices and features below come from each company's own pages, checked on December 22, 2026. Both change often, so check the links before you commit.
+
+## The short comparison
+
+| | Retell | Vapi |
+| --- | --- | --- |
+| Platform fee | $0.055/min | $0.05/min on the pay-as-you-go plan |
+| AI model cost | Retell's own price per minute for each model | Passed through at cost, or billed by your own provider account |
+| Free credit | $10 | $5 |
+| Calls at once, included | 20 | 4 (10 on the $29/month plan) |
+| Extra calls at once | $8 per call, per month | $10 per line, per month |
+| Own AI model | Tell-1 | Sapien |
+| Ways to build | Single prompt or conversation flow | Assistants, or Squads of several assistants |
+| Knowledge base | Websites, files, text, Google Drive, OneDrive, Notion | Uploaded files, or your own search server |
+| Phone numbers | $2/month for a US or Canadian number | One free US number for inbound calls, or import your own |
+| HIPAA agreement | No extra fee | $2,000/month add-on |
+
+Sources: [Retell pricing](https://www.retellai.com/pricing), [Retell compliance](https://docs.retellai.com/general/compliance), [Vapi pricing](https://vapi.ai/pricing), [Vapi phone numbers](https://docs.vapi.ai/free-telephony).
+
+## Price: closer than the headlines suggest
+
+The platform fees are half a cent apart. What you pay in the end depends on the model and voice you choose.
+
+- **Retell** sets a price per minute for every part. Its own example, with its Tell-1 model and a Retell voice, comes to $0.105 a minute before phone charges.
+- **Vapi** charges its fee and passes on what the model, voice and transcription companies charge. Its calculator puts 1,000 minutes at $82 to $129, or about $0.08 to $0.13 a minute, before any Twilio charges.
+
+So Vapi can be cheaper with a small model, and Retell is easier to predict. We work through full examples in [what an AI voice agent costs per minute](/blog/ai-voice-agent-cost-per-minute).
+
+## Building the agent
+
+**Retell** has two ways to build. A single prompt suits most agents. A conversation flow lays the call out in steps, which helps when the order matters. Its older multi-prompt agents are being retired: you [can't create new ones since December 15, 2026](https://docs.retellai.com/deprecation-notice/2026/12-15_multi_prompt_agents), and editing ends on February 1, 2027.
+
+**Vapi** uses assistants. For longer calls, a Squad hands the caller from one assistant to another. If you're reading an older guide that recommends Vapi's Workflows builder, skip it: Vapi [set its retirement for August 18, 2026](https://docs.vapi.ai/workflows/legacy-migration) and tells people to use Squads instead.
+
+## Models and voices
+
+Both offer current models from OpenAI, Anthropic and Google. The difference is how far you can go beyond them.
+
+- Vapi's docs list [about 20 model providers](https://docs.vapi.ai/providers/model/overview), including Groq, Mistral, xAI and DeepSeek, and you can [add your own keys](https://docs.vapi.ai/customization/provider-keys) so the provider bills you directly.
+- Retell offers a shorter list plus its own model, Tell-1, which it built for phone calls. You can still connect your own model through a custom server.
+
+Our guide to the [best AI models for voice agents](/blog/best-ai-models-for-voice-agents) covers which to start with.
+
+## Which one is faster?
+
+We don't know, and we'd be careful with anyone who gives you one number. Delay depends on your model, voice, prompt length and where the caller is. We found no official latency figure on Vapi's pages. Retell's advice is to [aim for under 1.5 seconds](https://docs.retellai.com/reliability/troubleshoot-latency) and judge an agent by its median across calls.
+
+The useful test is your own prompt, on both, called from a real phone.
+
+## Pick Retell when
+
+- You want to be live quickly, with fewer settings to learn.
+- The agent should answer from a client's website or shared documents.
+- You expect many calls at once and don't want to pay for each extra line early on.
+- You want each client in a separate, isolated workspace.
+
+## Pick Vapi when
+
+- You already have accounts with model or voice companies and want to use them.
+- You need a model that Retell doesn't offer.
+- You want to step in during a live call. In BuildVoiceAI, muting the AI and typing what it says works on Vapi agents.
+- You have someone technical who will tune it.
+
+## How BuildVoiceAI works with both
+
+Agencies often end up with both. One client already has a Vapi account, another needs a website knowledge base, and a third just needs a receptionist this week. Without something in the middle, that means two dashboards, two call logs and two sets of reports.
+
+With BuildVoiceAI:
+
+1. **Connect either account, or both.** Paste your API keys in Settings. Vapi needs its private and public keys. You keep paying the provider directly for minutes.
+2. **Choose per agent.** When you create an agent, you pick the provider. Agents you've already built can be synced in.
+3. **Keep clients apart if you need to.** A client can use your account or [their own keys](https://docs.buildvoiceai.com/docs/clients/client-api-keys).
+4. **See every call in one place.** Transcripts, summaries, costs and recordings from both sit in the same call list, and clients see only their own in a portal with your brand.
+5. **Use the same follow-up.** Workflows, calling hours, the do-not-call list and GoHighLevel actions work with agents from both.
+
+Not everything is identical on the two:
+
+| In BuildVoiceAI | Retell | Vapi |
+| --- | --- | --- |
+| Create, edit and test agents | Yes | Yes |
+| Inbound and outbound calls | Yes | Yes |
+| Buy phone numbers | Yes | Yes |
+| Booking during a call | Yes | Yes |
+| Knowledge base | Yes | Files only |
+| Website widget | Yes | No |
+| Type what the AI says during a live call | No | Yes |
+
+One limit to plan for: an agent can't be moved from one provider to the other. To switch, you create it again on the other side, reuse the prompt, and point the number at the new agent.
+
+If you want to look at Bland and ElevenLabs too, see our [four-way comparison](/blog/retell-vs-vapi-vs-bland).
+
+## Frequently Asked Questions
+
+### Is Vapi or Retell cheaper?
+
+It depends on the model and voice. Vapi's platform fee is $0.05 a minute and Retell's is $0.055. Vapi passes model costs through, so a small model can make it cheaper. Retell's standard example comes to $0.105 a minute before phone charges.
+
+### Which is easier for beginners?
+
+We suggest starting with Retell. It has fewer settings to choose, and it supports the most features inside BuildVoiceAI, including the website widget.
+
+### Can I use Vapi and Retell together?
+
+Yes. Each agent runs on one provider, but a dashboard such as BuildVoiceAI can hold agents from both, with one call list and one set of client portals.
+
+### Can I move an agent from Vapi to Retell?
+
+Not directly. You create the agent again on the new provider. The prompt can usually be reused with small changes, but test the voice, transfers and booking again before you switch the phone number.
+
+### Do I need my own Vapi or Retell account?
+
+On BuildVoiceAI's Self-Service plans, yes, and you pay the provider directly for minutes. On a paid plan we can also set up an account for you at $0.15 a minute.

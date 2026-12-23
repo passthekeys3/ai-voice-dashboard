@@ -1,0 +1,137 @@
+---
+title: "How to Call New GoHighLevel Leads With an AI Agent"
+description: "Set up a GoHighLevel workflow that has an AI voice agent call each new lead, qualify them and book a time, with the settings that keep it safe."
+date: "2026-12-22"
+author: "BuildVoiceAI Team"
+tags: ["workflows", "integrations"]
+lastModified: "2026-12-22"
+---
+
+> **TL;DR:** Add a Custom Webhook step to a GoHighLevel workflow, and your BuildVoiceAI agent calls the lead who just filled in a form. It can qualify them, book a time on a GoHighLevel calendar and write the result back to the contact. You need a Growth plan or higher, a Retell or Vapi agent with a phone number, and the lead's permission to call.
+
+Someone fills in a form because they're thinking about the problem right now. By tomorrow they may have called someone else. Most small teams know this and still can't call every lead within minutes, because they're on a job, with a customer or asleep.
+
+This is a good job for a voice agent: a short call with a clear goal. Here's how to set it up from GoHighLevel.
+
+## What happens on each call
+
+1. A lead submits a form, or lands in GoHighLevel some other way.
+2. Your GoHighLevel workflow sends the lead's phone number to BuildVoiceAI.
+3. If it's inside your calling hours, the agent calls. If not, the call waits until the hours next start.
+4. The agent asks your questions and offers a time.
+5. The contact in GoHighLevel gets a note, tags or an appointment.
+
+## Before you start
+
+- A BuildVoiceAI **Growth plan or higher**. The free trial includes it.
+- **GoHighLevel connected** in Settings.
+- A **Retell or Vapi agent**. ElevenLabs agents can't place outbound calls here.
+- A **phone number** set for that agent's outbound calls.
+- **Permission to call.** In the US, an AI voice counts as an artificial voice, so sales calls need the person's written consent first. Read our [guide to the US rules](/blog/ai-outbound-calling-rules) before you turn this on.
+
+## Step 1: Write the agent for a callback
+
+An agent that answers the phone makes a poor caller. The person isn't expecting you, so the first ten seconds matter. A callback prompt should:
+
+- Say who is calling, for which business, that it's an AI assistant, and why.
+- Ask whether now is a good time, and offer to call later if it isn't.
+- Ask three or four questions at most.
+- Offer a specific next step, such as a time to meet.
+- Stop politely as soon as someone says they're not interested.
+
+An opening that works:
+
+```
+Hi, this is Ava, an AI assistant calling for Cedar Ridge Heating.
+You asked for a quote on our website a few minutes ago.
+Is now an okay time for two quick questions?
+```
+
+Decide what to do about voicemail too. A short message with a callback number is usually enough.
+
+## Step 2: Turn on workflow calls
+
+1. In BuildVoiceAI, go to **Settings → Integrations**.
+2. On the GoHighLevel card, choose **Workflow calls**.
+3. Pick the agent that should call.
+4. Turn on **Let GoHighLevel start calls**.
+5. Copy the key. It's shown only once.
+
+This is set up once for your agency, not once per client.
+
+## Step 3: Add it to your GoHighLevel workflow
+
+1. Create a workflow with your trigger, such as **Form Submitted**.
+2. Add a condition so it continues only when the lead agreed to be called.
+3. Add a **Custom Webhook** action and set the method to **POST**.
+4. Paste in the URL and the `Authorization` header from BuildVoiceAI.
+5. Paste in this body:
+
+```json
+{
+  "phone_number": "{{contact.phone}}",
+  "contact_id": "{{contact.id}}",
+  "contact_name": "{{contact.name}}"
+}
+```
+
+To use a different agent for one workflow, add an `"agent_id"` line. It's the last part of the agent page's web address. That's how you'd give each client or service its own caller.
+
+GoHighLevel may charge for some workflow actions, so check your plan if you expect a lot of leads.
+
+## Step 4: Decide what happens after the call
+
+Create a workflow in BuildVoiceAI that runs when the call ends. Useful actions include:
+
+- **Upsert GHL Contact** to save the call's details.
+- **Add Call Note** with the summary, and the transcript if you want it.
+- **Auto-Tag Contact** based on how the call went and how long it lasted.
+- **Update Pipeline Stage** to move the deal along.
+- **Trigger GHL Workflow** to start a follow-up sequence you already have.
+
+To book while the person is still on the phone, turn on **live booking** for the agent and choose a GoHighLevel calendar.
+
+## Step 5: Test it on yourself
+
+Fill in your own form with your own number. Check that:
+
+- The phone rings, and the agent says the right business name.
+- Saying "stop calling me" gets a polite goodbye, and your number is on the do-not-call list after the call. Take it off again afterwards.
+- A test booking shows up on the calendar. It's a real appointment, so delete it.
+- The contact has the note and tags you expect.
+
+Then run it with one client and listen to the first twenty calls before you add more.
+
+## The safety settings already in place
+
+- **Calling hours.** Calls go out from 9 AM to 8 PM, Monday to Friday, on the lead's own clock, unless you change it. A lead who arrives at 11 PM is called when the hours next start.
+- **Do-not-call list.** Numbers on your list are never dialed. When someone clearly asks not to be called, their number is added automatically.
+- **No double calls.** A second request for the same number within 10 minutes is ignored, so a lead who submits twice gets one call.
+
+Your do-not-call list doesn't check national or state registries. That part is up to you.
+
+## When something doesn't work
+
+Open the workflow's execution log in GoHighLevel and look at the answer from the webhook. It says what's missing, such as a phone number for the agent. If you've made a new key, replace the old one in the workflow.
+
+## Frequently Asked Questions
+
+### Can GoHighLevel start an AI phone call?
+
+Yes. A GoHighLevel workflow can send a web request to a voice platform, which places the call. In BuildVoiceAI you use the Custom Webhook action with a URL and key from the GoHighLevel card in Settings.
+
+### How quickly does the agent call?
+
+BuildVoiceAI places the call when the request arrives, if it's inside your calling hours. Outside them, the call waits until the hours next start on the lead's own clock.
+
+### Do I need consent to call leads with AI?
+
+In the US, yes. Marketing calls with an artificial voice need prior express written consent. A form with only a phone number field isn't enough. The wording has to say clearly that the person agrees to such calls.
+
+### Can the agent book into a GoHighLevel calendar?
+
+Yes. With live booking turned on, it checks open times and books during the call. A workflow can also book the next open time after the call ends.
+
+### Does this work with other CRMs?
+
+The ready-made setup is for GoHighLevel. The Agency plan includes API access, which other tools can use to start calls. A HubSpot connection is planned but not available yet.

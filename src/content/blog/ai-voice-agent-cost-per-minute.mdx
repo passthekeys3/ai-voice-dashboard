@@ -1,0 +1,132 @@
+---
+title: "What an AI Voice Agent Really Costs per Minute"
+seoTitle: "AI Voice Agent Cost per Minute: Real Examples"
+description: "What an AI voice agent costs per minute on Retell, Vapi and ElevenLabs, with worked examples, the extras people miss, and how to price it for clients."
+date: "2026-12-22"
+author: "BuildVoiceAI Team"
+tags: ["guides", "agencies"]
+lastModified: "2026-12-22"
+---
+
+> **TL;DR:** Expect roughly 9 to 17 cents a minute for a typical AI phone agent. The advertised "5 cents a minute" is only the platform fee. You also pay for the AI model, the voice, transcription and the phone line. At 500 minutes a month, that's about $45 to $85 per client before any software fees.
+
+Voice AI pricing is confusing because the number on the pricing page is rarely the number on the invoice. This guide adds up every part, using prices from each company's own pages on December 22, 2026.
+
+## The five things you pay for
+
+1. **The platform.** Retell, Vapi or ElevenLabs runs the call.
+2. **The AI model.** It decides what to say.
+3. **The voice.** It reads the reply aloud.
+4. **Transcription.** It turns the caller's words into text. Retell and ElevenLabs don't list a separate charge for it. Vapi does.
+5. **The phone line.** A carrier such as Twilio charges for the call itself.
+
+## Worked examples
+
+### Retell
+
+Retell [lists a price per minute](https://www.retellai.com/pricing) for each part, so the sum is simple.
+
+| Part | Low cost | Standard | Stronger model and voice |
+| --- | --- | --- | --- |
+| Platform | $0.055 | $0.055 | $0.055 |
+| Model | $0.0032 (GPT-6 Luna) | $0.035 (Tell-1) | $0.064 (Claude Sonnet 5.5) |
+| Voice | $0.015 (Retell voice) | $0.015 (Retell voice) | $0.040 (ElevenLabs Flash) |
+| US phone line | $0.015 | $0.015 | $0.015 |
+| **Total per minute** | **$0.088** | **$0.120** | **$0.174** |
+
+### Vapi
+
+Vapi charges $0.05 a minute on its pay-as-you-go plan and passes the rest on at cost. [Its calculator](https://vapi.ai/pricing) shows these ranges with Deepgram, OpenAI and ElevenLabs.
+
+| Part | Low | High |
+| --- | --- | --- |
+| Platform | $0.050 | $0.050 |
+| Transcription | $0.0095 | $0.0099 |
+| Model | $0.0077 | $0.0452 |
+| Voice | $0.0146 | $0.0238 |
+| Twilio, inbound | $0.008 | $0.008 |
+| **Total per minute** | **$0.090** | **$0.137** |
+
+Outbound calls through Twilio are $0.014 a minute instead of $0.008.
+
+### ElevenLabs
+
+[ElevenLabs charges $0.08 a minute](https://elevenlabs.io/pricing/agents) beyond the minutes in your plan. The AI model and the phone line are extra, and both vary with what you choose. ElevenLabs agents can't place outbound calls through BuildVoiceAI, so we'd use it for inbound agents where the voice matters most.
+
+## What that means per month
+
+Here's the usage cost for one client at the Retell rates above.
+
+| Minutes a month | At $0.088 | At $0.120 | At $0.174 |
+| --- | --- | --- | --- |
+| 200 | $18 | $24 | $35 |
+| 500 | $44 | $60 | $87 |
+| 1,500 | $132 | $180 | $261 |
+| 5,000 | $440 | $600 | $870 |
+
+A short booking call often costs well under a dollar. At $0.12 a minute, a three-minute call is 36 cents.
+
+## The extras people miss
+
+- **Silence and hold time.** Retell bills for the whole call, including quiet stretches. Set a rule to end calls when nobody answers.
+- **Long prompts.** Retell charges extra once a prompt passes 4,000 tokens, which is roughly 3,000 words.
+- **Knowledge base.** Retell adds $0.005 a minute when an agent uses one. The first 10 knowledge bases are free to store.
+- **Busy hours.** Retell includes 20 calls at once and Vapi's pay-as-you-go plan includes 4. More cost $8 and $10 a month each.
+- **Phone numbers.** A US number from Retell is $2 a month. Toll-free numbers cost more, and so do their inbound minutes, at $0.06.
+- **Transfers.** After a transfer on Retell, the AI charge stops and only the phone line keeps billing.
+- **Health data.** A HIPAA agreement has no extra fee on Retell and costs $2,000 a month on Vapi. BuildVoiceAI isn't HIPAA compliant, so don't use it for protected health data.
+
+## A full agency example
+
+Say you have 10 clients, each using 500 minutes a month on Retell's standard setup, with one number each.
+
+| Cost | Per month |
+| --- | --- |
+| 5,000 minutes at $0.12 | $600 |
+| 10 phone numbers at $2 | $20 |
+| BuildVoiceAI Growth plan, 10 clients | $147 |
+| **Total** | **$767, or about $77 per client** |
+
+What you charge on top is up to you. Include your own time in the sum: setup, prompt changes and support usually cost an agency more than the minutes do.
+
+## How to price it for clients
+
+**A monthly fee with minutes included** is the easiest to sell. Clients know what they'll pay. Set the allowance from real usage and write down what happens above it.
+
+**A price per minute** is fair when usage swings a lot, but clients find it harder to budget.
+
+**A fee plus overage** covers both. Most of the risk in a flat fee comes from one client who gets far busier than you planned.
+
+Before you quote, run the agent for a week or two and look at the real average call length. It's the number most quotes get wrong.
+
+## How to lower the cost without hurting calls
+
+1. Try a smaller model on simple agents. Our [model guide](/blog/best-ai-models-for-voice-agents) lists the options.
+2. Shorten the prompt. Move facts into the knowledge base if the prompt is very long.
+3. Use the platform's own voices unless a client asks for a specific one.
+4. End dead calls quickly, including voicemail and silence.
+5. Check cost per call every month. A sudden change usually means a loop or a prompt problem.
+
+BuildVoiceAI shows the cost of each call next to its transcript, across Retell, Vapi and ElevenLabs. On Growth and up, you can bill clients through your own Stripe account.
+
+## Frequently Asked Questions
+
+### How much does an AI voice agent cost per minute?
+
+About $0.09 to $0.17 a minute for a typical US phone agent in December 2026, including the platform, model, voice and phone line. Large models and premium voices can push it above $0.30.
+
+### Why is my bill higher than the advertised price?
+
+The advertised price is often only the platform fee. The AI model, voice, transcription and phone line are added on top, along with extras such as knowledge bases and additional phone lines.
+
+### Is an AI voice agent cheaper than a receptionist?
+
+Per minute, usually by a lot. But compare the whole job. An agent handles calls. It doesn't greet visitors, sort out unusual problems or notice when something is wrong. Many businesses use one for overflow and after-hours calls first.
+
+### Do I pay BuildVoiceAI for minutes?
+
+On Self-Service plans you connect your own voice provider account and pay the provider directly, with nothing added per minute. If we set up an account for you on a paid plan, or you're on a Managed plan, minutes are $0.15.
+
+### Which platform is cheapest?
+
+With a small model, Retell and Vapi both land around 9 cents a minute. The model and voice you pick change the total more than the platform does. See [Vapi vs Retell](/blog/vapi-vs-retell) for the other differences.

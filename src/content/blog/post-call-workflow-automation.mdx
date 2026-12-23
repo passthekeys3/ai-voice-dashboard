@@ -1,10 +1,11 @@
 ---
 title: "Automating Post-Call Workflows: CRM Updates, Bookings, and Notifications"
+seoTitle: "Post-Call Workflows for AI Voice Agents"
 description: "How to set up automated workflows that trigger after every AI voice call — from CRM updates and calendar bookings to email notifications and Slack alerts."
 date: "2026-03-01"
 author: "BuildVoiceAI Team"
 tags: ["technical", "workflows"]
-lastModified: "2026-03-16"
+lastModified: "2026-12-22"
 ---
 
 > **TL;DR:** Post-call workflows automate the actions that happen after every AI voice call — CRM updates, appointment booking, team notifications, and follow-up sequences. A well-configured workflow system eliminates manual data entry, ensures no lead falls through the cracks, and turns voice agents from a communication tool into a full business automation platform.
@@ -77,11 +78,10 @@ The actual work the workflow performs. Actions execute in sequence, and you can 
    - Title: "Meeting with [caller name]"
    - Duration: 30 minutes (configurable)
    - Include call summary in event description
-4. Action 2: Send confirmation email to the caller
-   - Include date, time, and location
-   - Add calendar invite attachment
+4. Action 2: Send an email to your team or the caller
+   - Include the summary and what happens next
 
-**Why it matters:** No double-booking, no manual calendar entry, no forgotten appointments.
+**Why it matters:** Nobody has to copy the details into a calendar by hand. To check open times and book while the caller is still on the phone, use live booking instead.
 
 ### Recipe 3: Team Notifications
 
@@ -111,7 +111,7 @@ The actual work the workflow performs. Actions execute in sequence, and you can 
 5. Action 3: Email your sales team
    - "New call from [caller number]: [call summary]"
 6. Action 4: Post webhook to Zapier, Make, or n8n
-   - Forward structured call data to any of 5,000+ apps in your tech stack
+   - Forward structured call data to the other apps you use
    - Includes transcript, summary, sentiment, and recording URL
 
 **Why it matters:** Every caller enters a consistent follow-up process, regardless of when they call or who's available.
@@ -160,8 +160,10 @@ Most workflow failures come from:
 1. **Start simple** — Begin with one trigger, one condition, and one action. Add complexity only when needed.
 2. **Use conditions aggressively** — Every unnecessary workflow run wastes API calls and can create noise.
 3. **Monitor the execution log** — Check it weekly to catch failures early.
-4. **Test with real calls** — Make test calls and verify the full chain works before going live.
+4. **Test with real calls** — Make test calls and verify the full chain works before going live. Our [testing guide](/blog/test-ai-voice-agent-before-launch) has a checklist.
 5. **Document your workflows** — When you have dozens of workflows across multiple clients, documentation saves hours of debugging.
+
+Workflows can also run the other way: a GoHighLevel workflow can [start a call to a new lead](/blog/call-new-gohighlevel-leads-with-ai).
 
 ## The Bigger Picture
 
@@ -185,7 +187,7 @@ Check the execution log first — it shows which workflows triggered, which cond
 
 ### Do workflows add delay after the call?
 
-Workflows execute asynchronously after the call ends, so they don't affect the call experience. Most actions (CRM updates, notifications) complete within 1-5 seconds of the call ending. Calendar bookings and email sends may take slightly longer depending on the third-party service.
+Workflows execute asynchronously after the call ends, so they don't affect the call experience. How soon each action finishes depends on the service it talks to.
 
 ### How many workflows can I have per agent?
 

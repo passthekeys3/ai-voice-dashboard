@@ -1,0 +1,136 @@
+---
+title: "AI Outbound Calls: The US Rules Agencies Should Know"
+seoTitle: "AI Outbound Calling Rules for US Agencies (2026)"
+description: "Plain-language guide to US rules for AI voice agent calls: consent, calling hours, opt-outs, do-not-call lists, AI disclosure and call recording."
+date: "2026-12-22"
+author: "BuildVoiceAI Team"
+tags: ["guides", "agencies"]
+lastModified: "2026-12-22"
+---
+
+> **TL;DR:** In the US, an AI voice counts as an "artificial voice", so outbound AI calls need the person's consent first, and marketing calls need it in writing. Call only between 8 AM and 9 PM their time, say who is calling, offer an easy way out and honor it. Damages start at $500 per call. This is general information, not legal advice. Have a lawyer check your setup.
+
+Voice agents make it easy to call a thousand people. The law treats those calls much more strictly than a person dialing by hand. This guide covers the main federal rules and a few state laws, as of December 22, 2026, with links to the sources.
+
+## An AI voice is an artificial voice
+
+In February 2024 the FCC [ruled](https://docs.fcc.gov/public/attachments/FCC-24-17A1.pdf) that the Telephone Consumer Protection Act (TCPA) covers calls that use AI-generated voices. The law already limited calls with an "artificial or prerecorded voice". The FCC confirmed that today's AI voices are included, even when they hold a real conversation.
+
+So don't assume an exception because your agent sounds human or listens. The ruling covers outbound calls that use an AI-generated voice.
+
+## Consent comes first
+
+What you need depends on the phone and the purpose. These rules are in [47 CFR 64.1200](https://www.law.cornell.edu/cfr/text/47/64.1200).
+
+| Call | Mobile phone | Home landline |
+| --- | --- | --- |
+| Marketing or sales | Prior express **written** consent | Prior express **written** consent |
+| Information only, such as a reminder | Prior express consent | Consent, with a narrow exemption of up to 3 calls in 30 days if you offer an opt-out |
+
+Written consent has to be a clear agreement, signed by the person (an electronic signature counts), that names the number and says they agree to marketing calls with an artificial voice. It can't be a condition of buying something.
+
+A lead form that only asks for a phone number doesn't do this. Neither does a purchased list, unless you can show that each person agreed to calls from the business you're calling for. Keep a record of the wording, the date and the page.
+
+You may have read that consent must name one seller at a time. That was a 2023 FCC rule, and [a federal appeals court struck it down](https://media.ca11.uscourts.gov/opinions/pub/files/202410277.pdf) in January 2025. The written consent rule itself still stands.
+
+## What the agent has to say
+
+For calls with an artificial voice, the federal rules require:
+
+- **Who is calling, at the start.** Use the business's registered name.
+- **A phone number** for the business, during or after the message.
+- **A working opt-out on marketing calls.** It has to be automatic, by voice or keypress, and offered within two seconds of saying who is calling. Using it must record the number and end the call.
+- **On voicemail**, a toll-free number that reaches the same opt-out.
+
+Because of the two-second rule, put the opt-out right after the introduction in your prompt, not at the end of the call.
+
+## When you can call
+
+Sales calls to homes are allowed from **8 AM to 9 PM in the person's own time zone**. The rules extend much of this to mobile phones. Some states are stricter, so narrower hours are safer.
+
+## Do-not-call lists
+
+There are two, and you need both.
+
+- **The national registry.** Check your list against it. Your copy can't be more than 31 days old.
+- **Your own list.** When someone asks you to stop, add them right away. The limit is 10 business days.
+
+If you're an agency, sort out in writing who does this: you or your client.
+
+## Opt-out rules changed in November 2026
+
+The FCC revised its rules on withdrawing consent, [effective November 25, 2026](https://www.nelsonmullins.com/insights/alerts/fcc-download/all/fcc-adopts-overhaul-of-tcpa-consent-revocation-rules-revoke-all-narrowed-exclusive-opt-out-methods-permitted-and-fraud-alert-exemption-expanded). The main points:
+
+- Opting out of one **marketing** call stops all marketing calls and texts from that caller.
+- Opting out of an **informational** call can be treated as covering only that kind of message.
+- You may name specific ways to opt out, if you state them clearly on the call.
+- You have up to 10 business days to act. The FCC is considering a shorter limit.
+
+The simplest policy is to stop everything the moment someone asks.
+
+## Do you have to say it's an AI?
+
+There's no general federal rule yet. The FCC proposed one in 2024, and we found no final version. Some states have their own:
+
+- **Maine.** A business [can't let a reasonable consumer believe](https://legislature.maine.gov/statutes/10/title10sec1500-DD-1.html) they're dealing with a person. If that could happen, it must give clear notice. The law covers spoken conversations.
+- **Utah.** A business [must say so if the person clearly asks](https://le.utah.gov/Session/2025/bills/enrolled/SB0226.pdf). Saying it at the start and throughout the call gives you legal protection.
+- **California.** A law for large companies' customer service, AB 1609, starts on January 1, 2027. We've only read [a summary of it](https://www.retellai.com/blog/california-ab-1609-ai-customer-service-law), not the law itself.
+
+This isn't a full list, and it's growing. Our advice is to say it on every call, in the first sentence. It's easier than tracking each state, and people take it better than finding out halfway through.
+
+## Recording calls
+
+Voice agents usually record and transcribe calls, so recording laws apply to inbound calls as well. Federal law and most states need only one person's consent. The [Reporters Committee](https://reporterscommittee.org/introduction-to-reporters-recording-guide) lists states that generally need everyone's: California, Delaware, Florida, Illinois, Maryland, Massachusetts, Michigan, Montana, New Hampshire, Pennsylvania and Washington, with Connecticut and Nevada for phone calls.
+
+You often won't know where a caller is, so have the agent say that the call is recorded, every time.
+
+## What about inbound calls?
+
+The consent rules are written for calls you make, not calls people make to you. That's one reason we suggest agencies start with inbound agents. Recording and AI disclosure laws can still apply, and so can sales rules if the agent sells something extra on the call.
+
+## What a mistake costs
+
+The law lets a person claim [$500 per violation](https://www.law.cornell.edu/uscode/text/47/227), and a court can raise that to $1,500 if it was knowing or willful. That's per call. A list of 1,000 people without consent could mean $500,000 or more.
+
+## A checklist before you launch
+
+- [ ] Each person gave the right kind of consent, and you can show it.
+- [ ] The list was checked against the national registry in the last 31 days.
+- [ ] The agent gives the business name and says it's an AI in the first sentence.
+- [ ] Marketing calls offer an opt-out right after the introduction.
+- [ ] The agent says the call is recorded.
+- [ ] Calling hours are set to the person's own time zone.
+- [ ] Your contract with the client says who is responsible for what.
+- [ ] A lawyer has looked at it.
+
+## What BuildVoiceAI does and doesn't do
+
+It helps with the mechanical parts:
+
+- Calling hours are on by default, from 9 AM to 8 PM, Monday to Friday, on each person's clock. We work the time zone out from the area code, so someone who moved may be on their old one.
+- When someone clearly asks not to be called, their number goes on your do-not-call list, and no agent dials it again.
+- Campaigns ask you to confirm that everyone on the list agreed to be called.
+
+It doesn't check national or state registries, store proof of consent, or write a compliant script for you. Those stay with you and your client.
+
+## Frequently Asked Questions
+
+### Are AI cold calls legal in the US?
+
+Calling people who haven't agreed to it is generally not allowed with an AI voice. Marketing calls with an artificial voice need prior express written consent, for both mobile and home phones.
+
+### Can AI call people on the do-not-call registry?
+
+Sales calls to numbers on the national registry are generally off limits unless the person gave you written permission. If someone has asked your business to stop, don't call them again.
+
+### Does an AI voice agent have to say it's an AI?
+
+There's no general federal rule, but some states require it in certain cases, including Maine and Utah. Saying it at the start of every call is the safest habit.
+
+### Can I use AI for appointment reminders?
+
+Usually, with consent. Someone who gave you their number for that purpose has generally agreed to be reminded. Keep the call to the reminder, because adding an offer can turn it into a marketing call.
+
+### Is the agency or the client responsible?
+
+Possibly both. The business the call is made for is responsible, and whoever places the calls can be too. Put it in your contract and ask a lawyer.
