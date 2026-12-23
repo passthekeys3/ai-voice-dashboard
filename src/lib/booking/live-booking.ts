@@ -337,7 +337,8 @@ export function vapiBookingTools(url: string, requiresEmail: boolean): Record<st
     ];
 }
 
-/** Drop our booking tools from a tool list, keeping everything else */
-export function withoutBookingTools<T>(tools: T[] | undefined, nameOf: (t: T) => string | undefined): T[] {
-    return (tools || []).filter(t => !BOOKING_TOOL_NAMES.includes(nameOf(t) as typeof BOOKING_TOOL_NAMES[number]));
+/** One of our booking tools, as either provider stores it */
+export function isBookingTool(tool: Record<string, unknown>): boolean {
+    const name = tool.name ?? (tool.function as { name?: string } | undefined)?.name;
+    return BOOKING_TOOL_NAMES.some((ours) => ours === name);
 }

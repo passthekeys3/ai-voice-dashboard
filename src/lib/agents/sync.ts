@@ -7,7 +7,7 @@ import { getProviderClient } from '@/lib/providers';
 import { getProviderKey, resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
 /** Settings only we store. The provider doesn't know them, so a sync must not drop them. */
-const OUR_SETTINGS = ['live_booking', 'knowledge_base_id', 'bland_kb_ids'] as const;
+const OUR_SETTINGS = ['live_booking', 'transfers', 'knowledge_base_id', 'bland_kb_ids'] as const;
 
 /** An agent's config after a sync: the provider's current settings plus our own. */
 export function syncedConfig(fromProvider: object, saved: Record<string, unknown> | null | undefined): Record<string, unknown> {

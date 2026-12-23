@@ -16,10 +16,10 @@ import { resolveIntegrations, createTokenRefreshCallback } from '@/lib/integrati
 import { getValidAccessToken, listCalendars } from '@/lib/integrations/gcal';
 import { getValidCalendlyToken, buildCalendlyConfig, getEventTypes, getCurrentUser as getCalendlyUser } from '@/lib/integrations/calendly';
 import { ghlConfigFor, getCalendars, calendarDurationMinutes } from '@/lib/integrations/ghl';
-import { setRetellBookingTools } from '@/lib/providers/retell';
-import { setVapiBookingTools } from '@/lib/providers/vapi';
+import { replaceRetellTools } from '@/lib/providers/retell';
+import { replaceVapiTools } from '@/lib/providers/vapi';
 import {
-    BOOKING_CALENDAR_NAMES, BOOKING_TOOL_NAMES, bookingToolUrl, retellBookingTools, validateBookingSettings, vapiBookingTools,
+    BOOKING_CALENDAR_NAMES, bookingToolUrl, isBookingTool, retellBookingTools, validateBookingSettings, vapiBookingTools,
     type LiveBookingSettings,
 } from '@/lib/booking/live-booking';
 import { bookingBackendFor } from '@/lib/booking/server';
@@ -156,7 +156,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             const tools = settings.enabled
                 ? retellBookingTools(bookingToolUrl(appUrl!, agent.id, settings.secret), requiresEmail)
                 : [];
-            const ok = await setRetellBookingTools(apiKey, agent.external_id, tools, BOOKING_TOOL_NAMES);
+            const ok = await replaceRetellTools(apiKey, agent.external_id, tools, isBookingTool);
             if (!ok && settings.enabled) {
                 return NextResponse.json({ error: 'This Retell agent has no single-prompt LLM to add booking tools to' }, { status: 400 });
             }
@@ -164,7 +164,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
             const tools = settings.enabled
                 ? vapiBookingTools(bookingToolUrl(appUrl!, agent.id, settings.secret), requiresEmail)
                 : [];
-            await setVapiBookingTools(apiKey, agent.external_id, tools, BOOKING_TOOL_NAMES);
+            await replaceVapiTools(apiKey, agent.external_id, tools, isBookingTool);
         }
     } catch (err) {
         console.error('[BOOKING] failed to update provider tools:', err instanceof Error ? err.message : 'Unknown error');

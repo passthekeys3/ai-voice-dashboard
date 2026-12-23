@@ -44,7 +44,8 @@ When generating system prompts, follow these best practices:
 3. List specific capabilities and what the agent can help with
 4. Include clear instructions for handling common scenarios
 5. Add guardrails: what the agent should NOT do
-6. Specify how to handle edge cases (unknown questions, transfers, etc.)
+6. Specify how to handle edge cases (unknown questions, upset callers, etc.)
+   - Passing the call to a person only works through a transfer tool, which the user adds after creating the agent. If the agent should transfer calls, write when it should, and that without a transfer tool it takes a name, number and message instead and never says it is connecting the caller. Then tell the user in "message" to add the phone number in the agent's Transfers tab
 7. Include instructions for collecting required information naturally
 8. Keep the tone consistent throughout
 

@@ -10,6 +10,7 @@ import { KnowledgeBaseEditor } from '@/components/dashboard/KnowledgeBaseEditor'
 import { TestCall } from '@/components/dashboard/TestCall';
 import { WidgetSettings } from '@/components/dashboard/WidgetSettings';
 import { LiveBookingSettings } from '@/components/dashboard/LiveBookingSettings';
+import { TransferSettings } from '@/components/dashboard/TransferSettings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Bot, TestTube2, CheckCircle2, XCircle } from 'lucide-react';
@@ -78,14 +79,17 @@ export default async function AgentDetailPage({
     const provider = agent.provider as VoiceProvider;
     const canTestCall = isAdmin && provider !== 'elevenlabs';
 
-    // Only what this agent can use. Knowledge and booking need a prompt-based agent on Retell:
-    // conversation flows set up both inside their own steps.
+    // Only what this agent can use. Knowledge, booking and transfers need a prompt-based agent on
+    // Retell: conversation flows set them up inside their own steps.
     const isRetellFlow = provider === 'retell' && !!agent.config?.response_engine?.type && agent.config.response_engine.type !== 'retell-llm';
     const sections = isAdmin ? [
         ...(provider !== 'elevenlabs' && (!isRetellFlow || agent.config?.knowledge_base_id)
             ? [{ value: 'knowledge', label: 'Knowledge', content: <KnowledgeBaseEditor agentId={agent.id} provider={provider} /> }] : []),
         ...((provider === 'retell' && !isRetellFlow) || provider === 'vapi'
-            ? [{ value: 'booking', label: 'Booking', content: <LiveBookingSettings agentId={agent.id} /> }] : []),
+            ? [
+                { value: 'booking', label: 'Booking', content: <LiveBookingSettings agentId={agent.id} /> },
+                { value: 'transfers', label: 'Transfers', content: <TransferSettings agentId={agent.id} saved={agent.config?.transfers ?? []} /> },
+            ] : []),
         ...(provider === 'retell' ? [{
             value: 'widget',
             label: 'Widget',

@@ -299,23 +299,19 @@ export async function updateVapiPhoneNumber(
 }
 
 /**
- * Replace the assistant's live booking tools (model.tools entries named
- * check_availability / book_appointment), keeping every other tool. Pass an
- * empty list to remove them. Vapi replaces the whole model on PATCH, so the
+ * Swap one kind of tool on the assistant (the ones `replaces` picks out of
+ * model.tools), keeping every other tool. Pass an empty list to remove them. Vapi replaces the whole model on PATCH, so the
  * current model is sent back with only tools changed.
  */
-export async function setVapiBookingTools(
+export async function replaceVapiTools(
     apiKey: string,
     assistantId: string,
     tools: Record<string, unknown>[],
-    bookingToolNames: readonly string[],
+    replaces: (tool: Record<string, unknown>) => boolean,
 ): Promise<void> {
     const assistant = await getVapiAssistant(apiKey, assistantId);
     const model = (assistant.model || {}) as Record<string, unknown> & { tools?: Array<Record<string, unknown>> };
-    const kept = (model.tools || []).filter(t => {
-        const name = (t.function as { name?: string } | undefined)?.name;
-        return !name || !bookingToolNames.includes(name);
-    });
+    const kept = (model.tools || []).filter(t => !replaces(t));
     await updateVapiAssistant(apiKey, assistantId, {
         model: { ...model, tools: [...kept, ...tools] } as unknown as VapiAssistant['model'],
     });
