@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useConfirm } from '@/components/ui/use-confirm';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -34,6 +35,7 @@ const statusColors: Record<string, string> = {
 export function ExperimentResults({ experiment }: ExperimentResultsProps) {
     const router = useRouter();
     const [updating, setUpdating] = useState(false);
+    const { confirm, confirmDialog } = useConfirm();
 
     const variants = experiment.variants || [];
     const totalCalls = variants.reduce((sum, v) => sum + (v.call_count || 0), 0);
@@ -50,7 +52,7 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
 
     const sortedVariants = [...variants].sort((a, b) => getMetricValue(b) - getMetricValue(a));
     const leader = sortedVariants[0];
-    const maxMetricValue = Math.max(...variants.map(getMetricValue));
+    const maxMetricValue = Math.max(0, ...variants.map(getMetricValue));
 
     const handleStatusChange = async (newStatus: 'running' | 'paused') => {
         setUpdating(true);
@@ -79,9 +81,14 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
     const handlePromoteWinner = async () => {
         if (!leader) return;
 
-        if (!confirm(`Promote "${leader.name}" as the winner and apply its prompt to the agent?`)) {
-            return;
-        }
+        const confirmed = await confirm({
+            title: `Promote "${leader.name}"?`,
+            description: leader.is_control
+                ? 'This ends the experiment. The agent keeps the prompt it has now.'
+                : 'This ends the experiment and replaces the agent\'s prompt with this variant\'s prompt.',
+            actionLabel: 'Promote winner',
+        });
+        if (!confirmed) return;
 
         setUpdating(true);
         try {
@@ -101,7 +108,9 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
             }
 
             toast.success('Winner Promoted!', {
-                description: `"${leader.name}" prompt has been applied to the agent`,
+                description: leader.is_control
+                    ? 'The agent keeps the prompt it has now'
+                    : `"${leader.name}" prompt has been applied to the agent`,
             });
 
             router.refresh();
@@ -131,9 +140,9 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
         <div className="space-y-6">
             {/* Status Card */}
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className={`h-3 w-3 rounded-full ${statusColors[experiment.status]}`} />
+                        <div className={`h-3 w-3 shrink-0 rounded-full ${statusColors[experiment.status]}`} />
                         <div>
                             <CardTitle className="text-lg">
                                 {experiment.status === 'running' ? 'Experiment Running' :
@@ -251,7 +260,7 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
                                             </Badge>
                                         )}
                                         {isWinner && (
-                                            <Badge className="bg-green-500">
+                                            <Badge className="bg-green-700 text-white">
                                                 <Trophy className="h-3 w-3 mr-1" />
                                                 Winner
                                             </Badge>
@@ -352,6 +361,7 @@ export function ExperimentResults({ experiment }: ExperimentResultsProps) {
                     </div>
                 </CardContent>
             </Card>
+            {confirmDialog}
         </div>
     );
 }

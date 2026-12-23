@@ -134,7 +134,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
             // Fetch variant prompt — verify it belongs to this agency via experiment join
             const { data: variant } = await supabase
                 .from('experiment_variants')
-                .select('prompt, experiment:experiments(agency_id)')
+                .select('prompt, experiment:experiments!experiment_variants_experiment_id_fkey(agency_id)')
                 .eq('id', body.experiment_variant_id)
                 .single();
 

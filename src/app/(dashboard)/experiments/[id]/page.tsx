@@ -28,7 +28,7 @@ export default async function ExperimentDetailPage({
     // Fetch experiment with variants
     const { data: experiment, error } = await supabase
         .from('experiments')
-        .select('*, agent:agents(name), variants:experiment_variants(*)')
+        .select('*, agent:agents(name), variants:experiment_variants!experiment_variants_experiment_id_fkey(*)')
         .eq('id', id)
         .eq('agency_id', user.agency.id)
         .single();
@@ -97,7 +97,7 @@ export default async function ExperimentDetailPage({
                         </Link>
                     </Button>
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">{experiment.name}</h2>
+                        <h1 className="text-2xl font-bold tracking-tight">{experiment.name}</h1>
                     </div>
                 </div>
 

@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
             .select(`
                 *,
                 agent:agents(name),
-                variants:experiment_variants(*)
+                variants:experiment_variants!experiment_variants_experiment_id_fkey(*)
             `)
             .eq('agency_id', user.agency.id)
             .order('created_at', { ascending: false });
@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
         // Fetch complete experiment with variants
         const { data: fullExperiment } = await supabase
             .from('experiments')
-            .select('*, agent:agents(name), variants:experiment_variants(*)')
+            .select('*, agent:agents(name), variants:experiment_variants!experiment_variants_experiment_id_fkey(*)')
             .eq('id', experiment.id)
             .single();
 

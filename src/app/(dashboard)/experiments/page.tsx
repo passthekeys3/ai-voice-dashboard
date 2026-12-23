@@ -23,7 +23,7 @@ export default async function ExperimentsPage() {
     // Fetch experiments with variants
     const { data: experiments } = await supabase
         .from('experiments')
-        .select('*, agent:agents(name), variants:experiment_variants(id)')
+        .select('*, agent:agents(name), variants:experiment_variants!experiment_variants_experiment_id_fkey(id)')
         .eq('agency_id', user.agency.id)
         .order('created_at', { ascending: false });
 
@@ -38,9 +38,9 @@ export default async function ExperimentsPage() {
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <SectionTabs section="testing" label="Testing pages" />
-                <TierGate currentTier={currentTier} requiredFeature="experiments" label="A/B Experiments">
+                <TierGate currentTier={currentTier} requiredFeature="experiments" label="Experiments" isPage>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <h2 className="text-lg font-semibold">Experiments</h2>
+                        <h1 className="text-lg font-semibold">Experiments</h1>
                         <Button asChild>
                             <Link href="/experiments/new">
                                 <Plus className="mr-2 h-4 w-4" />

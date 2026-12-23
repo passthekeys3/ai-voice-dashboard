@@ -53,7 +53,7 @@ export async function POST(
             .from('experiments')
             .select(`
                 *,
-                variants:experiment_variants(*),
+                variants:experiment_variants!experiment_variants_experiment_id_fkey(*),
                 agents(id, external_id, provider, config, client_id)
             `)
             .eq('id', id)

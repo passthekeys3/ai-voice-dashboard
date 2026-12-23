@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
         const { data: phoneNumber, error } = await supabase
             .from('phone_numbers')
-            .select('*, agent:agents(id, name)')
+            .select('*, agent:agents!phone_numbers_agent_id_fkey(id, name)')
             .eq('id', id)
             .eq('agency_id', user.agency.id)
             .single();
