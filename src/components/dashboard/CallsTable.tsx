@@ -320,7 +320,7 @@ const MobileCallCard = memo(function MobileCallCard({
 
     return (
         <div className="p-4 border-b last:border-b-0 space-y-3">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                 <Contact call={call} />
                 <ResultBadge call={call} />
             </div>
