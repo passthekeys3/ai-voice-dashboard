@@ -49,7 +49,7 @@ const PERMISSION_LABELS: Record<keyof ClientPermissions, { label: string; descri
     },
     can_manage_integrations: {
         label: 'Manage Integrations',
-        description: 'Allow clients to configure their own CRM, calendar, and messaging integrations',
+        description: 'Allow client admins to set up their own CRM, calendar and messaging integrations',
     },
 };
 
