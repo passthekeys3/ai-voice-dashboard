@@ -64,10 +64,55 @@ beforeEach(() => {
 });
 
 describe('webhook failure handling', () => {
-    it('treats a duplicate dedup insert as done', async () => {
-        results['webhook_events.insert'] = { error: { code: '23505' } };
-        expect((await run()).status).toBe(200);
-        expect(fake.on('calls')).toHaveLength(0);
+    describe('when another delivery already claimed the event', () => {
+        const key = 'retell:call_1:call_ended';
+        const claimed = (msAgo: number) => ({ event_id: key, created_at: new Date(Date.now() - msAgo).toISOString() });
+        beforeEach(() => { results['webhook_events.insert'] = { error: { code: '23505' } }; });
+
+        it('accepts the repeat once the first delivery finished', async () => {
+            results['webhook_events.select'] = { data: [claimed(1000), { event_id: `${key}:done`, created_at: '' }] };
+            expect((await run()).status).toBe(200);
+            expect(fake.on('calls')).toHaveLength(0);
+        });
+
+        it('asks for a retry while the first delivery is still running', async () => {
+            results['webhook_events.select'] = { data: [claimed(1000)] };
+            const res = await run();
+            expect(res.status).toBe(503);
+            expect(res.headers.get('Retry-After')).toBeTruthy();
+            expect(fake.on('calls')).toHaveLength(0);
+            expect(released()).toBe(0);
+        });
+
+        it('asks for a retry when the first delivery just failed and let go', async () => {
+            results['webhook_events.select'] = { data: [] };
+            expect((await run()).status).toBe(503);
+        });
+
+        it('accepts the repeat of an old event saved before finished events were marked', async () => {
+            results['webhook_events.select'] = { data: [claimed(10 * 60 * 1000)] };
+            expect((await run()).status).toBe(200);
+        });
+
+        it('returns 500 when it cannot tell', async () => {
+            results['webhook_events.select'] = failed;
+            expect((await run()).status).toBe(500);
+            expect(released()).toBe(0);
+        });
+    });
+
+    const markedDone = () => fake.on('webhook_events', 'insert')
+        .some((q) => (q.ops[0].args[0] as { event_id: string }).event_id.endsWith(':done'));
+
+    it('marks the event finished only once the call is saved', async () => {
+        await run();
+        expect(markedDone()).toBe(true);
+    });
+
+    it('does not mark the event finished when the save fails', async () => {
+        results['calls.upsert'] = failed;
+        await run();
+        expect(markedDone()).toBe(false);
     });
 
     it('returns 500 on any other dedup error, without deleting a row it did not insert', async () => {
@@ -144,5 +189,42 @@ describe('webhook failure handling', () => {
             },
         }), new Headers()));
         expect(res.status).toBe(500);
+    });
+
+    describe('a Vapi transcript line that arrives before the call is saved', () => {
+        const line = () => deliver(parseVapiWebhook(JSON.stringify({
+            message: {
+                type: 'transcript', transcriptType: 'final', role: 'user', transcript: 'Hi',
+                call: { id: 'call_1', assistantId: 'ext_1', type: 'inboundPhoneCall' },
+            },
+        }), new Headers()));
+        const rpc = vi.fn();
+        beforeEach(() => {
+            rpc.mockReset().mockResolvedValue({ data: [], error: null });
+            (fake.client as unknown as { rpc: unknown }).rpc = rpc;
+        });
+
+        it('saves the call with that line', async () => {
+            results['calls.upsert'] = { data: [{ transcript: 'User: Hi' }] };
+            expect((await line()).status).toBe(200);
+            const [row, options] = fake.on('calls', 'upsert')[0].ops[0].args as [Record<string, unknown>, unknown];
+            expect(row).toMatchObject({
+                external_id: 'call_1', agent_id: 'agent-1', transcript: 'User: Hi', status: 'in_progress', direction: 'inbound',
+            });
+            expect(options).toMatchObject({ ignoreDuplicates: true });
+            expect(rpc).toHaveBeenCalledTimes(1);
+        });
+
+        it('adds the line again if the call was saved in between', async () => {
+            results['calls.upsert'] = { data: [] };
+            rpc.mockResolvedValueOnce({ data: [], error: null }).mockResolvedValueOnce({ data: [{ transcript: 'Agent: Hello\nUser: Hi' }], error: null });
+            expect((await line()).status).toBe(200);
+            expect(rpc).toHaveBeenCalledTimes(2);
+        });
+
+        it('reports a failed save', async () => {
+            results['calls.upsert'] = failed;
+            expect((await line()).status).toBe(500);
+        });
     });
 });

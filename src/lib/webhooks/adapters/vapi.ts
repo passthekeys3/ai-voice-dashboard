@@ -269,16 +269,44 @@ async function handleTranscriptEvent(
     const newLine = `${speaker}: ${text}`;
 
     // Atomically append via Postgres function (avoids race conditions)
-    const { data: updatedCall, error: updateError } = await supabase
+    const appendLine = async () => await supabase
         .rpc('append_transcript_line', {
             p_external_id: call.id,
             p_new_line: newLine,
             p_max_length: MAX_TRANSCRIPT_LENGTH,
         }) as { data: { transcript: string }[] | null; error: Error | null };
 
+    const newRow = {
+        agent_id: agent.id,
+        client_id: agent.client_id,
+        external_id: call.id,
+        provider: 'vapi',
+        status: 'in_progress',
+        direction: call.type === 'inboundPhoneCall' ? 'inbound' : 'outbound',
+        started_at: call.startedAt || new Date().toISOString(),
+    };
+
+    let { data: updatedCall, error: updateError } = await appendLine();
     let saveFailed = false;
 
-    // Fallback if RPC unavailable or call record doesn't exist yet
+    // Nothing was updated: this line arrived before the call was saved, so save the call with it
+    if (!updateError && !updatedCall?.length) {
+        const { data: inserted, error: insertError } = await supabase
+            .from('calls')
+            .upsert({ ...newRow, transcript: newLine }, { onConflict: 'external_id', ignoreDuplicates: true })
+            .select('transcript');
+        if (insertError) {
+            saveFailed = true;
+            console.error('Vapi transcript insert failed:', insertError.code);
+        } else if (inserted?.length) {
+            updatedCall = inserted;
+        } else {
+            // Another event saved the call in between
+            ({ data: updatedCall, error: updateError } = await appendLine());
+        }
+    }
+
+    // Fallback if the RPC is unavailable
     if (updateError) {
         try {
             const { data: existingCall, error: lookupError } = await supabase
@@ -297,16 +325,7 @@ async function handleTranscriptEvent(
 
             const { error: upsertError } = await supabase
                 .from('calls')
-                .upsert({
-                    agent_id: agent.id,
-                    client_id: agent.client_id,
-                    external_id: call.id,
-                    provider: 'vapi',
-                    status: 'in_progress',
-                    direction: call.type === 'inboundPhoneCall' ? 'inbound' : 'outbound',
-                    transcript: merged.slice(0, MAX_TRANSCRIPT_LENGTH),
-                    started_at: call.startedAt || new Date().toISOString(),
-                }, { onConflict: 'external_id' });
+                .upsert({ ...newRow, transcript: merged.slice(0, MAX_TRANSCRIPT_LENGTH) }, { onConflict: 'external_id' });
             if (upsertError) throw new Error(`Transcript save failed: ${upsertError.code}`);
         } catch (fallbackErr) {
             saveFailed = true;

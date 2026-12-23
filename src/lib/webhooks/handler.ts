@@ -8,6 +8,10 @@ import { broadcastTranscriptUpdate } from '@/lib/realtime/broadcast';
 import { waitUntil } from '@vercel/functions';
 import type { WebhookAdapterOutput, AgentRecord } from './adapters/types';
 
+/** Longer than any function may run, so an older unfinished event is never still in progress. */
+const PROCESSING_WINDOW_MS = 5 * 60 * 1000;
+const doneKey = (dedupKey: string) => `${dedupKey}:done`;
+
 export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<NextResponse> {
     const { event, earlyReturn, verifySignature } = output;
 
@@ -20,6 +24,7 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
     // can remove it and let the provider's retry through.
     let releaseDedup: (() => Promise<void>) | undefined;
     let callSaved = false;
+    let markDone: (() => Promise<void>) | undefined;
 
     try {
         // Step 2: Create supabase service client
@@ -89,6 +94,14 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
                 .insert({ event_id: event.dedupKey });
 
             if (dedupError?.code === '23505') {
+                // The first delivery may still fail. Accepting this one now would tell the
+                // provider to stop retrying, so ask it to come back instead.
+                if (await isStillProcessing(supabase, event.dedupKey)) {
+                    return NextResponse.json(
+                        { error: 'Already processing' },
+                        { status: 503, headers: { 'Retry-After': '10' } },
+                    );
+                }
                 return NextResponse.json({ received: true });
             }
             if (dedupError) {
@@ -104,17 +117,26 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
                     console.error(`[webhook] Could not release ${event.dedupKey}, a retry will be skipped:`, error.code);
                 }
             };
+            markDone = async () => {
+                const { error } = await supabase
+                    .from('webhook_events')
+                    .insert({ event_id: doneKey(event.dedupKey) });
+                // Harmless: repeats are only turned away until the window passes
+                if (error) console.error(`[webhook] Could not mark ${event.dedupKey} done:`, error.code);
+            };
         }
 
         // Step 10: Custom handler
         if (event.customHandler) {
             const response = await event.customHandler(supabase, typedAgent);
             if (response.status >= 500) await releaseDedup?.();
+            else await markDone?.();
             return response;
         }
 
         // Step 11: Ignored events
         if (event.eventType === 'ignored') {
+            await markDone?.();
             return NextResponse.json({ received: true });
         }
 
@@ -161,6 +183,7 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
             throw new Error(`Call upsert failed: ${upsertError.code}`);
         }
         callSaved = true;
+        await markDone?.();
 
         // Broadcast transcript for live transcript UI (Bland, ElevenLabs fire only on completion)
         if (event.transcript) {
@@ -223,6 +246,21 @@ export async function handleWebhookEvent(output: WebhookAdapterOutput): Promise<
         }
         return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
     }
+}
+
+/** Whether the delivery that claimed this event has yet to finish. */
+async function isStillProcessing(supabase: SupabaseClient, dedupKey: string): Promise<boolean> {
+    const { data, error } = await supabase
+        .from('webhook_events')
+        .select('event_id, created_at')
+        .in('event_id', [dedupKey, doneKey(dedupKey)]);
+    if (error) throw new Error(`Dedup lookup failed: ${error.code}`);
+
+    const rows = (data ?? []) as { event_id: string; created_at: string }[];
+    if (rows.some((row) => row.event_id === doneKey(dedupKey))) return false;
+    // No claim left means the first delivery just failed and let go: a retry will be processed
+    const claim = rows.find((row) => row.event_id === dedupKey);
+    return !claim || Date.now() - new Date(claim.created_at).getTime() < PROCESSING_WINDOW_MS;
 }
 
 /** Keys owned by other webhook events; the stored value always wins over an incoming one. */
