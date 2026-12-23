@@ -83,7 +83,7 @@ export function WorkflowTemplates({ onSelectTemplate, onSkip, connections, integ
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="flex items-center justify-between">
+                                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 whitespace-nowrap">
                                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <span>
                                                 {template.actions.length} action{template.actions.length !== 1 ? 's' : ''}
