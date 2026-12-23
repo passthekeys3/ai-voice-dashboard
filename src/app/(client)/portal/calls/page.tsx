@@ -8,7 +8,7 @@ import { ExportCallsButton } from '@/components/dashboard/ExportCallsButton';
 import { getUserPermissions } from '@/lib/permissions';
 import type { Call } from '@/types';
 
-export const metadata: Metadata = { title: 'Call History' };
+export const metadata: Metadata = { title: 'Call history' };
 
 export default async function ClientCallsPage() {
     const user = await requireAuth();
@@ -20,14 +20,14 @@ export default async function ClientCallsPage() {
         return (
             <div className="flex flex-col h-full">
                 <Header
-                    title="Call History"
+                    title="Call history"
                     userName={user.profile.full_name}
                     userEmail={user.email}
                     userAvatar={user.profile.avatar_url}
                 />
                 <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6">
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">Call History</h2>
+                        <h1 className="text-2xl font-bold tracking-tight">Call history</h1>
                         <p className="text-muted-foreground">No client account linked.</p>
                     </div>
                 </div>
@@ -55,7 +55,7 @@ export default async function ClientCallsPage() {
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">Call History</h2>
+                    <h1 className="text-lg font-semibold">Call history</h1>
                     {permissions.can_export_calls && <ExportCallsButton />}
                 </div>
 

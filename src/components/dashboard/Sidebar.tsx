@@ -93,7 +93,7 @@ const agencyNavigation: NavGroup[] = [
         label: 'Build',
         items: [
             { name: 'Agents', href: '/agents', icon: Bot, also: ['/agent-builder'] },
-            { name: 'Phone Numbers', href: '/phone-numbers', icon: PhoneForwarded },
+            { name: 'Phone numbers', href: '/phone-numbers', icon: PhoneForwarded },
             { name: 'Workflows', href: '/workflows', icon: Workflow },
             { name: 'Testing', href: '/testing', icon: TestTube2, also: pagesIn('testing') },
         ],
@@ -101,8 +101,8 @@ const agencyNavigation: NavGroup[] = [
     {
         label: 'Calls',
         items: [
-            { name: 'Call History', href: '/calls', icon: Phone },
-            { name: 'Live Calls', href: '/live', icon: Radio },
+            { name: 'Call history', href: '/calls', icon: Phone },
+            { name: 'Live calls', href: '/live', icon: Radio },
             { name: 'Outbound', href: '/campaigns', icon: Megaphone, also: pagesIn('outbound') },
         ],
     },
@@ -122,7 +122,7 @@ const agencyNavigation: NavGroup[] = [
 // Platform Agents (/admin/agents) is intentionally left out: direct URL only, still gated on the route
 const platformAdminGroup: NavGroup = {
     label: 'Platform',
-    items: [{ name: 'Managed', href: '/admin/accounts', icon: Building2 }],
+    items: [{ name: 'Managed accounts', href: '/admin/accounts', icon: Building2 }],
 };
 
 /** Few enough entries that a client needs no groups */
@@ -130,8 +130,8 @@ function portalNavigation(basePath: string, permissions?: ClientPermissions): Na
     const items: NavItem[] = [
         { name: 'Dashboard', href: '', icon: LayoutDashboard },
         { name: 'Agents', href: '/agents', icon: Bot },
-        { name: 'Call History', href: '/calls', icon: Phone },
-        { name: 'Live Calls', href: '/live', icon: Radio },
+        { name: 'Call history', href: '/calls', icon: Phone },
+        { name: 'Live calls', href: '/live', icon: Radio },
         ...(permissions?.show_analytics === false ? [] : [{ name: 'Analytics', href: '/analytics', icon: BarChart3 }]),
         ...(permissions?.show_costs === false ? [] : [{ name: 'Billing', href: '/billing', icon: CreditCard }]),
         ...(permissions?.can_manage_integrations ? [{ name: 'Integrations', href: '/integrations', icon: Plug }] : []),

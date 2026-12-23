@@ -49,7 +49,7 @@ export function FinalCTA() {
                     </Button>
                 </div>
                 <p
-                    className={`text-xs text-muted-foreground/60 animate-on-scroll stagger-5 ${isInView ? 'is-visible' : ''}`}
+                    className={`text-xs text-muted-foreground animate-on-scroll stagger-5 ${isInView ? 'is-visible' : ''}`}
                 >
                     Free to try. No credit card required.
                 </p>

@@ -82,7 +82,7 @@ export default async function ClientLiveCallPage({
                         </Link>
                     </Button>
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">Live Transcript</h2>
+                        <h1 className="text-2xl font-bold tracking-tight">Live Transcript</h1>
                         <p className="text-muted-foreground">
                             Watching call in real-time
                         </p>

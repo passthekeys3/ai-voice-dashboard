@@ -204,10 +204,10 @@ export function TestRunResults({ run }: TestRunResultsProps) {
                                                     variant="outline"
                                                     className={`text-xs ${
                                                         result.overall_score >= 80
-                                                            ? 'text-green-600 border-green-300'
+                                                            ? 'text-green-700 dark:text-green-400 border-green-300'
                                                             : result.overall_score >= 60
-                                                              ? 'text-amber-600 border-amber-300'
-                                                              : 'text-red-600 border-red-300'
+                                                              ? 'text-amber-700 dark:text-amber-400 border-amber-300'
+                                                              : 'text-red-600 dark:text-red-400 border-red-300'
                                                     }`}
                                                 >
                                                     {result.overall_score}%

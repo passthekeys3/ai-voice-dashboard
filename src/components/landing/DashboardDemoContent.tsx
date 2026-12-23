@@ -308,7 +308,7 @@ function DemoKPICard({
                     className={cn(
                         'flex items-center gap-0.5 text-[9px] font-semibold mt-0.5',
                         kpi.trendUp
-                            ? 'text-green-600 dark:text-green-400'
+                            ? 'text-green-700 dark:text-green-400'
                             : 'text-red-600 dark:text-red-400'
                     )}
                 >
@@ -343,7 +343,7 @@ function DemoKPICardStatic({ kpi }: { kpi: typeof MOCK_KPI[number] }) {
                     className={cn(
                         'flex items-center gap-0.5 text-[9px] font-semibold mt-0.5',
                         kpi.trendUp
-                            ? 'text-green-600 dark:text-green-400'
+                            ? 'text-green-700 dark:text-green-400'
                             : 'text-red-600 dark:text-red-400'
                     )}
                 >

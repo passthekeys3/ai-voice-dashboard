@@ -10,7 +10,7 @@ import { VOICE_PROVIDERS } from '@/lib/constants/config';
 import { cleanIntent } from '@/lib/onboarding/signup-intent';
 import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 
-export const metadata: Metadata = { title: 'Agent Builder' };
+export const metadata: Metadata = { title: 'AI Agent Builder' };
 
 export default async function AgentBuilderPage() {
     const user = await requireAuth();

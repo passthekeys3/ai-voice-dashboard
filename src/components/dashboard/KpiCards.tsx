@@ -24,7 +24,7 @@ function ChangeBadge({ result, comparisonLabel }: { result: KpiResult; compariso
         <p
             className={cn(
                 'mt-2 flex items-center gap-1 text-xs',
-                change.direction === 'up' && 'text-emerald-600 dark:text-emerald-400',
+                change.direction === 'up' && 'text-emerald-700 dark:text-emerald-400',
                 change.direction === 'down' && 'text-red-600 dark:text-red-400',
                 change.direction === 'flat' && 'text-muted-foreground',
             )}

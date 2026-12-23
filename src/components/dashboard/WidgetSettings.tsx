@@ -292,7 +292,7 @@ export function WidgetSettings({
 
                 {/* Error / Success */}
                 {error && (
-                    <div className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-lg">
+                    <div className="text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950 p-3 rounded-lg">
                         {error}
                     </div>
                 )}

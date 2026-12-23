@@ -6,7 +6,7 @@ import { getAvailableProviders } from '@/lib/constants/config';
 import { Header } from '@/components/dashboard/Header';
 import { PhoneNumbersPageClient } from '@/components/dashboard/PhoneNumbersPageClient';
 
-export const metadata: Metadata = { title: 'Phone Numbers' };
+export const metadata: Metadata = { title: 'Phone numbers' };
 
 export default async function PhoneNumbersPage() {
     const user = await requireAgencyAdmin();
@@ -37,7 +37,7 @@ export default async function PhoneNumbersPage() {
     return (
         <div className="flex flex-col h-full">
             <Header
-                title="Phone Numbers"
+                title="Phone numbers"
                 userName={user.profile.full_name}
                 userEmail={user.email}
                 userAvatar={user.profile.avatar_url}

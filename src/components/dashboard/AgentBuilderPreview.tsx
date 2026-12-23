@@ -461,7 +461,7 @@ export function AgentBuilderPreview({
                     </div>
 
                     {createError && (
-                        <p role="alert" className="text-xs text-red-500">{createError}</p>
+                        <p role="alert" className="text-xs text-red-700 dark:text-red-400">{createError}</p>
                     )}
 
                     {/* Confirmation summary */}

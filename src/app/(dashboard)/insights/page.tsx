@@ -12,7 +12,7 @@ interface Props {
     searchParams: Promise<{ days?: string; client_id?: string }>;
 }
 
-export const metadata: Metadata = { title: 'Analytics: conversations' };
+export const metadata: Metadata = { title: 'Conversations' };
 
 export default async function InsightsPage({ searchParams }: Props) {
     const user = await requireAgencyAdmin();
@@ -35,7 +35,7 @@ export default async function InsightsPage({ searchParams }: Props) {
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <SectionTabs section="analytics" label="Analytics pages" keep={['days', 'client_id']} />
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold">Conversations</h2>
+                    <h1 className="text-lg font-semibold">Conversations</h1>
                     <AnalyticsFilters clients={clients} selectedClientId={clientId} />
                 </div>
                 <InsightsDashboard days={days} clientId={clientId} />

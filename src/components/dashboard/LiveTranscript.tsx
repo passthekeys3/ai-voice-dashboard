@@ -364,7 +364,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
                         This call is no longer active
                     </p>
                     <Button onClick={() => router.push(`${basePath}/live`)}>
-                        Back to Live Calls
+                        Back to live calls
                     </Button>
                 </CardContent>
             </Card>
@@ -412,7 +412,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
                                     )}
                                     <ConnectionStatus status={connectionStatus} />
                                     {lastUpdateInfo && call.is_active && (
-                                        <span className={`flex items-center gap-1 text-xs ${lastUpdateInfo.source === 'realtime' ? 'text-primary/80 dark:text-primary/70' : 'text-yellow-600 dark:text-yellow-400'}`}>
+                                        <span className={`flex items-center gap-1 text-xs ${lastUpdateInfo.source === 'realtime' ? 'text-primary/80 dark:text-primary/70' : 'text-yellow-700 dark:text-yellow-400'}`}>
                                             {lastUpdateInfo.source === 'realtime' ? (
                                                 <Zap className="h-3 w-3" />
                                             ) : (

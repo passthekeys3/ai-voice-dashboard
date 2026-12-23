@@ -8,7 +8,7 @@ import { ExportCallsButton } from '@/components/dashboard/ExportCallsButton';
 import { getUserPermissions } from '@/lib/permissions';
 import type { Call } from '@/types';
 
-export const metadata: Metadata = { title: 'Call History' };
+export const metadata: Metadata = { title: 'Call history' };
 
 export default async function CallsPage() {
     const user = await requireAuth();
@@ -39,8 +39,8 @@ export default async function CallsPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">Call History</h2>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold">Call history</h1>
                     {(isAdmin || permissions.can_export_calls) && <ExportCallsButton />}
                 </div>
 

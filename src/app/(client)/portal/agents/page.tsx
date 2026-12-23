@@ -68,8 +68,8 @@ export default async function ClientAgentsPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">Agents</h2>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold">Agents</h1>
                     {canCreate && (
                         <CreateAgentButton
                             clients={clients}

@@ -282,7 +282,7 @@ export function ManagedAccountsTable({ agencies }: ManagedAccountsTableProps) {
                                                         <Badge
                                                             variant={effectivePlan === 'managed' ? 'default' : 'outline'}
                                                             className={effectivePlan === 'managed'
-                                                                ? 'bg-purple-600 hover:bg-purple-700'
+                                                                ? 'bg-purple-600 text-white hover:bg-purple-700'
                                                                 : 'hover:bg-muted'}
                                                         >
                                                             {togglingId === agency.id

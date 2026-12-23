@@ -70,7 +70,7 @@ export default async function EditWorkflowPage({
                         </Link>
                     </Button>
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">{workflow.name}</h2>
+                        <h1 className="text-2xl font-bold tracking-tight">{workflow.name}</h1>
                     </div>
                 </div>
 

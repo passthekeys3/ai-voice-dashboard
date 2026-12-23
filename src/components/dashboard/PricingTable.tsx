@@ -97,7 +97,7 @@ export function PricingTable({
                     >
                         Yearly
                     </button>
-                    <span className="ml-1 mr-2 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-medium px-2 py-0.5">
+                    <span className="ml-1 mr-2 rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 text-xs font-medium px-2 py-0.5">
                         -2 months
                     </span>
                 </div>

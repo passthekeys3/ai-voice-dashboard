@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 
-export const metadata: Metadata = { title: 'Testing' };
+export const metadata: Metadata = { title: 'Test suites' };
 
 export default async function TestingPage() {
     const user = await requireAgencyAdmin();
@@ -44,9 +44,9 @@ export default async function TestingPage() {
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <SectionTabs section="testing" label="Testing pages" />
-                <TierGate currentTier={currentTier} requiredFeature="agent_testing" label="Agent Testing">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-lg font-semibold">Test suites</h2>
+                <TierGate currentTier={currentTier} requiredFeature="agent_testing" label="Test suites" isPage>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h1 className="text-lg font-semibold">Test suites</h1>
                         <Button asChild>
                             <Link href="/testing/new">
                                 <Plus className="mr-2 h-4 w-4" />

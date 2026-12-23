@@ -420,7 +420,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
                             onClick={startCall}
                             disabled={isConnecting || !sdkLoaded || (isBland && !phoneNumber.trim())}
                             variant="default"
-                            className="bg-green-600 hover:bg-green-700 text-white dark:bg-green-600 dark:hover:bg-green-700"
+                            className="bg-green-700 hover:bg-green-800 text-white"
                         >
                             {isConnecting ? (
                                 <>
@@ -502,7 +502,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
 
                 {/* Error */}
                 {error && (
-                    <div className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-3 rounded-lg">
+                    <div className="text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950 p-3 rounded-lg">
                         {error}
                     </div>
                 )}
@@ -519,7 +519,7 @@ export function TestCall({ agentId, agentName, provider }: TestCallProps) {
                             ) : (
                                 transcript.map((msg, i) => (
                                     <div key={i} className="text-sm">
-                                        <span className={`font-medium ${msg.role === 'agent' ? 'text-blue-600' : 'text-green-600'}`}>
+                                        <span className={`font-medium ${msg.role === 'agent' ? 'text-blue-700 dark:text-blue-400' : 'text-green-700 dark:text-green-400'}`}>
                                             {msg.role === 'agent' ? 'Agent' : 'You'}:
                                         </span>{' '}
                                         <span className="text-muted-foreground">{msg.content}</span>

@@ -132,7 +132,7 @@ export function AgentBuilderChat({
                         <Sparkles className="h-4 w-4 text-white" />
                     </div>
                     <div>
-                        <h2 className="font-semibold text-sm">AI Agent Builder</h2>
+                        <h1 className="font-semibold text-sm">AI Agent Builder</h1>
                         <p className="text-xs text-muted-foreground">
                             Describe your agent and I&apos;ll build it for you
                         </p>
@@ -212,7 +212,7 @@ export function AgentBuilderChat({
             {/* Error */}
             {error && (
                 <div className="flex-shrink-0 px-6 pb-2">
-                    <div role="alert" className="text-sm text-red-500 bg-red-50 dark:bg-red-950/50 rounded-lg px-3 py-2">
+                    <div role="alert" className="text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-lg px-3 py-2">
                         {error}
                     </div>
                 </div>
@@ -257,7 +257,7 @@ export function AgentBuilderChat({
                         size="icon"
                         onClick={handleSend}
                         disabled={!input.trim() || isStreaming}
-                        className="flex-shrink-0 bg-violet-600 hover:bg-violet-700"
+                        className="flex-shrink-0 bg-violet-600 text-white hover:bg-violet-700"
                         aria-label="Send message"
                     >
                         {isStreaming ? (

@@ -201,7 +201,7 @@ export default function SignupPage() {
                     />
                 </div>
                 {error && (
-                    <div className="p-3 text-sm text-red-500 bg-red-50 dark:bg-red-950/50 rounded-md">
+                    <div className="p-3 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-md">
                         {error}
                     </div>
                 )}
@@ -253,16 +253,16 @@ export default function SignupPage() {
                     </div>
                     {password.length > 0 ? (
                         <ul className="text-xs space-y-0.5 mt-1">
-                            <li className={password.length >= 8 ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}>
+                            <li className={password.length >= 8 ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground'}>
                                 {password.length >= 8 ? '✓' : '○'} 8+ characters
                             </li>
-                            <li className={/[a-z]/.test(password) ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}>
+                            <li className={/[a-z]/.test(password) ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground'}>
                                 {/[a-z]/.test(password) ? '✓' : '○'} Lowercase letter
                             </li>
-                            <li className={/[A-Z]/.test(password) ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}>
+                            <li className={/[A-Z]/.test(password) ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground'}>
                                 {/[A-Z]/.test(password) ? '✓' : '○'} Uppercase letter
                             </li>
-                            <li className={/[0-9]/.test(password) ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}>
+                            <li className={/[0-9]/.test(password) ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground'}>
                                 {/[0-9]/.test(password) ? '✓' : '○'} Number
                             </li>
                         </ul>

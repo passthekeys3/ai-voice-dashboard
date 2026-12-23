@@ -36,7 +36,7 @@ export default async function NewExperimentPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
-                <TierGate currentTier={currentTier} requiredFeature="experiments" label="A/B Experiments">
+                <TierGate currentTier={currentTier} requiredFeature="experiments" label="Experiments" isPage>
                     <div className="flex items-center gap-4">
                         <Button variant="ghost" size="icon" asChild>
                             <Link href="/experiments" aria-label="Back to experiments">
@@ -44,7 +44,7 @@ export default async function NewExperimentPage() {
                             </Link>
                         </Button>
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">New Experiment</h2>
+                            <h1 className="text-2xl font-bold tracking-tight">New Experiment</h1>
                         </div>
                     </div>
 

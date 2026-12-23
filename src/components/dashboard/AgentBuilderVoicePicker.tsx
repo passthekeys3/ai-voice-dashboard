@@ -219,7 +219,7 @@ export function AgentBuilderVoicePicker({
                         <span className="ml-2 text-xs text-muted-foreground">Loading voices...</span>
                     </div>
                 ) : fetchError ? (
-                    <div className="text-center py-6 px-3 text-xs text-red-500">
+                    <div className="text-center py-6 px-3 text-xs text-red-700 dark:text-red-400">
                         {fetchError}
                     </div>
                 ) : filteredVoices.length === 0 ? (

@@ -6,7 +6,7 @@ import { ManagedAccountsTable } from '@/components/admin/ManagedAccountsTable';
 import { getTierFromPriceId } from '@/lib/billing/tiers';
 
 export const metadata = {
-    title: 'Managed Accounts | Admin',
+    title: 'Managed accounts | Admin',
 };
 
 export default async function AdminAccountsPage() {
@@ -110,7 +110,7 @@ export default async function AdminAccountsPage() {
 
     return (
         <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-6">
-            <h1 className="text-2xl font-bold">Admin: Managed Accounts</h1>
+            <h1 className="text-2xl font-bold">Managed accounts</h1>
             <ManagedAccountsTable agencies={enrichedAgencies} />
         </div>
     );

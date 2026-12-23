@@ -58,11 +58,11 @@ export function UpgradePlans({ picked }: { picked?: PlanChoice }) {
                 </Link>
 
                 <div className="text-center max-w-2xl mx-auto">
-                    <h2 className="text-3xl font-bold tracking-tight">Choose Your Plan</h2>
+                    <h1 className="text-3xl font-bold tracking-tight">Choose Your Plan</h1>
                 </div>
 
                 {error && (
-                    <div className="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/20 rounded-md text-center max-w-xl mx-auto">
+                    <div className="p-3 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/20 rounded-md text-center max-w-xl mx-auto">
                         {error}
                     </div>
                 )}

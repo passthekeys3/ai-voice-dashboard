@@ -214,7 +214,7 @@ export function NewCampaignDialog({ agents, phoneNumbers }: NewCampaignDialogPro
                                         <p><strong>{parsed.contacts.length}</strong> contacts ready to call.</p>
                                         {parsed.duplicates > 0 && <p>{parsed.duplicates} duplicate numbers skipped.</p>}
                                         {parsed.issues.length > 0 && (
-                                            <p className="text-amber-600">
+                                            <p className="text-amber-700 dark:text-amber-400">
                                                 {parsed.issues.length} rows skipped: {parsed.issues.slice(0, 3).map((i) => `row ${i.row} (${i.reason})`).join(', ')}
                                                 {parsed.issues.length > 3 ? '…' : ''}
                                             </p>

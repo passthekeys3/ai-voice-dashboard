@@ -15,10 +15,15 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-    AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Bot, Settings, Phone, Trash2, Loader2 } from 'lucide-react';
+import { Bot, MoreHorizontal, Settings, Phone, Trash2, Loader2 } from 'lucide-react';
 import { formatPhoneNumber } from '@/lib/calls/display';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
@@ -42,13 +47,14 @@ const providerIconStyles: Record<string, string> = {
 export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePath = '/agents' }: AgentCardProps) {
     const router = useRouter();
     const [deleting, setDeleting] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deleteFromProvider, setDeleteFromProvider] = useState(false);
 
     const providerStyles: Record<string, string> = {
         retell: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
         vapi: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
         bland: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-        elevenlabs: 'bg-purple-100 text-purple-600 border-purple-200 dark:bg-purple-900 dark:text-purple-400 dark:border-purple-800',
+        elevenlabs: 'bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900 dark:text-purple-200 dark:border-purple-800',
     };
 
     const providerDisplayName = agent.provider === 'bland' ? 'Bland.ai' : agent.provider === 'elevenlabs' ? 'ElevenLabs' : agent.provider.charAt(0).toUpperCase() + agent.provider.slice(1);
@@ -91,8 +97,8 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
             'relative overflow-hidden transition-all duration-200',
             'hover:shadow-md',
         )}>
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 pb-2">
-                <div className="flex min-w-0 items-center gap-3">
+            <CardHeader className="pb-2">
+                <div className="flex min-w-0 items-start gap-3">
                     <div className={cn(
                         'p-2 rounded-lg transition-colors duration-200',
                         providerIconStyles[agent.provider]
@@ -104,22 +110,22 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
                         <p className="text-sm text-muted-foreground">
                             {agent.clients?.name || 'Unassigned'}
                         </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {deletedAtProvider && (
+                                <Badge variant="outline" className="text-amber-700 border-amber-300 dark:text-amber-400 dark:border-amber-700">
+                                    Deleted in {providerDisplayName}
+                                </Badge>
+                            )}
+                            {agent.config?.key_source === 'platform' && (
+                                <Badge variant="outline" className="text-blue-700 border-blue-300 dark:text-blue-400 dark:border-blue-700">
+                                    Platform
+                                </Badge>
+                            )}
+                            <Badge className={providerStyles[agent.provider] || providerStyles.retell}>
+                                {providerDisplayName}
+                            </Badge>
+                        </div>
                     </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                    {deletedAtProvider && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-amber-700 border-amber-300 dark:text-amber-400 dark:border-amber-700">
-                            Deleted in {providerDisplayName}
-                        </Badge>
-                    )}
-                    {agent.config?.key_source === 'platform' && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-blue-600 border-blue-300 dark:text-blue-400 dark:border-blue-700">
-                            Platform
-                        </Badge>
-                    )}
-                    <Badge className={providerStyles[agent.provider] || providerStyles.retell}>
-                        {agent.provider === 'bland' ? 'Bland.ai' : agent.provider}
-                    </Badge>
                 </div>
             </CardHeader>
             <CardContent>
@@ -155,55 +161,61 @@ export function AgentCard({ agent, phoneNumber, showDelete = true, configBasePat
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                         {showDelete && (
-                            <AlertDialog onOpenChange={(open: boolean) => { if (!open) setDeleteFromProvider(false); }}>
-                                <AlertDialogTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        disabled={deleting}
-                                        aria-label={`Delete agent ${agent.name}`}
-                                        className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 transition-colors"
-                                    >
-                                        {deleting ? (
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                        ) : (
-                                            <Trash2 className="h-4 w-4 text-red-500" />
+                            <>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="sm" disabled={deleting} aria-label={`More actions for ${agent.name}`}>
+                                            {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem variant="destructive" onSelect={() => setConfirmingDelete(true)}>
+                                            <Trash2 className="h-4 w-4" />
+                                            Delete agent
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <AlertDialog
+                                    open={confirmingDelete}
+                                    onOpenChange={(open: boolean) => {
+                                        setConfirmingDelete(open);
+                                        if (!open) setDeleteFromProvider(false);
+                                    }}
+                                >
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Delete Agent</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Are you sure you want to delete &quot;{agent.name}&quot;? This removes it from your dashboard along with its calls, transcripts, workflows and campaigns. This can&apos;t be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        {!deletedAtProvider && (
+                                            <div className="flex items-center gap-3 py-2">
+                                                <Checkbox
+                                                    id={`delete-provider-${agent.id}`}
+                                                    checked={deleteFromProvider}
+                                                    onCheckedChange={(checked) => setDeleteFromProvider(checked === true)}
+                                                />
+                                                <label
+                                                    htmlFor={`delete-provider-${agent.id}`}
+                                                    className="text-sm text-muted-foreground cursor-pointer select-none"
+                                                >
+                                                    Also delete from {providerDisplayName}
+                                                </label>
+                                            </div>
                                         )}
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Delete Agent</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Are you sure you want to delete &quot;{agent.name}&quot;? This removes it from your dashboard along with its calls, transcripts, workflows and campaigns. This can&apos;t be undone.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    {!deletedAtProvider && (
-                                        <div className="flex items-center gap-3 py-2">
-                                            <Checkbox
-                                                id={`delete-provider-${agent.id}`}
-                                                checked={deleteFromProvider}
-                                                onCheckedChange={(checked) => setDeleteFromProvider(checked === true)}
-                                            />
-                                            <label
-                                                htmlFor={`delete-provider-${agent.id}`}
-                                                className="text-sm text-muted-foreground cursor-pointer select-none"
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={handleDelete}
+                                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                             >
-                                                Also delete from {providerDisplayName}
-                                            </label>
-                                        </div>
-                                    )}
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction
-                                            onClick={handleDelete}
-                                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                        >
-                                            Delete
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
+                                                Delete
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </>
                         )}
                         <Button
                             variant="ghost"

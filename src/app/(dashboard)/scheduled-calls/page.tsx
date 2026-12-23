@@ -8,7 +8,7 @@ import { SectionTabs } from '@/components/dashboard/SectionTabs';
 import { ScheduledCallsList } from '@/components/dashboard/ScheduledCallsList';
 import { ScheduleCallButton } from '@/components/dashboard/ScheduleCallButton';
 
-export const metadata: Metadata = { title: 'Scheduled Calls' };
+export const metadata: Metadata = { title: 'Scheduled calls' };
 
 export default async function ScheduledCallsPage() {
     const user = await requireAgencyAdmin();
@@ -49,7 +49,7 @@ export default async function ScheduledCallsPage() {
                 <SectionTabs section="outbound" label="Outbound pages" />
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h2 className="text-lg font-semibold">Scheduled Calls</h2>
+                        <h1 className="text-lg font-semibold">Scheduled calls</h1>
                         <p className="text-sm text-muted-foreground">
                             Numbers on your <Link href="/do-not-call" className="underline underline-offset-4 hover:text-foreground">do-not-call list</Link> are never dialed.
                         </p>

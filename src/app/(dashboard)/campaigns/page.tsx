@@ -49,10 +49,10 @@ export default async function CampaignsPage() {
             />
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <SectionTabs section="outbound" label="Outbound pages" />
-                <TierGate currentTier={currentTier} requiredFeature="outbound_campaigns" label="Outbound Campaigns">
+                <TierGate currentTier={currentTier} requiredFeature="outbound_campaigns" label="Campaigns" isPage>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h2 className="text-lg font-semibold">Outbound campaigns</h2>
+                            <h1 className="text-lg font-semibold">Campaigns</h1>
                             <p className="text-sm text-muted-foreground">Call a whole contact list with one agent, paced and inside your calling window.</p>
                         </div>
                         <NewCampaignDialog agents={agents ?? []} phoneNumbers={phoneNumbers ?? []} />

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
-export const metadata: Metadata = { title: 'Workflow History' };
+export const metadata: Metadata = { title: 'Workflow history' };
 
 export default async function WorkflowHistoryPage({
     searchParams,
@@ -35,7 +35,7 @@ export default async function WorkflowHistoryPage({
                         </Link>
                     </Button>
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">Execution History</h2>
+                        <h1 className="text-2xl font-bold tracking-tight">Workflow history</h1>
                     </div>
                 </div>
 

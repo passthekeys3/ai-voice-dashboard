@@ -75,7 +75,7 @@ export default async function ClientAgentDetailPage({
                             <Bot className="h-6 w-6 text-slate-600 dark:text-slate-400" />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">{agent.name}</h2>
+                            <h1 className="text-2xl font-bold tracking-tight">{agent.name}</h1>
                             <p className="text-muted-foreground">
                                 {user.client?.name || 'Unassigned'}
                             </p>

@@ -230,7 +230,7 @@ export function ClientApiKeysEditor({
                                 )}
                             </div>
                             {existing && isCleared && (
-                                <p className="text-xs text-amber-600">
+                                <p className="text-xs text-amber-700 dark:text-amber-400">
                                     Key will be removed on save. This client will use the agency default.
                                 </p>
                             )}

@@ -228,7 +228,7 @@ export default async function SettingsPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
-                <h2 className="text-lg font-semibold">Settings</h2>
+                <h1 className="text-lg font-semibold">Settings</h1>
                 <PageTabs
                     label="Settings"
                     tabs={[

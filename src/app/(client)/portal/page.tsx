@@ -37,7 +37,7 @@ export default async function ClientDashboardPage({ searchParams }: Props) {
                 />
                 <div className="flex-1 p-4 sm:p-6 flex items-center justify-center">
                     <div className="text-center">
-                        <h2 className="text-xl font-semibold">No client account linked</h2>
+                        <h1 className="text-xl font-semibold">No client account linked</h1>
                         <p className="text-muted-foreground mt-2">
                             Please contact your agency administrator to set up your account.
                         </p>
@@ -83,9 +83,9 @@ export default async function ClientDashboardPage({ searchParams }: Props) {
             <div className="flex-1 p-4 sm:p-6 space-y-6 sm:space-y-8">
                 <div className="flex animate-fade-up flex-wrap items-end justify-between gap-3">
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">
+                        <h1 className="text-2xl font-bold tracking-tight">
                             Welcome back, {user.profile.full_name?.split(' ')[0] || 'there'}
-                        </h2>
+                        </h1>
                         <p className="text-muted-foreground mt-1">
                             Here&apos;s an overview of your voice AI performance
                         </p>

@@ -71,14 +71,14 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
                 userAvatar={user.profile.avatar_url}
             />
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
-                <TierGate currentTier={currentTier} requiredFeature="outbound_campaigns" label="Outbound Campaigns">
+                <TierGate currentTier={currentTier} requiredFeature="outbound_campaigns" label="Campaigns" isPage>
                     <Link href="/campaigns" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
                         <ArrowLeft className="mr-1 h-4 w-4" /> All campaigns
                     </Link>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <div className="flex items-center gap-2">
-                                <h2 className="text-lg font-semibold">{campaign.name}</h2>
+                                <h1 className="text-lg font-semibold">{campaign.name}</h1>
                                 <CampaignStatusBadge status={display} />
                             </div>
                             <p className="text-sm text-muted-foreground">

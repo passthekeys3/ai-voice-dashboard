@@ -127,7 +127,7 @@ export default async function AgentDetailPage({
                             <Bot className="h-6 w-6 text-slate-600 dark:text-slate-400" />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">{agent.name}</h2>
+                            <h1 className="text-2xl font-bold tracking-tight">{agent.name}</h1>
                         </div>
                     </div>
                     <Badge className={providerStyles[agent.provider as keyof typeof providerStyles]}>
@@ -152,14 +152,14 @@ export default async function AgentDetailPage({
                             <div className="flex items-center gap-4">
                                 {latestTestRun.status === 'completed' ? (
                                     (latestTestRun.failed_cases ?? 0) === 0 && (latestTestRun.errored_cases ?? 0) === 0 ? (
-                                        <div className="flex items-center gap-2 text-green-600">
+                                        <div className="flex items-center gap-2 text-green-700 dark:text-green-400">
                                             <CheckCircle2 className="h-5 w-5" />
                                             <span className="font-medium">
                                                 All {latestTestRun.passed_cases} tests passed
                                             </span>
                                         </div>
                                     ) : (
-                                        <div className="flex items-center gap-2 text-red-600">
+                                        <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
                                             <XCircle className="h-5 w-5" />
                                             <span className="font-medium">
                                                 {(latestTestRun.failed_cases ?? 0) + (latestTestRun.errored_cases ?? 0)} of {latestTestRun.total_cases ?? 0} failed

@@ -17,6 +17,8 @@ interface TierGateProps {
     children: React.ReactNode;
     /** Optional custom label for the feature (defaults to featureLabel()) */
     label?: string;
+    /** The gate stands in for a whole page, so its label becomes the page heading */
+    isPage?: boolean;
 }
 
 /** Human-readable tier name */
@@ -29,7 +31,7 @@ function tierDisplayName(tier: PlanTier): string {
  * If the user's tier has the required feature, renders children.
  * Otherwise, renders an upgrade prompt card.
  */
-export function TierGate({ currentTier, requiredFeature, children, label }: TierGateProps) {
+export function TierGate({ currentTier, requiredFeature, children, label, isPage }: TierGateProps) {
     if (currentTier && hasFeature(currentTier, requiredFeature)) {
         return <>{children}</>;
     }
@@ -43,7 +45,7 @@ export function TierGate({ currentTier, requiredFeature, children, label }: Tier
                 <div className="mx-auto mb-3 p-3 rounded-full bg-muted w-fit">
                     <Lock className="h-6 w-6 text-muted-foreground" />
                 </div>
-                <CardTitle className="text-lg">{displayLabel}</CardTitle>
+                <CardTitle className="text-lg">{isPage ? <h1>{displayLabel}</h1> : displayLabel}</CardTitle>
                 <CardDescription>
                     This feature is available on the{' '}
                     <Badge variant="secondary" className="font-semibold">
@@ -68,7 +70,7 @@ export function TierGate({ currentTier, requiredFeature, children, label }: Tier
  * Standalone upgrade card — renders the locked card directly without needing children.
  * Use this inside components where the tier check is done separately (e.g., after hooks).
  */
-export function TierGateCard({ currentTier: _currentTier, requiredFeature, label }: Omit<TierGateProps, 'children'>) {
+export function TierGateCard({ currentTier: _currentTier, requiredFeature, label }: Omit<TierGateProps, 'children' | 'isPage'>) {
     const minTier = minimumTierForFeature(requiredFeature);
     const displayLabel = label || featureLabel(requiredFeature);
 

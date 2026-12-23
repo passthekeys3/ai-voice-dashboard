@@ -87,7 +87,7 @@ function LoginForm() {
 
                 <form onSubmit={handleLogin} className="space-y-5">
                     {error && (
-                        <div className="p-3 text-sm text-red-500 bg-red-50 dark:bg-red-950/50 rounded-md">
+                        <div className="p-3 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-md">
                             {error}
                         </div>
                     )}

@@ -139,7 +139,7 @@ export function ClientHeaderEditor({
     return (
         <div className="flex flex-wrap items-center gap-2 min-w-0">
             <div className="min-w-0">
-                <h2 className="text-2xl font-bold tracking-tight truncate">{displayName}</h2>
+                <h1 className="text-2xl font-bold tracking-tight truncate">{displayName}</h1>
                 {displayEmail && (
                     <p className="text-muted-foreground truncate">{displayEmail}</p>
                 )}

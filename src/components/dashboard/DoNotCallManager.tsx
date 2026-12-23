@@ -185,7 +185,7 @@ export function DoNotCallManager() {
     return (
         <div className="space-y-4 sm:space-y-6">
             <div>
-                <h2 className="text-lg font-semibold">Do-not-call list</h2>
+                <h1 className="text-lg font-semibold">Do-not-call list</h1>
                 <p className="text-sm text-muted-foreground max-w-2xl">
                     Numbers here are never dialed for any of your clients or agents, whether the call comes from a
                     campaign, a scheduled call, a CRM or API trigger, or a test call. When someone clearly asks not to be
@@ -362,7 +362,7 @@ export function DoNotCallManager() {
                                         <p><strong>{parsed.phones.length.toLocaleString('en-US')}</strong> valid numbers.</p>
                                         {parsed.duplicates > 0 && <p>{parsed.duplicates} repeated numbers will be skipped.</p>}
                                         {parsed.invalid.length > 0 && (
-                                            <p className="text-amber-600 dark:text-amber-400">
+                                            <p className="text-amber-700 dark:text-amber-400">
                                                 {parsed.invalid.length} invalid: {parsed.invalid.slice(0, 3).map((i) => `row ${i.row} ("${i.value}")`).join(', ')}
                                                 {parsed.invalid.length > 3 ? '…' : ''}
                                             </p>

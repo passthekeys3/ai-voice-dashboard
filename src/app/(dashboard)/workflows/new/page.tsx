@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
-export const metadata: Metadata = { title: 'New Workflow' };
+export const metadata: Metadata = { title: 'New workflow' };
 
 export default async function NewWorkflowPage({
     searchParams,
@@ -56,7 +56,7 @@ export default async function NewWorkflowPage({
                         </Link>
                     </Button>
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">Create Workflow</h2>
+                        <h1 className="text-2xl font-bold tracking-tight">New workflow</h1>
                     </div>
                 </div>
 

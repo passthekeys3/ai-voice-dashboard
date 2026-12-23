@@ -50,13 +50,13 @@ export function SyncButton() {
     };
 
     return (
-        <div className="flex items-center gap-4">
-            <Button onClick={handleSync} disabled={syncing}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button variant="outline" onClick={handleSync} disabled={syncing}>
                 <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
                 {syncing ? 'Syncing...' : 'Sync from Providers'}
             </Button>
             {result && (
-                <span className={`text-sm ${result.startsWith('Error') ? 'text-red-500' : 'text-green-600'}`}>
+                <span className={`text-sm ${result.startsWith('Error') ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
                     {result}
                 </span>
             )}

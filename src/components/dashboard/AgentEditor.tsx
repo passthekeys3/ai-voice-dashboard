@@ -1056,7 +1056,7 @@ export function AgentEditor({
                     {saving ? 'Saving...' : 'Save All Changes'}
                 </Button>
                 {message && (
-                    <span className={`text-sm ${message.type === 'error' ? 'text-red-500' : 'text-green-600'}`}>
+                    <span className={`text-sm ${message.type === 'error' ? 'text-red-700 dark:text-red-400' : 'text-green-700 dark:text-green-400'}`}>
                         {message.text}
                     </span>
                 )}

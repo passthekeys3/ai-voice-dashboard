@@ -47,9 +47,11 @@ interface CreateAgentButtonProps {
     phoneNumbers: PhoneNumber[];
     availableProviders: string[];
     basePath?: string;
+    /** Outline where another button is the main one */
+    variant?: 'default' | 'outline';
 }
 
-export function CreateAgentButton({ clients, phoneNumbers, availableProviders, basePath = '' }: CreateAgentButtonProps) {
+export function CreateAgentButton({ clients, phoneNumbers, availableProviders, basePath = '', variant = 'default' }: CreateAgentButtonProps) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [creating, setCreating] = useState(false);
@@ -229,17 +231,14 @@ export function CreateAgentButton({ clients, phoneNumbers, availableProviders, b
             }
         }}>
             <DialogTrigger asChild>
-                {availableProviders.length === 0 ? (
-                    <Button disabled title="Configure an API key in Settings first">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Create Agent
-                    </Button>
-                ) : (
-                    <Button>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Create Agent
-                    </Button>
-                )}
+                <Button
+                    variant={variant}
+                    disabled={availableProviders.length === 0}
+                    title={availableProviders.length === 0 ? 'Configure an API key in Settings first' : undefined}
+                >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create Agent
+                </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
@@ -414,7 +413,7 @@ export function CreateAgentButton({ clients, phoneNumbers, availableProviders, b
                     )}
 
                     {error && (
-                        <div className="text-sm text-red-500 bg-red-50 dark:bg-red-950 p-2 rounded">
+                        <div className="text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950 p-2 rounded">
                             {error}
                         </div>
                     )}

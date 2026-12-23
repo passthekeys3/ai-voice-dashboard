@@ -29,8 +29,8 @@ export function PhoneNumbersPageClient({ initialPhoneNumbers, agents, configured
 
     return (
         <>
-            <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Phone Numbers</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-lg font-semibold">Phone numbers</h1>
                 <div className="flex flex-wrap gap-2">
                     <SyncPhoneNumbersButton onSyncComplete={refetch} />
                     <BuyPhoneNumberButton

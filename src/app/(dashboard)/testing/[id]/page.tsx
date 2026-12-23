@@ -67,7 +67,7 @@ export default async function TestSuiteDetailPage({ params }: PageProps) {
             />
 
             <div className="flex-1 p-6 overflow-auto">
-                <TierGate currentTier={currentTier} requiredFeature="agent_testing" label="Agent Testing">
+                <TierGate currentTier={currentTier} requiredFeature="agent_testing" label="Test suites" isPage>
                     <div className="max-w-4xl mx-auto">
                         <TestSuiteEditor suite={suite} personas={personas || []} />
                     </div>

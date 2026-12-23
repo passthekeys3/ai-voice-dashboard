@@ -193,7 +193,7 @@ export function ExperimentsList({ experiments }: ExperimentsListProps) {
                                             )}
                                             <DropdownMenuItem
                                                 onClick={() => setDeleteConfirmId(experiment.id)}
-                                                className="text-red-600"
+                                                className="text-red-600 dark:text-red-400"
                                                 disabled={experiment.status === 'running'}
                                             >
                                                 <Trash2 className="h-4 w-4 mr-2" />
@@ -325,7 +325,7 @@ export function ExperimentsList({ experiments }: ExperimentsListProps) {
                                                     )}
                                                     <DropdownMenuItem
                                                         onClick={() => setDeleteConfirmId(experiment.id)}
-                                                        className="text-red-600"
+                                                        className="text-red-600 dark:text-red-400"
                                                         disabled={experiment.status === 'running'}
                                                     >
                                                         <Trash2 className="h-4 w-4 mr-2" />

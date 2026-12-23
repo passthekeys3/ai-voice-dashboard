@@ -101,7 +101,7 @@ export function PricingSection() {
                         >
                             Yearly
                         </button>
-                        <span className="ml-1 mr-2 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-medium px-2 py-0.5">
+                        <span className="ml-1 mr-2 rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 text-xs font-medium px-2 py-0.5">
                             -2 months
                         </span>
                     </div>
@@ -200,7 +200,7 @@ export function PricingSection() {
                 </div>
 
                 <p
-                    className={`text-center text-sm text-muted-foreground/60 mt-6 animate-on-scroll stagger-4 ${gridVisible ? 'is-visible' : ''}`}
+                    className={`text-center text-sm text-muted-foreground mt-6 animate-on-scroll stagger-4 ${gridVisible ? 'is-visible' : ''}`}
                 >
                     7-day free trial with every feature, no credit card · Pay yearly and save 2 months
                 </p>

@@ -84,12 +84,10 @@ export default async function AnalyticsPage({ searchParams }: Props) {
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
                 <SectionTabs section="analytics" label="Analytics pages" keep={['days', 'client_id']} />
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold">Analytics</h2>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {kpiEnabled && <KpiManager kpis={allKpis} clients={clients} agents={agents} />}
-                        <AnalyticsFilters clients={clients} selectedClientId={clientId} />
-                    </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="mr-auto text-lg font-semibold">Analytics</h1>
+                    {kpiEnabled && <KpiManager kpis={allKpis} clients={clients} agents={agents} />}
+                    <AnalyticsFilters clients={clients} selectedClientId={clientId} />
                 </div>
 
                 <AnalyticsCards current={current} previous={previous} days={period.days} showCosts isStaff />

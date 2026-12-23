@@ -92,7 +92,7 @@ export default async function LiveCallPage({
                         </Link>
                     </Button>
                     <div>
-                        <h2 className="text-2xl font-bold tracking-tight">Live Transcript</h2>
+                        <h1 className="text-2xl font-bold tracking-tight">Live Transcript</h1>
                     </div>
                 </div>
 

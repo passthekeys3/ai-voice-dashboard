@@ -84,7 +84,7 @@ export default async function DashboardPage({ searchParams }: Props) {
                     userAvatar={user.profile.avatar_url}
                 />
                 <div className="flex-1 p-4 sm:p-6 space-y-5 sm:space-y-6">
-                    <h2 className="text-lg font-semibold">Dashboard</h2>
+                    <h1 className="text-lg font-semibold">Dashboard</h1>
                     {checklist && !checklist.allDone && (
                         <SetupChecklist steps={checklist.steps} completedCount={checklist.completedCount} />
                     )}
@@ -134,7 +134,7 @@ export default async function DashboardPage({ searchParams }: Props) {
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold">Dashboard</h2>
+                    <h1 className="text-lg font-semibold">Dashboard</h1>
                     <AnalyticsFilters />
                 </div>
 
@@ -181,7 +181,7 @@ export default async function DashboardPage({ searchParams }: Props) {
                                                 className="flex items-center justify-between py-2 px-2 -mx-2 rounded-md text-sm hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none transition-colors"
                                             >
                                                 <span className="font-medium truncate">{agent.name}</span>
-                                                <span className="text-[11px] font-medium text-muted-foreground/70 bg-muted px-1.5 py-0.5 rounded shrink-0 ml-2">{agent.provider}</span>
+                                                <span className="text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded shrink-0 ml-2">{agent.provider}</span>
                                             </Link>
                                         ))
                                     ) : (

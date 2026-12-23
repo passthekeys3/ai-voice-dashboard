@@ -209,12 +209,12 @@ export function BillingSection() {
             <CardContent className="space-y-6">
                 {/* Messages */}
                 {error && (
-                    <div className="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/20 rounded-md">
+                    <div className="p-3 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/20 rounded-md">
                         {error}
                     </div>
                 )}
                 {successMessage && (
-                    <div className="p-3 text-sm text-green-600 bg-green-50 dark:bg-green-950/20 rounded-md">
+                    <div className="p-3 text-sm text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/20 rounded-md">
                         {successMessage}
                     </div>
                 )}
@@ -260,7 +260,7 @@ export function BillingSection() {
                                     {billingData.subscription.cancel_at_period_end && (
                                         <div>
                                             <p className="text-sm text-muted-foreground">Cancellation</p>
-                                            <p className="font-medium text-amber-600">
+                                            <p className="font-medium text-amber-700 dark:text-amber-400">
                                                 Will cancel on {formatDate(billingData.subscription.current_period_end)}
                                             </p>
                                         </div>
@@ -376,7 +376,7 @@ export function BillingSection() {
                                                 ? 'Your subscription is paused'
                                                 : 'Your subscription payment is past due'}
                                         </p>
-                                        <p className="text-sm text-amber-600 dark:text-amber-500 mt-1">
+                                        <p className="text-sm text-amber-700 dark:text-amber-500 mt-1">
                                             Please update your payment method to restore access.
                                         </p>
                                         <Button

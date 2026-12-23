@@ -45,8 +45,8 @@ const STATUS_CONFIG: Record<string, { icon: typeof CheckCircle; variant: 'defaul
 };
 
 const ACTION_STATUS_CONFIG: Record<string, { icon: typeof CheckCircle; color: string }> = {
-    success: { icon: CheckCircle, color: 'text-green-600' },
-    failed: { icon: XCircle, color: 'text-red-600' },
+    success: { icon: CheckCircle, color: 'text-green-700 dark:text-green-400' },
+    failed: { icon: XCircle, color: 'text-red-600 dark:text-red-400' },
     skipped: { icon: SkipForward, color: 'text-gray-400' },
 };
 
@@ -101,7 +101,7 @@ function ActionResultRow({ result }: { result: ActionResult }) {
                     {formatDuration(result.duration_ms)}
                 </span>
                 {result.error && (
-                    <span className="text-[10px] text-red-500 max-w-[200px] truncate">
+                    <span className="text-[10px] text-red-700 dark:text-red-400 max-w-[200px] truncate">
                         {result.error}
                     </span>
                 )}
@@ -222,7 +222,7 @@ export function WorkflowExecutionLog({ workflowId, limit = 50 }: WorkflowExecuti
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-xs">
-                                    <span className={exec.actions_failed > 0 ? 'text-red-600' : 'text-green-600'}>
+                                    <span className={exec.actions_failed > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-700 dark:text-green-400'}>
                                         {exec.actions_succeeded}/{exec.actions_total} succeeded
                                     </span>
                                 </TableCell>
@@ -250,7 +250,7 @@ export function WorkflowExecutionLog({ workflowId, limit = 50 }: WorkflowExecuti
                                 Action Details
                             </span>
                             {exec.error_summary && (
-                                <p className="text-[10px] text-red-500 mt-0.5">
+                                <p className="text-[10px] text-red-700 dark:text-red-400 mt-0.5">
                                     {exec.error_summary}
                                 </p>
                             )}

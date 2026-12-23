@@ -117,7 +117,7 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
         );
     }
     if (!data || !form) {
-        return <Card><CardContent className="py-6 text-sm text-red-600">{error || 'Failed to load live booking'}</CardContent></Card>;
+        return <Card><CardContent className="py-6 text-sm text-red-600 dark:text-red-400">{error || 'Failed to load live booking'}</CardContent></Card>;
     }
 
     const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm({ ...form, [k]: v });
@@ -256,8 +256,8 @@ export function LiveBookingSettings({ agentId }: { agentId: string }) {
                             </>
                         )}
 
-                        {error && <p className="text-sm text-red-600">{error}</p>}
-                        {saved && <p className="text-sm text-green-600">{saved}</p>}
+                        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+                        {saved && <p className="text-sm text-green-700 dark:text-green-400">{saved}</p>}
 
                         <Button onClick={() => save(form)} disabled={saving || (form.enabled && !connected)}>
                             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}

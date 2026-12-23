@@ -73,22 +73,23 @@ export default async function AgentsPage() {
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold">Agents</h2>
+                    <h1 className="text-lg font-semibold">Agents</h1>
                     <div className="flex flex-wrap gap-2">
                         {isAdmin && <SyncButton />}
                         {canCreate && (
                             <>
-                                <Button asChild variant="default">
+                                <CreateAgentButton
+                                    variant="outline"
+                                    clients={clients || []}
+                                    phoneNumbers={phoneNumbers || []}
+                                    availableProviders={availableProviders}
+                                />
+                                <Button asChild>
                                     <Link href="/agent-builder">
                                         <Sparkles className="h-4 w-4" />
                                         Build with AI
                                     </Link>
                                 </Button>
-                                <CreateAgentButton
-                                    clients={clients || []}
-                                    phoneNumbers={phoneNumbers || []}
-                                    availableProviders={availableProviders}
-                                />
                             </>
                         )}
                     </div>

@@ -242,13 +242,13 @@ export function ProviderKeysForm({ agency }: { agency: Agency }) {
                 </div>
 
                 {keysError && (
-                    <div className="p-3 text-sm text-red-600 bg-red-50 dark:bg-red-950/50 rounded-md">
+                    <div className="p-3 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-md">
                         {keysError}
                     </div>
                 )}
 
                 {syncResult && (
-                    <div className={`p-3 text-sm rounded-md ${syncResult.startsWith('Error') ? 'text-red-600 bg-red-50 dark:bg-red-950/50' : 'text-green-600 bg-green-50 dark:bg-green-950/50'}`}>
+                    <div className={`p-3 text-sm rounded-md ${syncResult.startsWith('Error') ? 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50' : 'text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/50'}`}>
                         {syncResult}
                     </div>
                 )}

@@ -202,15 +202,15 @@ export function TestRunProgress({ runId, onComplete }: TestRunProgressProps) {
                 {finalResult && (
                     <div className="grid grid-cols-4 gap-3">
                         <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 text-center">
-                            <p className="text-2xl font-bold text-green-600">{finalResult.passed}</p>
+                            <p className="text-2xl font-bold text-green-700 dark:text-green-400">{finalResult.passed}</p>
                             <p className="text-xs text-green-700 dark:text-green-300">Passed</p>
                         </div>
                         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/20 text-center">
-                            <p className="text-2xl font-bold text-red-600">{finalResult.failed}</p>
+                            <p className="text-2xl font-bold text-red-600 dark:text-red-400">{finalResult.failed}</p>
                             <p className="text-xs text-red-700 dark:text-red-300">Failed</p>
                         </div>
                         <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 text-center">
-                            <p className="text-2xl font-bold text-amber-600">{finalResult.errored}</p>
+                            <p className="text-2xl font-bold text-amber-700 dark:text-amber-400">{finalResult.errored}</p>
                             <p className="text-xs text-amber-700 dark:text-amber-300">Errored</p>
                         </div>
                         <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 text-center">

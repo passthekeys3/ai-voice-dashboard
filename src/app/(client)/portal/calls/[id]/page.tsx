@@ -91,7 +91,7 @@ export default async function ClientCallDetailPage({
                             <Phone className="h-6 w-6 text-slate-600 dark:text-slate-400" />
                         </div>
                         <div>
-                            <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{call.agents?.name || 'Unknown Agent'}</h2>
+                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{call.agents?.name || 'Unknown Agent'}</h1>
                             <p className="text-sm text-muted-foreground">
                                 {describeCall(call)}
                             </p>
@@ -156,8 +156,8 @@ export default async function ClientCallDetailPage({
                                 <div>
                                     <p className="text-sm text-muted-foreground">Call Score</p>
                                     <p className={`font-medium ${
-                                        call.call_score >= 70 ? 'text-green-600 dark:text-green-400'
-                                        : call.call_score >= 40 ? 'text-amber-600 dark:text-amber-400'
+                                        call.call_score >= 70 ? 'text-green-700 dark:text-green-400'
+                                        : call.call_score >= 40 ? 'text-amber-700 dark:text-amber-400'
                                         : 'text-red-600 dark:text-red-400'
                                     }`}>
                                         {call.call_score}/100

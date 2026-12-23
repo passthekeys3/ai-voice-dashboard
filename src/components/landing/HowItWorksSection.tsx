@@ -13,13 +13,13 @@ const steps = [
         label: 'Generate',
         description:
             'The platform writes the script, picks a voice, provisions a number, and configures your CRM connections.',
-        accent: 'border-green-500 text-green-600 dark:text-green-400',
+        accent: 'border-green-500 text-green-700 dark:text-green-400',
     },
     {
         label: 'Deploy',
         description:
             'Make a test call, tweak anything, go live. Your agent starts handling real calls.',
-        accent: 'border-amber-500 text-amber-600 dark:text-amber-400',
+        accent: 'border-amber-500 text-amber-700 dark:text-amber-400',
     },
 ];
 

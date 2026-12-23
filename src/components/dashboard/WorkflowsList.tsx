@@ -53,38 +53,38 @@ interface WorkflowsListProps {
 const actionTypeIcons: Record<string, React.ReactNode> = {
     webhook: <Webhook className="h-4 w-4" />,
     // GHL
-    ghl_log_call: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_create_contact: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_upsert_contact: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_add_tags: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_add_call_note: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_update_pipeline: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_lead_score: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_book_appointment: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_cancel_appointment: <span className="text-xs font-bold text-red-600">GHL</span>,
-    ghl_trigger_workflow: <span className="text-xs font-bold text-green-600">GHL</span>,
-    ghl_update_contact_field: <span className="text-xs font-bold text-green-600">GHL</span>,
+    ghl_log_call: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_create_contact: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_upsert_contact: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_add_tags: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_add_call_note: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_update_pipeline: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_lead_score: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_book_appointment: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_cancel_appointment: <span className="text-xs font-bold text-red-600 dark:text-red-400">GHL</span>,
+    ghl_trigger_workflow: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
+    ghl_update_contact_field: <span className="text-xs font-bold text-green-700 dark:text-green-400">GHL</span>,
     // HubSpot
-    hubspot_log_call: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_create_contact: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_update_contact: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_upsert_contact: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_add_tags: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_add_call_note: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_update_pipeline: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_lead_score: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_book_appointment: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_cancel_appointment: <span className="text-xs font-bold text-red-600">HS</span>,
-    hubspot_trigger_workflow: <span className="text-xs font-bold text-orange-600">HS</span>,
-    hubspot_update_contact_field: <span className="text-xs font-bold text-orange-600">HS</span>,
+    hubspot_log_call: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_create_contact: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_update_contact: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_upsert_contact: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_add_tags: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_add_call_note: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_update_pipeline: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_lead_score: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_book_appointment: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_cancel_appointment: <span className="text-xs font-bold text-red-600 dark:text-red-400">HS</span>,
+    hubspot_trigger_workflow: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
+    hubspot_update_contact_field: <span className="text-xs font-bold text-orange-700 dark:text-orange-400">HS</span>,
     // Google Calendar
     gcal_book_event: <span className="text-xs font-bold text-blue-600">GCal</span>,
-    gcal_cancel_event: <span className="text-xs font-bold text-red-600">GCal</span>,
+    gcal_cancel_event: <span className="text-xs font-bold text-red-600 dark:text-red-400">GCal</span>,
     gcal_check_availability: <span className="text-xs font-bold text-blue-600">GCal</span>,
     // Calendly
     calendly_check_availability: <span className="text-xs font-bold text-blue-600">CAL</span>,
     calendly_create_booking_link: <span className="text-xs font-bold text-blue-600">CAL</span>,
-    calendly_cancel_event: <span className="text-xs font-bold text-red-600">CAL</span>,
+    calendly_cancel_event: <span className="text-xs font-bold text-red-600 dark:text-red-400">CAL</span>,
     // Messaging
     send_sms: <span className="text-xs">📱</span>,
     send_email: <span className="text-xs">✉️</span>,
@@ -230,7 +230,7 @@ export function WorkflowsList({ workflows }: WorkflowsListProps) {
                                                     History
                                                 </Link>
                                             </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => setDeleteConfirmId(workflow.id)} className="text-red-600">
+                                            <DropdownMenuItem onClick={() => setDeleteConfirmId(workflow.id)} className="text-red-600 dark:text-red-400">
                                                 <Trash2 className="h-4 w-4 mr-2" />
                                                 Delete
                                             </DropdownMenuItem>
@@ -360,7 +360,7 @@ export function WorkflowsList({ workflows }: WorkflowsListProps) {
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     onClick={() => handleDelete(workflow.id)}
-                                                    className="text-red-600"
+                                                    className="text-red-600 dark:text-red-400"
                                                 >
                                                     <Trash2 className="h-4 w-4 mr-2" />
                                                     Delete
