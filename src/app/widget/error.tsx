@@ -11,7 +11,7 @@ export default function WidgetError({
 }) {
     useEffect(() => {
         console.error('Widget error:', error);
-        import('@sentry/nextjs').then(Sentry => {
+        import('@/lib/sentry-browser').then(Sentry => {
             Sentry.captureException(error);
         }).catch(() => {});
     }, [error]);

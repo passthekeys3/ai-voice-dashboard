@@ -15,7 +15,7 @@ export default function MarketingError({
     useEffect(() => {
         console.error('Marketing page error:', error);
         // Report to Sentry for monitoring
-        import('@sentry/nextjs').then(Sentry => {
+        import('@/lib/sentry-browser').then(Sentry => {
             Sentry.captureException(error);
         }).catch(() => {
             // Sentry not available, error already logged to console
