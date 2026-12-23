@@ -86,9 +86,14 @@ export const DEFAULT_TOKEN_EXPIRY_SECONDS = 7_200;
 // ── Voice & LLM Model Options ───────────────────────────
 // Tell 1 ('tell-1', Retell's own LLM) became the Retell default on 2026-12-21.
 // Model IDs are checked against each provider's API schema; prices last
-// verified 2026-10-12; OpenAI retirements rechecked 2026-12-20 (gpt-4o and gpt-4.1
-// families shut down Jan 14, 2027; gpt-4.1-nano shut down Oct 23, 2026). Providers retire models — re-check these lists
-// periodically, since an ID missing from a provider's enum fails agent creation.
+// verified 2026-10-12. Providers retire models — re-check these lists periodically,
+// since an ID missing from a provider's enum fails agent creation.
+//
+// `retires` is the day a model stops being offered: when its maker shuts it down, or when
+// the voice provider moves agents off it, whichever is first (checked 2026-12-22). Keep the
+// entry afterwards so older agents still show a name and price. Sources:
+// docs.retellai.com/deprecation-notice/models, developers.openai.com/api/docs/deprecations,
+// aistudio.google.com/docs/deprecations, elevenlabs.io/docs/eleven-agents/customization/llm
 
 /**
  * Model defaults per provider. Existing agents keep whatever they were created
@@ -97,7 +102,7 @@ export const DEFAULT_TOKEN_EXPIRY_SECONDS = 7_200;
 export const DEFAULT_MODELS = {
     retell: { llm: 'tell-1', voice: 'eleven_v3' },
     vapi: { llm: 'gpt-6-luna' },
-    elevenlabs: { llm: 'gemini-2.5-flash', voice: 'eleven_flash_v2' },
+    elevenlabs: { llm: 'gemini-3.5-flash', voice: 'eleven_flash_v2' },
 } as const;
 
 /** Default LLM and voice model for a provider ('' where the provider doesn't take one) */
@@ -206,20 +211,20 @@ export const RETELL_LLM_MODELS = [
     { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Low cost', costPerMin: 0.0032 },
     { value: 'gpt-5.6-luna', label: 'GPT-5.6 Luna', description: 'Low cost', costPerMin: 0.0064 },
     { value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast GPT-5.4', costPerMin: 0.024 },
-    { value: 'gpt-5.4-nano', label: 'GPT-5.4 Nano', description: 'Cheapest GPT-5.4', costPerMin: 0.0064 },
+    { value: 'gpt-5.4-nano', label: 'GPT-5.4 Nano', description: 'Cheapest GPT-5.4', costPerMin: 0.0064, retires: '2027-03-31' },
     { value: 'gpt-5.2', label: 'GPT-5.2', description: 'Strong reasoning', costPerMin: 0.056 },
-    { value: 'gpt-5.1', label: 'GPT-5.1', description: 'Capable', costPerMin: 0.04 },
-    { value: 'gpt-5', label: 'GPT-5', description: 'Capable', costPerMin: 0.04 },
-    { value: 'gpt-5-mini', label: 'GPT-5 Mini', description: 'Fast GPT-5', costPerMin: 0.008 },
-    { value: 'gpt-5-nano', label: 'GPT-5 Nano', description: 'Cheapest GPT-5', costPerMin: 0.0016 },
-    { value: 'gpt-4.1', label: 'GPT-4.1', description: 'Retiring Jan 14, 2027', costPerMin: 0.045 },
-    { value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.0128 },
+    { value: 'gpt-5.1', label: 'GPT-5.1', description: 'Capable', costPerMin: 0.04, retires: '2027-03-31' },
+    { value: 'gpt-5', label: 'GPT-5', description: 'Capable', costPerMin: 0.04, retires: '2026-12-11' },
+    { value: 'gpt-5-mini', label: 'GPT-5 Mini', description: 'Fast GPT-5', costPerMin: 0.008, retires: '2026-12-11' },
+    { value: 'gpt-5-nano', label: 'GPT-5 Nano', description: 'Cheapest GPT-5', costPerMin: 0.0016, retires: '2026-12-11' },
+    { value: 'gpt-4.1', label: 'GPT-4.1', description: 'Older GPT', costPerMin: 0.045, retires: '2027-01-14' },
+    { value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Older GPT', costPerMin: 0.0128, retires: '2027-01-14' },
     { value: 'claude-5.5-opus', label: 'Claude 5.5 Opus', description: 'Most capable Claude', costPerMin: 0.128 },
     { value: 'claude-5.5-sonnet', label: 'Claude 5.5 Sonnet', description: 'Latest Sonnet', costPerMin: 0.064 },
     { value: 'claude-5.5-haiku', label: 'Claude 5.5 Haiku', description: 'Fast, low cost', costPerMin: 0.0032 },
     { value: 'claude-5-opus', label: 'Claude 5 Opus', description: 'Capable Claude', costPerMin: 0.16 },
     { value: 'claude-4.6-sonnet', label: 'Claude 4.6 Sonnet', description: 'Previous Sonnet', costPerMin: 0.08 },
-    { value: 'claude-4.5-sonnet', label: 'Claude 4.5 Sonnet', description: 'Previous Sonnet', costPerMin: 0.08 },
+    { value: 'claude-4.5-sonnet', label: 'Claude 4.5 Sonnet', description: 'Previous Sonnet', costPerMin: 0.08, retires: '2026-11-30' },
     { value: 'claude-4.5-haiku', label: 'Claude 4.5 Haiku', description: 'Previous Haiku', costPerMin: 0.025 },
     { value: 'gemini-4-argon', label: 'Gemini 4 Argon', description: 'Newest Gemini', costPerMin: 0.128 },
     { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', description: 'Latest Gemini', costPerMin: 0.048 },
@@ -231,10 +236,10 @@ export const RETELL_LLM_MODELS = [
     { value: 'gemini-3.0-flash', label: 'Gemini 3.0 Flash', description: 'Fast Gemini', costPerMin: 0.016 },
     { value: 'gpt-realtime-2.1', label: 'GPT Realtime 2.1', description: 'Speech-to-speech', costPerMin: 0.38, s2s: true },
     { value: 'gpt-realtime-2.1-mini', label: 'GPT Realtime 2.1 Mini', description: 'Fast speech-to-speech', costPerMin: 0.07, s2s: true },
-    { value: 'gpt-realtime-2', label: 'GPT Realtime 2', description: 'Speech-to-speech', costPerMin: 0.38, s2s: true },
+    { value: 'gpt-realtime-2', label: 'GPT Realtime 2', description: 'Speech-to-speech', costPerMin: 0.38, retires: '2027-05-31', s2s: true },
     { value: 'gpt-realtime-1.5', label: 'GPT Realtime 1.5', description: 'Speech-to-speech', costPerMin: 0.345, s2s: true },
-    { value: 'gpt-realtime', label: 'GPT Realtime', description: 'Speech-to-speech', costPerMin: 0.345, s2s: true },
-    { value: 'gpt-realtime-mini', label: 'GPT Realtime Mini', description: 'Fast speech-to-speech', costPerMin: 0.07, s2s: true },
+    { value: 'gpt-realtime', label: 'GPT Realtime', description: 'Speech-to-speech', costPerMin: 0.345, retires: '2027-01-19', s2s: true },
+    { value: 'gpt-realtime-mini', label: 'GPT Realtime Mini', description: 'Fast speech-to-speech', costPerMin: 0.07, retires: '2027-01-19', s2s: true },
     { value: 'grok-voice-3.0', label: 'Grok Voice 3.0', description: 'Speech-to-speech, xAI voices only', costPerMin: 0.135, s2s: true },
 ] as const;
 
@@ -258,10 +263,10 @@ export const VAPI_LLM_MODELS = [
     { provider: 'openai', value: 'gpt-5.4', label: 'GPT-5.4', description: 'Strong, balanced', costPerMin: 0.024 },
     { provider: 'openai', value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast, cheaper', costPerMin: 0.007 },
     { provider: 'openai', value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Default, lowest cost', costPerMin: 0.001 },
-    { provider: 'openai', value: 'gpt-4.1', label: 'GPT-4.1', description: 'Retiring Jan 14, 2027', costPerMin: 0.014 },
-    { provider: 'openai', value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.004 },
-    { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o', description: 'Retiring Jan 14, 2027', costPerMin: 0.015 },
-    { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.002 },
+    { provider: 'openai', value: 'gpt-4.1', label: 'GPT-4.1', description: 'Older GPT', costPerMin: 0.014, retires: '2027-01-14' },
+    { provider: 'openai', value: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', description: 'Older GPT', costPerMin: 0.004, retires: '2027-01-14' },
+    { provider: 'openai', value: 'gpt-4o', label: 'GPT-4o', description: 'Older GPT', costPerMin: 0.015, retires: '2027-01-14' },
+    { provider: 'openai', value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Older GPT', costPerMin: 0.002, retires: '2027-01-14' },
     { provider: 'anthropic', value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', description: 'Strong reasoning', costPerMin: 0.019 },
     { provider: 'anthropic', value: 'claude-sonnet-5', label: 'Claude Sonnet 5', description: 'Previous Sonnet', costPerMin: 0.019 },
     { provider: 'anthropic', value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', description: 'Fast, low cost', costPerMin: 0.001 },
@@ -269,7 +274,7 @@ export const VAPI_LLM_MODELS = [
     { provider: 'google', value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', description: 'Latest Gemini', costPerMin: 0.014 },
     { provider: 'google', value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash', description: 'Fast Gemini', costPerMin: 0.014 },
     { provider: 'google', value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', description: 'Cheapest Gemini', costPerMin: 0.002 },
-    { provider: 'google', value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', description: 'Previous Gemini', costPerMin: 0.01 },
+    { provider: 'google', value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', description: 'Previous Gemini', costPerMin: 0.01, retires: '2026-12-01' },
 ] as const;
 
 /** Vapi's `model.provider` for a model ID (Vapi requires the pair to match) */
@@ -283,18 +288,19 @@ export function vapiModelProvider(model: string): 'openai' | 'anthropic' | 'goog
 
 /** LLM models available on ElevenLabs Agents (billed on top of the platform fee) */
 export const ELEVENLABS_LLM_MODELS = [
-    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', description: 'Default, fast', costPerMin: 0.01 },
+    { value: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash', description: 'Default, fast', costPerMin: 0.014 },
+    { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', description: 'Runs on Gemini 3.5 Flash now', costPerMin: 0.01, retires: '2026-11-30' },
     { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', description: 'Latest Gemini', costPerMin: 0.014 },
     { value: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', description: 'Cheapest Gemini', costPerMin: 0.002 },
     { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra', description: 'Balanced, current', costPerMin: 0.019 },
     { value: 'gpt-5.5', label: 'GPT-5.5', description: 'Most capable GPT-5', costPerMin: 0.045 },
     { value: 'gpt-5.4-mini', label: 'GPT-5.4 Mini', description: 'Fast, cheaper', costPerMin: 0.007 },
     { value: 'gpt-6-luna', label: 'GPT-6 Luna', description: 'Lowest cost GPT', costPerMin: 0.001 },
-    { value: 'gpt-4o', label: 'GPT-4o', description: 'Retiring Jan 14, 2027', costPerMin: 0.015 },
-    { value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Retiring Jan 14, 2027', costPerMin: 0.002 },
+    { value: 'gpt-4o', label: 'GPT-4o', description: 'Older GPT', costPerMin: 0.015, retires: '2027-01-14' },
+    { value: 'gpt-4o-mini', label: 'GPT-4o Mini', description: 'Older GPT', costPerMin: 0.002, retires: '2027-01-14' },
     { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', description: 'Strong reasoning', costPerMin: 0.019 },
     { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', description: 'Fast, low cost', costPerMin: 0.001 },
-    { value: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', description: 'Previous Sonnet', costPerMin: 0.024 },
+    { value: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', description: 'Previous Sonnet', costPerMin: 0.024, retires: '2026-11-30' },
     { value: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', description: 'Previous Haiku', costPerMin: 0.008 },
 ] as const;
 
@@ -317,16 +323,41 @@ export interface ModelOption {
     readonly description: string;
     /** Null when the provider doesn't publish one */
     readonly costPerMin: number | null;
+    /** Day the model stops being offered, as YYYY-MM-DD */
+    readonly retires?: string;
 }
 
-/** LLM dropdown options for a provider (empty for providers without model selection) */
-export function llmModelsFor(provider: VoiceProvider): readonly ModelOption[] {
+/** Whether a model's retirement day has come */
+export function isRetired(model: Pick<ModelOption, 'retires'>, now = new Date()): boolean {
+    return !!model.retires && now.toISOString().slice(0, 10) >= model.retires;
+}
+
+/** Model name for a dropdown, with its retirement day if it has one */
+export function modelLabel(model: Pick<ModelOption, 'label' | 'retires'>): string {
+    if (!model.retires) return model.label;
+    const day = new Date(`${model.retires}T00:00:00Z`)
+        .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    return `${model.label} (retires ${day})`;
+}
+
+/** Every LLM we know for a provider, retired ones included (empty for providers without model selection) */
+function allLlmModelsFor(provider: VoiceProvider): readonly ModelOption[] {
     switch (provider) {
         case 'retell': return RETELL_LLM_MODELS;
         case 'vapi': return VAPI_LLM_MODELS;
         case 'elevenlabs': return ELEVENLABS_LLM_MODELS;
         case 'bland': return [];
     }
+}
+
+/** LLM dropdown options for a provider, without retired models */
+export function llmModelsFor(provider: VoiceProvider, now = new Date()): readonly ModelOption[] {
+    return allLlmModelsFor(provider).filter(m => !isRetired(m, now));
+}
+
+/** A model we know that has been retired, for agents still set to it */
+export function retiredLlmModel(provider: VoiceProvider, value: string, now = new Date()): ModelOption | undefined {
+    return allLlmModelsFor(provider).find(m => m.value === value && isRetired(m, now));
 }
 
 /**

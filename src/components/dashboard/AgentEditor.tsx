@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, Sparkles, Loader2, ChevronDown, ChevronUp, RefreshCw, Shield } from 'lucide-react';
 import { Slider } from '@/components/ui/slider';
-import { PROVIDER_LABELS, defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, vapiModelProvider } from '@/lib/constants/config';
+import { PROVIDER_LABELS, defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, modelLabel, retiredLlmModel, vapiModelProvider } from '@/lib/constants/config';
 import { TRANSCRIBER_LANGUAGES, VAPI_TRANSCRIBERS, fromTranscriberKey, transcriberKey } from '@/lib/constants/vapi-transcribers';
 import { VAPI_VOICE_OPTIONS } from '@/lib/constants/vapi-voices';
 import { CostEstimate } from './CostEstimate';
@@ -660,18 +660,20 @@ export function AgentEditor({
                                     </SelectTrigger>
                                     <SelectContent>
                                         {llmModel && !llmModelsFor(provider).some(m => m.value === llmModel) && (
-                                            <SelectItem value={llmModel}>{llmModel} (current)</SelectItem>
+                                            <SelectItem value={llmModel}>{retiredLlmModel(provider, llmModel)?.label ?? llmModel} (current)</SelectItem>
                                         )}
                                         {llmModelsFor(provider).map((m) => (
                                             <SelectItem key={m.value} value={m.value}>
-                                                {m.label} — {formatCostPerMin(m.costPerMin)}
+                                                {modelLabel(m)} — {formatCostPerMin(m.costPerMin)}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
                                 {llmModel && !llmModelsFor(provider).some(m => m.value === llmModel) && (
                                     <p className="text-xs text-muted-foreground">
-                                        This agent uses {llmModel}, which isn&apos;t in our list. It stays as it is unless you pick another.
+                                        {retiredLlmModel(provider, llmModel)
+                                            ? `${retiredLlmModel(provider, llmModel)!.label} has been retired, so ${PROVIDER_LABELS[provider]} may run this agent on a different model. Pick a current one and test it.`
+                                            : <>This agent uses {llmModel}, which isn&apos;t in our list. It stays as it is unless you pick another.</>}
                                     </p>
                                 )}
                                 {isFlow && <p className="text-xs text-muted-foreground">Set in Retell, because this agent is a conversation flow or runs on its own server.</p>}

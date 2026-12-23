@@ -17,6 +17,8 @@ import {
     voiceModelsFor,
     fitVoiceModel,
     llmModelsFor,
+    modelLabel,
+    retiredLlmModel,
 } from './config';
 import { retellModelFields, retellLLMModel } from '@/lib/providers/retell';
 import { withVapiSystemPrompt } from '@/lib/providers/vapi';
@@ -133,20 +135,44 @@ describe('formatCostPerMin', () => {
     });
 });
 
-describe('OpenAI model retirements (Jan 14, 2027)', () => {
-    const retiring = ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini'];
-    it('no provider defaults to a model OpenAI is shutting down', () => {
-        expect(retiring).not.toContain(DEFAULT_MODELS.retell.llm);
-        expect(retiring).not.toContain(DEFAULT_MODELS.vapi.llm);
-        expect(retiring).not.toContain(DEFAULT_MODELS.elevenlabs.llm);
-    });
-    it('marks retiring models and drops gpt-4.1-nano, which is already shut down', () => {
-        for (const list of [RETELL_LLM_MODELS, VAPI_LLM_MODELS, ELEVENLABS_LLM_MODELS] as const) {
-            for (const m of list as readonly { value: string; description: string }[]) {
-                if (retiring.includes(m.value)) expect(m.description).toMatch(/Retiring/);
-                expect(m.value).not.toBe('gpt-4.1-nano');
-            }
+describe('model retirements', () => {
+    const PICKERS = ['retell', 'vapi', 'elevenlabs'] as const;
+    const on = (day: string) => new Date(`${day}T12:00:00Z`);
+    const offered = (provider: (typeof PICKERS)[number], day: string) => llmModelsFor(provider, on(day)).map(m => m.value);
+
+    it('no default has a retirement date', () => {
+        for (const p of PICKERS) {
+            const model = llmModelsFor(p, on('2026-12-22')).find(m => m.value === DEFAULT_MODELS[p].llm);
+            expect(model).toBeDefined();
+            expect(model!.retires).toBeUndefined();
         }
+    });
+
+    it('does not offer models that are already shut down', () => {
+        for (const id of ['gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'claude-4.5-sonnet']) expect(offered('retell', '2026-12-22')).not.toContain(id);
+        expect(offered('vapi', '2026-12-22')).not.toContain('gemini-2.5-flash');
+        for (const id of ['gemini-2.5-flash', 'claude-sonnet-4-5']) expect(offered('elevenlabs', '2026-12-22')).not.toContain(id);
+    });
+
+    it('stops offering a model on the day it retires, not before', () => {
+        for (const p of ['vapi', 'elevenlabs'] as const) {
+            expect(offered(p, '2027-01-13')).toContain('gpt-4o');
+            expect(offered(p, '2027-01-14')).not.toContain('gpt-4o');
+        }
+        expect(offered('retell', '2027-01-13')).toContain('gpt-4.1');
+        expect(offered('retell', '2027-01-14')).not.toContain('gpt-4.1');
+    });
+
+    it('shows the date in the dropdown', () => {
+        expect(modelLabel({ label: 'GPT-4.1', retires: '2027-01-14' })).toBe('GPT-4.1 (retires Jan 14, 2027)');
+        expect(modelLabel({ label: 'Tell 1' })).toBe('Tell 1');
+    });
+
+    it('still knows the name and price of a retired model on an existing agent', () => {
+        expect(retiredLlmModel('elevenlabs', 'gemini-2.5-flash', on('2026-12-22'))?.label).toBe('Gemini 2.5 Flash');
+        expect(retiredLlmModel('elevenlabs', 'gemini-3.5-flash', on('2026-12-22'))).toBeUndefined();
+        expect(retiredLlmModel('retell', 'someone-elses-model')).toBeUndefined();
+        expect(estimateCostPerMin('elevenlabs', '', 'gemini-2.5-flash')!.llm).toBe(0.01);
     });
 });
 

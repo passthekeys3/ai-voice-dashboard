@@ -25,7 +25,7 @@ import type { AgentDraft, BuilderContext } from '@/lib/agent-builder/types';
 import type { VoiceProvider } from '@/types';
 import type { WorkflowTemplate } from '@/lib/agent-builder/templates';
 import type { CreatedAgentData } from './AgentBuilder';
-import { PROVIDER_LABELS, defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel } from '@/lib/constants/config';
+import { PROVIDER_LABELS, defaultModelsFor, llmModelsFor, voiceModelsFor, fitVoiceModel, formatCostPerMin, isRetellS2SModel, modelLabel } from '@/lib/constants/config';
 import { CostEstimate } from './CostEstimate';
 import Link from 'next/link';
 
@@ -320,7 +320,7 @@ export function AgentBuilderPreview({
                                     <SelectContent>
                                         {llmModelsFor(draft.provider).map((m) => (
                                             <SelectItem key={m.value} value={m.value}>
-                                                <span>{m.label}</span>
+                                                <span>{modelLabel(m)}</span>
                                                 <span className="text-muted-foreground ml-2 text-xs">{formatCostPerMin(m.costPerMin)}</span>
                                             </SelectItem>
                                         ))}
