@@ -197,8 +197,6 @@ const TIER_CONFIGS: TierConfig[] = [
             additionalClientPrice: 15,
         },
         features: [
-            '3 Clients included',
-            '$15/additional client',
             'Unlimited agents',
             'AI Agent Builder',
             'Call analytics',
@@ -223,8 +221,6 @@ const TIER_CONFIGS: TierConfig[] = [
             additionalClientPrice: 12,
         },
         features: [
-            '10 Clients included',
-            '$12/additional client',
             'All Starter features',
             'CRM integrations (GHL + HubSpot)',
             'Stripe Connect client billing',
@@ -249,9 +245,8 @@ const TIER_CONFIGS: TierConfig[] = [
             additionalClientPrice: 10,
         },
         features: [
-            '25 Clients included',
-            '$10/additional client',
             'All Growth features',
+            'AI agent testing',
             'API access',
             'Priority support',
         ],
@@ -273,8 +268,6 @@ const TIER_CONFIGS: TierConfig[] = [
             additionalClientPrice: 20, // SS + $5
         },
         features: [
-            '3 Clients included',
-            '$20/additional client',
             'Done-for-you agent setup',
             'AI Agent Builder',
             'Call analytics',
@@ -299,8 +292,6 @@ const TIER_CONFIGS: TierConfig[] = [
             additionalClientPrice: 17, // SS + $5
         },
         features: [
-            '10 Clients included',
-            '$17/additional client',
             'All Starter features',
             'Done-for-you integrations',
             'CRM integrations (GHL + HubSpot)',
@@ -326,10 +317,9 @@ const TIER_CONFIGS: TierConfig[] = [
             additionalClientPrice: 15, // SS + $5
         },
         features: [
-            '25 Clients included',
-            '$15/additional client',
             'All Growth features',
             'Done-for-you white-label setup',
+            'AI agent testing',
             'API access',
             'Dedicated support',
         ],

@@ -80,7 +80,7 @@ const softwareJsonLd = {
             price: String(plan.monthlyPrice),
             priceCurrency: 'USD',
             url: `${SITE_URL}/#pricing`,
-            description: plan.features.join(', '),
+            description: [`${plan.limits.maxClients} clients included`, ...plan.features].join(', '),
         })),
 };
 

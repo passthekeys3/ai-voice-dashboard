@@ -30,6 +30,18 @@ describe('billing/tiers', () => {
         vi.unstubAllEnvs();
     });
 
+    describe('plan feature lists', () => {
+        it('leave client counts to the box above the list, and name what Agency adds', async () => {
+            const { getAllTierConfigs } = await import('./tiers');
+            const plans = getAllTierConfigs();
+            const all = plans.flatMap(({ selfService, managed }) => [selfService, managed]);
+            for (const plan of all) expect(plan.features.join()).not.toMatch(/clients included|additional client/i);
+            const agency = all.filter((plan) => plan.tier === 'agency');
+            expect(agency).toHaveLength(2);
+            for (const plan of agency) expect(plan.features).toEqual(expect.arrayContaining(['AI agent testing', 'API access']));
+        });
+    });
+
     // ---- hasFeature ----
 
     describe('hasFeature', () => {
