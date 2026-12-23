@@ -28,10 +28,10 @@ export function HowItWorksSection() {
     const { ref: stepsRef, isInView: stepsVisible } = useInView({ threshold: 0.1 });
 
     return (
-        <section id="how-it-works" className="py-20 sm:py-28 px-4 sm:px-6">
-            <div className="max-w-3xl mx-auto">
+        <section id="how-it-works" className="py-12 sm:py-16 px-4 sm:px-6">
+            <div className="max-w-5xl mx-auto">
                 {/* Header */}
-                <div ref={headerRef} className="mb-12">
+                <div ref={headerRef} className="mb-8">
                     <p
                         className={`text-xs font-medium text-muted-foreground uppercase tracking-widest mb-3 animate-on-scroll stagger-1 ${headerVisible ? 'is-visible' : ''}`}
                     >
@@ -45,18 +45,18 @@ export function HowItWorksSection() {
                 </div>
 
                 {/* Steps */}
-                <div ref={stepsRef} className="space-y-6">
+                <div ref={stepsRef} className="grid gap-6 md:grid-cols-3 md:gap-8">
                     {steps.map((step, index) => (
                         <div
                             key={step.label}
-                            className={`border-l-2 ${step.accent.split(' ')[0]} pl-6 py-4 animate-on-scroll stagger-${index + 1} ${stepsVisible ? 'is-visible' : ''}`}
+                            className={`border-l-2 ${step.accent.split(' ')[0]} pl-5 py-1 animate-on-scroll stagger-${index + 1} ${stepsVisible ? 'is-visible' : ''}`}
                         >
                             <p
                                 className={`text-sm font-semibold uppercase tracking-wide mb-1.5 ${step.accent.split(' ').slice(1).join(' ')}`}
                             >
                                 {step.label}
                             </p>
-                            <p className="text-base text-muted-foreground leading-relaxed">
+                            <p className="text-sm text-muted-foreground leading-relaxed">
                                 {step.description}
                             </p>
                         </div>

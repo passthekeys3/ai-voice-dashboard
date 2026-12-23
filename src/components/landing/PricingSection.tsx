@@ -29,7 +29,7 @@ export function PricingSection() {
     const isSelfService = planType === 'self_service';
 
     return (
-        <section id="pricing" className="py-24 sm:py-32 px-4 sm:px-6">
+        <section id="pricing" className="py-14 sm:py-20 px-4 sm:px-6">
             <div className="max-w-5xl mx-auto">
                 {/* Section header */}
                 <div ref={headerRef} className="text-center mb-10">

@@ -19,7 +19,7 @@ export function DashboardDemo() {
     const { ref, isInView } = useInView({ threshold: 0.1 });
 
     return (
-        <section ref={ref} className="py-20 sm:py-28 px-4 sm:px-6 relative">
+        <section ref={ref} className="py-12 sm:py-16 px-4 sm:px-6 relative">
             {/* Ambient glow behind the frame */}
             <div
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/4 w-[80%] h-[60%] pointer-events-none demo-frame-glow"
@@ -45,7 +45,7 @@ export function DashboardDemo() {
                 <p
                     className={`text-muted-foreground mt-3 animate-on-scroll stagger-3 ${isInView ? 'is-visible' : ''}`}
                 >
-                    Real-time analytics, call transcripts, and agent performance — all in one view.
+                    Call volume, success rates and costs in one view. Open any call to read the transcript or play the recording.
                 </p>
             </div>
 

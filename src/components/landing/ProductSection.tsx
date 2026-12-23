@@ -1,45 +1,24 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useInView } from '@/hooks/useInView';
-import { BuilderMockup } from './mockups/BuilderMockup';
 import { WorkflowsMockup } from './mockups/WorkflowsMockup';
 import { PortalMockup } from './mockups/PortalMockup';
-
-const AnalyticsMockup = dynamic(
-    () => import('./mockups/AnalyticsMockup').then(mod => ({ default: mod.AnalyticsMockup })),
-    {
-        ssr: false,
-        loading: () => (
-            <div className="p-3 space-y-2.5">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="rounded-lg border border-border bg-card h-16 animate-pulse" />
-                    ))}
-                </div>
-                <div className="rounded-lg border border-border bg-card h-[140px] animate-pulse" />
-            </div>
-        ),
-    }
-);
 
 interface ProductSectionProps {
     label: string;
     headline: string;
     description: string;
-    visual: 'builder' | 'analytics' | 'workflows' | 'portal';
+    visual: 'workflows' | 'portal';
     reverse?: boolean;
 }
 
-const visualAccent: Record<string, string> = {
-    builder: 'from-blue-500/20 to-blue-500/0',
-    analytics: 'from-green-500/20 to-green-500/0',
+const visualAccent = {
     workflows: 'from-amber-500/20 to-amber-500/0',
     portal: 'from-purple-500/20 to-purple-500/0',
 };
 
-function ProductVisual({ visual, isInView }: { visual: string; isInView: boolean }) {
-    const accent = visualAccent[visual] || 'from-blue-500/20 to-blue-500/0';
+function ProductVisual({ visual, isInView }: { visual: ProductSectionProps['visual']; isInView: boolean }) {
+    const accent = visualAccent[visual];
 
     return (
         <div className="relative group">
@@ -52,17 +31,11 @@ function ProductVisual({ visual, isInView }: { visual: string; isInView: boolean
                 className="relative rounded-xl border border-border overflow-hidden bg-muted/30"
                 role="img"
                 aria-label={
-                    visual === 'builder'
-                        ? 'AI agent builder interface mockup'
-                        : visual === 'analytics'
-                          ? 'Real-time call analytics dashboard mockup'
-                          : visual === 'workflows'
-                            ? 'Post-call automation workflows mockup'
-                            : 'White-label client portal mockup'
+                    visual === 'workflows'
+                        ? 'Post-call automation workflows mockup'
+                        : 'White-label client portal mockup'
                 }
             >
-                {visual === 'builder' && <BuilderMockup isInView={isInView} />}
-                {visual === 'analytics' && <AnalyticsMockup isInView={isInView} />}
                 {visual === 'workflows' && <WorkflowsMockup isInView={isInView} />}
                 {visual === 'portal' && <PortalMockup isInView={isInView} />}
             </div>
@@ -77,7 +50,7 @@ export function ProductSection({ label, headline, description, visual, reverse }
     const visualAnim = reverse ? 'animate-on-scroll-left' : 'animate-on-scroll-right';
 
     return (
-        <section ref={ref} className="py-20 sm:py-28 px-4 sm:px-6">
+        <section ref={ref} className="py-12 sm:py-16 px-4 sm:px-6">
             <div className="max-w-5xl mx-auto grid gap-12 lg:gap-16 items-center lg:grid-cols-2">
                 {/* Text */}
                 <div className={`space-y-4 ${reverse ? 'lg:order-2' : ''}`}>

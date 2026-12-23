@@ -14,7 +14,6 @@ const ProductSection = dynamic(() => import('@/components/landing/ProductSection
 const IntegrationLogosSection = dynamic(() => import('@/components/landing/IntegrationLogosSection').then(m => ({ default: m.IntegrationLogosSection })));
 const PricingSection = dynamic(() => import('@/components/landing/PricingSection').then(m => ({ default: m.PricingSection })));
 const FAQSection = dynamic(() => import('@/components/landing/FAQSection').then(m => ({ default: m.FAQSection })));
-const AISummarySection = dynamic(() => import('@/components/landing/AISummarySection').then(m => ({ default: m.AISummarySection })));
 const FinalCTA = dynamic(() => import('@/components/landing/FinalCTA').then(m => ({ default: m.FinalCTA })));
 const Footer = dynamic(() => import('@/components/landing/Footer').then(m => ({ default: m.Footer })));
 
@@ -150,25 +149,12 @@ export default function LandingPage() {
             <main className="overflow-hidden">
                 <HeroSection />
 
-                <DashboardDemo />
+                <IntegrationLogosSection />
 
                 <HowItWorksSection />
 
                 <div id="features">
-                    <ProductSection
-                        label="Build"
-                        headline="Describe your agent. Watch it come to life."
-                        description="Tell the AI what your agent should say, how it should sound, and when to transfer. It writes the script, picks the voice, and handles the rest."
-                        visual="builder"
-                    />
-
-                    <ProductSection
-                        label="Monitor"
-                        headline="See every conversation, in real time."
-                        description="Call volume, success rates, costs, and duration — all in one view. Click any call to read the full transcript or listen to the recording."
-                        visual="analytics"
-                        reverse
-                    />
+                    <DashboardDemo />
 
                     <ProductSection
                         label="Automate"
@@ -186,15 +172,10 @@ export default function LandingPage() {
                     />
                 </div>
 
-                <IntegrationLogosSection />
-
-                <div className="border-t border-border max-w-5xl mx-auto" />
-
+                <PricingSection />
                 <WhySection />
                 <IndustriesSection />
-                <PricingSection />
                 <FAQSection />
-                <AISummarySection />
                 <FinalCTA />
             </main>
             <Footer />

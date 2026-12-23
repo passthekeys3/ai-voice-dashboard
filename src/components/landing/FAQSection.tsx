@@ -48,10 +48,10 @@ export function FAQSection() {
     const half = Math.ceil(faqs.length / 2);
 
     return (
-        <section id="faq" className="py-24 sm:py-32 px-4 sm:px-6">
+        <section id="faq" className="py-14 sm:py-20 px-4 sm:px-6">
             <div className="max-w-5xl mx-auto">
                 {/* Section header */}
-                <div ref={headerRef} className="text-center mb-16">
+                <div ref={headerRef} className="text-center mb-10">
                     <p
                         className={`text-xs font-medium text-muted-foreground uppercase tracking-widest mb-3 animate-on-scroll stagger-1 ${headerVisible ? 'is-visible' : ''}`}
                     >
