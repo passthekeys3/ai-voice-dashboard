@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { checkRateLimit, getRateLimitKey, RATE_LIMITS } from '@/lib/rate-limit';
+import { mainSiteUrl } from '@/lib/main-site-url';
 
 // Routes that don't require authentication
 const publicRoutes = [
@@ -84,6 +85,14 @@ export async function proxy(request: NextRequest) {
         return NextResponse.redirect(url, 308);
     }
 
+    // app. and www. serve this same app, so search engines saw a second copy of every
+    // public page. Send those to the main address; everything else keeps working there.
+    const isRead = request.method === 'GET' || request.method === 'HEAD';
+    const publicPageUrl = isRead ? mainSiteUrl(hostname, pathname, request.nextUrl.search) : null;
+    if (publicPageUrl && pathname !== '/') {
+        return NextResponse.redirect(publicPageUrl, 308);
+    }
+
     // Get client IP for rate limiting
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
         request.headers.get('x-real-ip') ||
@@ -136,6 +145,12 @@ export async function proxy(request: NextRequest) {
     // Rewrite root path to landing page for unauthenticated visitors on platform domains
     if (pathname === '/') {
         const { supabaseResponse, user } = await updateSession(request);
+
+        // The homepage moves only for signed-out visitors: signed in, / is the dashboard.
+        // Temporary, so a browser doesn't remember it and skip the dashboard after sign-in.
+        if (!user && publicPageUrl) {
+            return NextResponse.redirect(publicPageUrl, 307);
+        }
 
         if (!user && isPlatformDomain(hostname)) {
             // Rewrite to landing page (URL stays as /)
