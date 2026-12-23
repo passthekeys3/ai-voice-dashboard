@@ -125,6 +125,7 @@ const integrations: Integration[] = [
         description: 'Generate scheduling links and manage bookings',
         logo: <CalendlyLogo />,
         bgClassName: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
+        requiredFeature: 'crm_integrations',
         oauthUrl: '/api/auth/calendly',
         connectionKey: 'calendly',
         features: [
@@ -139,6 +140,7 @@ const integrations: Integration[] = [
         description: 'Get real-time call notifications in your channels',
         logo: <SlackLogo />,
         bgClassName: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400',
+        requiredFeature: 'crm_integrations',
         oauthUrl: '/api/auth/slack',
         connectionKey: 'slack',
         features: [
@@ -229,10 +231,10 @@ export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentT
                             } : undefined}
                         >
                             <CardHeader className="pb-3">
-                                <div className="flex items-center justify-between">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex items-center gap-3">
                                         <div
-                                            className={`flex h-10 w-10 items-center justify-center rounded-lg ${integration.bgClassName}`}
+                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${integration.bgClassName}`}
                                             role="img"
                                             aria-label={integration.name}
                                         >
@@ -240,7 +242,7 @@ export function IntegrationsPage({ apiConfig, agents = [], appUrl = '', currentT
                                         </div>
                                         <CardTitle className="text-base">{integration.name}</CardTitle>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 whitespace-nowrap">
                                         {integration.requiredFeature && (
                                             <TierBadge feature={integration.requiredFeature} currentTier={currentTier} />
                                         )}
