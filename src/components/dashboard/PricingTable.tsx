@@ -110,7 +110,8 @@ export function PricingTable({
             <div className="grid gap-6 md:grid-cols-3">
                 {TIERS.map(({ tier, selfService, managed }) => {
                     const config = planType === 'self_service' ? selfService : managed;
-                    const isCurrent = currentTier === tier && currentPlanType === planType;
+                    const isSamePlan = currentTier === tier && currentPlanType === planType;
+                    const isCurrent = isSamePlan && currentInterval === interval;
                     const isPicked = picked?.tier === tier && picked.planType === planType;
                     const isRecommended = picked?.planType === planType ? isPicked : tier === 'growth';
                     const isLoading = loading && loadingTier === tier;
@@ -196,6 +197,8 @@ export function PricingTable({
                                         </>
                                     ) : isCurrent ? (
                                         'Current Plan'
+                                    ) : isSamePlan ? (
+                                        `Switch to ${interval}`
                                     ) : currentTier ? (
                                         `Switch to ${config.displayName}`
                                     ) : (

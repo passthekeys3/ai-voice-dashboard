@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isBillingAdmin } from '@/lib/auth';
-import { getTierFromPriceId, getTierDefinition, getPriceId, getMeteredPriceId, getPerMinuteRate, type PlanTier, type BillingInterval } from '@/lib/billing/tiers';
+import { applyPlanChange, preparePlanChange, readPlanChoice } from '@/lib/billing/change-plan';
+import { getTierFromPriceId, getTierDefinition, getPerMinuteRate } from '@/lib/billing/tiers';
 import type { PlanType } from '@/types/database';
 import { getStripe } from '@/lib/stripe';
+import { ServiceError } from '@/lib/service-error';
 
 // GET /api/billing/subscription - Get current subscription details
 export async function GET(_request: NextRequest) {
@@ -168,9 +170,6 @@ export async function DELETE(request: NextRequest) {
     }
 }
 
-const VALID_TIERS: PlanTier[] = ['starter', 'growth', 'agency'];
-const VALID_PLAN_TYPES: PlanType[] = ['self_service', 'managed'];
-
 // PATCH /api/billing/subscription - Resume canceled subscription or change plan tier
 export async function PATCH(request: NextRequest) {
     try {
@@ -184,10 +183,12 @@ export async function PATCH(request: NextRequest) {
         }
 
         const supabase = createServiceClient();
+        const stripe = getStripe();
+        const body = await request.json().catch(() => ({}));
 
         const { data: agency } = await supabase
             .from('agencies')
-            .select('subscription_id, plan_type')
+            .select('subscription_id')
             .eq('id', user.agency.id)
             .single();
 
@@ -195,66 +196,22 @@ export async function PATCH(request: NextRequest) {
             return NextResponse.json({ error: 'No subscription found' }, { status: 400 });
         }
 
-        const stripe = getStripe();
-        const body = await request.json().catch(() => ({}));
+        if (body.tier) {
+            const change = await preparePlanChange(stripe, agency.subscription_id, readPlanChoice(body));
+            const subscription = await applyPlanChange(stripe, change, body.proration_date);
 
-        if (body.tier && VALID_TIERS.includes(body.tier)) {
-            const planType: PlanType = VALID_PLAN_TYPES.includes(body.planType)
-                ? body.planType
-                : (agency.plan_type as PlanType) || 'self_service';
-
-            const tierDef = getTierDefinition(body.tier, planType);
-            if (!tierDef) {
-                return NextResponse.json({ error: `Tier "${body.tier}" (${planType}) is not configured` }, { status: 400 });
-            }
-
-            const billingInterval: BillingInterval = body.interval === 'yearly' ? 'yearly' : 'monthly';
-            let newBasePriceId = getPriceId(body.tier, planType, billingInterval);
-            if (!newBasePriceId && billingInterval === 'yearly') {
-                return NextResponse.json({ error: 'Yearly pricing is not yet available for this plan. Please choose monthly billing.' }, { status: 400 });
-            }
-            newBasePriceId = newBasePriceId || tierDef.priceId;
-            const newMeteredPriceId = getMeteredPriceId();
-
-            const currentSub = await stripe.subscriptions.retrieve(agency.subscription_id);
-            const currentBaseItem = currentSub.items.data.find(item =>
-                !item.price.recurring || item.price.recurring.usage_type !== 'metered'
-            ) || currentSub.items.data[0];
-            const currentMeteredItem = currentSub.items.data.find(item =>
-                item.price.recurring?.usage_type === 'metered'
-            );
-
-            if (!currentBaseItem) {
-                return NextResponse.json({ error: 'Subscription has no items' }, { status: 400 });
-            }
-
-            const items: Stripe.SubscriptionUpdateParams.Item[] = [
-                { id: currentBaseItem.id, price: newBasePriceId },
-            ];
-            if (currentMeteredItem && newMeteredPriceId) {
-                items.push({ id: currentMeteredItem.id, price: newMeteredPriceId });
-            } else if (!currentMeteredItem && newMeteredPriceId) {
-                items.push({ price: newMeteredPriceId });
-            }
-
-            const subscription = await stripe.subscriptions.update(agency.subscription_id, {
-                items,
-                metadata: { plan_tier: body.tier, plan_type: planType, billing_interval: billingInterval },
-                proration_behavior: 'create_prorations',
-            });
-
-            const updatedBaseItem = subscription.items.data.find(item =>
-                !item.price.recurring || item.price.recurring.usage_type !== 'metered'
-            ) || subscription.items.data[0];
-            const tierInfo = getTierFromPriceId(updatedBaseItem?.price?.id || '');
-            const newTierDef = tierInfo ? getTierDefinition(tierInfo.tier, tierInfo.planType) : null;
+            // The Stripe webhook saves this too. Saving it now means the next page already shows the new plan.
+            const { error: saveError } = await supabase
+                .from('agencies')
+                .update({ subscription_price_id: change.priceId, plan_type: change.planType })
+                .eq('id', user.agency.id)
+                .eq('subscription_id', agency.subscription_id);
+            if (saveError) console.error('Could not save the new plan, waiting for the webhook:', saveError.code);
 
             return NextResponse.json({
-                message: `Plan changed to ${newTierDef?.name || body.tier}`,
+                message: `Plan changed to ${change.planName}`,
                 status: subscription.status,
-                plan_tier: tierInfo?.tier || null,
-                plan_type: tierInfo?.planType || planType,
-                plan_name: newTierDef?.name || null,
+                plan_name: change.planName,
             });
         }
 
@@ -267,6 +224,7 @@ export async function PATCH(request: NextRequest) {
             status: subscription.status,
         });
     } catch (error) {
+        if (error instanceof ServiceError) return error.toResponse();
         console.error('Error updating subscription:', error instanceof Error ? error.message : 'Unknown error');
         if (error instanceof Stripe.errors.StripeError) {
             return NextResponse.json({ error: 'Payment processing error' }, { status: 400 });
