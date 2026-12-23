@@ -59,10 +59,10 @@ const softwareJsonLd = {
     operatingSystem: 'Web',
     url: SITE_URL,
     description:
-        'BuildVoiceAI is a white-label AI voice agent platform for agencies and businesses. Build AI phone agents from natural language descriptions, no code required. Supports Retell AI, Vapi, Bland, and ElevenLabs providers with GoHighLevel and Google Calendar integrations.',
+        'BuildVoiceAI is a white-label AI voice agent platform for agencies and businesses. Build AI phone agents from natural language descriptions, no code required. Supports Retell AI, Vapi, and ElevenLabs providers with GoHighLevel and Google Calendar integrations.',
     featureList: [
         'Natural language AI agent builder',
-        'Multi-provider support (Retell AI, Vapi, Bland, ElevenLabs)',
+        'Multi-provider support (Retell AI, Vapi, ElevenLabs)',
         'White-label client portals with custom domains',
         'GoHighLevel and Google Calendar integrations',
         'Post-call workflow automation',

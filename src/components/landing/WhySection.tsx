@@ -8,12 +8,12 @@ const reasons = [
     {
         icon: KeyRound,
         title: 'Your keys, your margins',
-        description: 'On Self-Service plans, connect your own Retell AI, Vapi, Bland or ElevenLabs account and pay the provider directly. We don’t mark up your minutes.',
+        description: 'On Self-Service plans, connect your own Retell AI, Vapi or ElevenLabs account and pay the provider directly. We don’t mark up your minutes.',
     },
     {
         icon: Layers,
         title: 'Four providers, one dashboard',
-        description: 'Run Retell AI, Vapi, Bland and ElevenLabs side by side, and pick the best one for each client without rebuilding your workflows.',
+        description: 'Run Retell AI, Vapi and ElevenLabs side by side, and pick the best one for each client without rebuilding your workflows.',
     },
     {
         icon: CreditCard,

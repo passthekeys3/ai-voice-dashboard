@@ -15,6 +15,9 @@ import type { BillingType, VoiceProvider, Agency } from '@/types';
 /** All supported voice providers (order = auto-select priority) */
 export const VOICE_PROVIDERS: VoiceProvider[] = ['retell', 'vapi', 'bland', 'elevenlabs'];
 
+/** Providers a new account can connect. Bland still works for anyone who already has a key saved. */
+export const CONNECTABLE_PROVIDERS = VOICE_PROVIDERS.filter(p => p !== 'bland');
+
 /** Human-readable provider labels for UI display */
 export const PROVIDER_LABELS: Record<string, string> = {
     retell: 'Retell AI',

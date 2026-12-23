@@ -101,7 +101,7 @@ export function welcomeEmail(params: {
             </p>
             <ol style="margin:0 0 24px;padding-left:20px;font-size:15px;color:#334155;line-height:1.8;">
                 <li>Describe your first agent and we&rsquo;ll write it</li>
-                <li>Connect a Retell, Vapi, Bland or ElevenLabs account to save it</li>
+                <li>Connect a Retell, Vapi or ElevenLabs account to save it</li>
                 <li>Make a test call from the dashboard</li>
             </ol>
             <table cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
@@ -117,7 +117,7 @@ export function welcomeEmail(params: {
                 Need help? Reply to this email and we&rsquo;ll get back to you.
             </p>
         `),
-        text: `Welcome to ${APP_NAME}, ${userName}!\n\nYour agency "${agencyName}" is set up with ${trialDescriptionText}.\n\nGet started:\n1. Describe your first agent and we'll write it\n2. Connect a Retell, Vapi, Bland or ElevenLabs account to save it\n3. Make a test call\n\nSet up your account: ${APP_URL}/onboarding\n\nNeed help? Reply to this email.`,
+        text: `Welcome to ${APP_NAME}, ${userName}!\n\nYour agency "${agencyName}" is set up with ${trialDescriptionText}.\n\nGet started:\n1. Describe your first agent and we'll write it\n2. Connect a Retell, Vapi or ElevenLabs account to save it\n3. Make a test call\n\nSet up your account: ${APP_URL}/onboarding\n\nNeed help? Reply to this email.`,
     };
 }
 

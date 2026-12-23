@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProviderKeySteps } from '@/components/dashboard/ProviderKeySteps';
-import { VOICE_PROVIDERS } from '@/lib/constants/config';
+import { CONNECTABLE_PROVIDERS } from '@/lib/constants/config';
 import { connectProvider } from '@/lib/providers/connect';
 import { KEY_HELP } from '@/lib/providers/key-help';
 import type { VoiceProvider } from '@/types';
@@ -58,8 +58,8 @@ export function ConnectProviderDialog({ open, onOpenChange, agentName, onConnect
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <Tabs value={provider} onValueChange={(v: string) => { setProvider(v as VoiceProvider); setApiKey(''); setError(null); }}>
-                        <TabsList className="grid w-full grid-cols-4">
-                            {VOICE_PROVIDERS.map((p) => (
+                        <TabsList className="grid w-full grid-cols-3">
+                            {CONNECTABLE_PROVIDERS.map((p) => (
                                 <TabsTrigger key={p} value={p} disabled={busy}>{KEY_HELP[p].label}</TabsTrigger>
                             ))}
                         </TabsList>

@@ -136,7 +136,7 @@ export function ProviderKeysForm({ agency }: { agency: Agency }) {
                     Voice Provider API Keys
                 </CardTitle>
                 <CardDescription>
-                    Connect your Retell, Vapi, Bland, or ElevenLabs accounts to sync agents and calls
+                    Connect your Retell, Vapi, or ElevenLabs accounts to sync agents and calls
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -200,6 +200,7 @@ export function ProviderKeysForm({ agency }: { agency: Agency }) {
                         </a>
                     </p>
                 </div>
+                {hadMasked.blandApiKey && (
                 <div className="space-y-2">
                     <Label htmlFor="blandApiKey">Bland API Key</Label>
                     <Input
@@ -220,6 +221,7 @@ export function ProviderKeysForm({ agency }: { agency: Agency }) {
                         </a>
                     </p>
                 </div>
+                )}
                 <div className="space-y-2">
                     <Label htmlFor="elevenlabsApiKey">ElevenLabs API Key</Label>
                     <Input

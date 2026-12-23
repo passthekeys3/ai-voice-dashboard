@@ -15,7 +15,7 @@ BuildVoiceAI covers four core workflows:
 
 ## Voice providers
 
-Four providers are supported: Retell AI, Vapi, Bland, and ElevenLabs. Agents can run A/B experiments across providers to find the best performer. All voices use neural models and sound natural and conversational.
+Three providers are supported: Retell AI, Vapi, and ElevenLabs. Agents can run A/B experiments across providers to find the best performer. All voices use neural models and sound natural and conversational.
 
 ## Integrations
 
@@ -39,7 +39,7 @@ All plans start with a 7-day free trial, no credit card required. Plans are pric
 
 - Not HIPAA or SOC 2 compliant yet, so not for protected health data.
 - No per-outcome client billing (for example per booked appointment).
-- No voice engine of its own: agents run on Retell AI, Vapi, Bland or ElevenLabs.
+- No voice engine of its own: agents run on Retell AI, Vapi or ElevenLabs.
 
 ## Common use cases
 

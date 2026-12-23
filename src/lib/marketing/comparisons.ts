@@ -49,7 +49,7 @@ export function ourPrice(tier: Tier): string {
 }
 
 const usSummary =
-    'Builds voice agents from a plain-English description, runs them on Retell, Vapi, Bland or ElevenLabs, and gives each of your clients a branded portal with calls, analytics and billing.';
+    'Builds voice agents from a plain-English description, runs them on Retell, Vapi or ElevenLabs, and gives each of your clients a branded portal with calls, analytics and billing.';
 
 const minutes = () =>
     `Plus voice minutes: you pay your voice provider directly, or $${PLATFORM_PER_MINUTE_RATE}/min on a provider account we set up for you.`;
@@ -62,7 +62,7 @@ export function getComparisons(): Comparison[] {
             title: 'BuildVoiceAI vs VoiceAIWrapper: white-label voice AI platforms compared',
             description:
                 'BuildVoiceAI and VoiceAIWrapper compared on price at 3, 10 and 25 clients, voice providers, trial terms and features, with sources and where each is better.',
-            lede: 'Pick VoiceAIWrapper if you want its own built-in voice engine, so clients can go live without a provider account. Pick BuildVoiceAI if you want to choose Retell, Vapi, Bland or ElevenLabs per client and pay less as you add clients.',
+            lede: 'Pick VoiceAIWrapper if you want its own built-in voice engine, so clients can go live without a provider account. Pick BuildVoiceAI if you want to choose Retell, Vapi or ElevenLabs per client and pay less as you add clients.',
             asOf: '2026-12-21',
             usSummary,
             themSummary:
@@ -75,8 +75,7 @@ export function getComparisons(): Comparison[] {
                 { label: 'Lowest entry', ours: ourPrice('starter'), theirs: '$0 pay-as-you-go plan, 1 client, usage-based' },
             ],
             features: [
-                { label: 'Voice providers', ours: 'Retell, Vapi, Bland, ElevenLabs', theirs: 'Own voice engine, or your own Vapi, Retell or ElevenLabs account' },
-                { label: 'Bland', ours: 'Yes', theirs: 'Not listed' },
+                { label: 'Voice providers', ours: 'Retell, Vapi, ElevenLabs', theirs: 'Own voice engine, or your own Vapi, Retell or ElevenLabs account' },
                 { label: 'Build agents from a description', ours: 'Yes, AI Agent Builder', theirs: 'Yes, from a website, knowledge base or short description' },
                 { label: 'Free trial', ours: '7 days, no credit card', theirs: '7 days, card required' },
                 { label: 'White-label portal on your domain', ours: 'Every plan', theirs: 'Yes, in 12 languages' },
@@ -86,7 +85,7 @@ export function getComparisons(): Comparison[] {
                 { label: 'Automated agent test suites', ours: 'Agency plan', theirs: 'Not listed' },
             ],
             pickUs: [
-                'You want to choose Retell, Vapi, Bland or ElevenLabs per client.',
+                'You want to choose Retell, Vapi or ElevenLabs per client.',
                 'You want a lower price at 3, 10 or 25 clients.',
                 'You want to try it without a credit card.',
                 'You want A/B tests and test suites before agents take real calls.',
@@ -107,7 +106,7 @@ export function getComparisons(): Comparison[] {
             faq: [
                 {
                     q: 'What is the difference between BuildVoiceAI and VoiceAIWrapper?',
-                    a: 'VoiceAIWrapper has its own voice engine and also connects Vapi, Retell or ElevenLabs. BuildVoiceAI runs agents on Retell, Vapi, Bland or ElevenLabs and costs less at 3 to 25 clients.',
+                    a: 'VoiceAIWrapper has its own voice engine and also connects Vapi, Retell or ElevenLabs. BuildVoiceAI runs agents on Retell, Vapi or ElevenLabs and costs less at 3 to 25 clients.',
                 },
                 {
                     q: 'Which is cheaper for 10 clients?',
@@ -121,7 +120,7 @@ export function getComparisons(): Comparison[] {
             title: 'BuildVoiceAI vs Vapify: white-label voice agents beyond Vapi',
             description:
                 'BuildVoiceAI and Vapify compared for agencies reselling Vapi agents: price at 1 to 25 clients, providers, trials and features, with sources.',
-            lede: 'Pick Vapify if you build only on Vapi and want the cheapest single-client plan or unlimited clients at a flat price. Pick BuildVoiceAI if you also want Retell, Bland or ElevenLabs, an agent builder and A/B tests.',
+            lede: 'Pick Vapify if you build only on Vapi and want the cheapest single-client plan or unlimited clients at a flat price. Pick BuildVoiceAI if you also want Retell or ElevenLabs, an agent builder and A/B tests.',
             asOf: '2026-12-21',
             usSummary,
             themSummary:
@@ -134,7 +133,7 @@ export function getComparisons(): Comparison[] {
                 { label: '25 clients', ours: ourPrice('agency'), theirs: '$399/mo (Partner, unlimited)' },
             ],
             features: [
-                { label: 'Voice providers', ours: 'Retell, Vapi, Bland, ElevenLabs', theirs: 'Vapi (its home page also names Retell)' },
+                { label: 'Voice providers', ours: 'Retell, Vapi, ElevenLabs', theirs: 'Vapi (its home page also names Retell)' },
                 { label: 'Build agents from a description', ours: 'Yes, AI Agent Builder', theirs: 'Not listed' },
                 { label: 'Free trial', ours: '7 days, no credit card', theirs: '14 days, no credit card' },
                 { label: 'White-label portal, domain and email', ours: 'Every plan', theirs: 'Every plan' },
@@ -145,7 +144,7 @@ export function getComparisons(): Comparison[] {
                 { label: 'Workflows after calls (CRM, calendar, webhooks)', ours: 'Yes', theirs: 'Not listed' },
             ],
             pickUs: [
-                'You want Retell, Bland or ElevenLabs as well as Vapi.',
+                'You want Retell or ElevenLabs as well as Vapi.',
                 'You want to build agents from a plain-English description.',
                 'You want A/B tests and workflows after each call.',
             ],
@@ -166,7 +165,7 @@ export function getComparisons(): Comparison[] {
             faq: [
                 {
                     q: 'Is BuildVoiceAI a Vapify alternative?',
-                    a: 'Yes, for agencies that want more than Vapi. BuildVoiceAI runs agents on Retell, Vapi, Bland or ElevenLabs. At 10 clients the prices are about the same ($147 vs $149 a month).',
+                    a: 'Yes, for agencies that want more than Vapi. BuildVoiceAI runs agents on Retell, Vapi or ElevenLabs. At 10 clients the prices are about the same ($147 vs $149 a month).',
                 },
                 {
                     q: 'Which is cheaper for one client?',
@@ -180,7 +179,7 @@ export function getComparisons(): Comparison[] {
             title: 'BuildVoiceAI vs HighLevel Voice AI: when to add a dedicated voice platform',
             description:
                 "HighLevel's built-in Voice AI compared with BuildVoiceAI: pricing, per-minute costs, providers and when agencies use one, the other or both.",
-            lede: "Stay with HighLevel Voice AI if you want agents inside the CRM you already pay for and don't need a choice of provider. Add BuildVoiceAI if you want Retell, Vapi, Bland or ElevenLabs per client and a branded client portal outside HighLevel.",
+            lede: "Stay with HighLevel Voice AI if you want agents inside the CRM you already pay for and don't need a choice of provider. Add BuildVoiceAI if you want Retell, Vapi or ElevenLabs per client and a branded client portal outside HighLevel.",
             asOf: '2026-12-21',
             usSummary: `${usSummary} It connects to GoHighLevel, so many agencies use both.`,
             themSummary:
@@ -192,14 +191,14 @@ export function getComparisons(): Comparison[] {
                 { label: 'Free trial', ours: '7 days, no credit card', theirs: '14 days' },
             ],
             features: [
-                { label: 'Voice providers', ours: 'Retell, Vapi, Bland, ElevenLabs, chosen per client', theirs: "HighLevel's own engine; voices include OpenAI, Cartesia and ElevenLabs" },
+                { label: 'Voice providers', ours: 'Retell, Vapi, ElevenLabs, chosen per client', theirs: "HighLevel's own engine; voices include OpenAI, Cartesia and ElevenLabs" },
                 { label: 'Lives inside the CRM', ours: 'Connects to GoHighLevel', theirs: 'Yes, built into GoHighLevel' },
                 { label: 'Branded client portal outside the CRM', ours: 'Every plan', theirs: 'Not listed' },
                 { label: 'A/B testing agent versions', ours: 'Growth and up', theirs: 'Not listed' },
                 { label: 'Automated agent test suites', ours: 'Agency plan', theirs: 'Not listed' },
             ],
             pickUs: [
-                'You want to pick Retell, Vapi, Bland or ElevenLabs for each client.',
+                'You want to pick Retell, Vapi or ElevenLabs for each client.',
                 'You want a branded portal and analytics for clients, separate from the CRM.',
             ],
             pickThem: [
@@ -220,7 +219,7 @@ export function getComparisons(): Comparison[] {
             faq: [
                 {
                     q: 'Do I need BuildVoiceAI if I have GoHighLevel?',
-                    a: "Not always. HighLevel Voice AI is built in. Agencies add BuildVoiceAI when they want Retell, Vapi, Bland or ElevenLabs per client, or a branded client portal outside HighLevel. BuildVoiceAI connects to GoHighLevel, so you can use both.",
+                    a: "Not always. HighLevel Voice AI is built in. Agencies add BuildVoiceAI when they want Retell, Vapi or ElevenLabs per client, or a branded client portal outside HighLevel. BuildVoiceAI connects to GoHighLevel, so you can use both.",
                 },
                 {
                     q: 'How much does HighLevel Voice AI cost per minute?',

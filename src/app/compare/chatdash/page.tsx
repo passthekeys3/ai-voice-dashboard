@@ -73,7 +73,7 @@ export default function CompareChatDashPage() {
     const featureRows: { label: string; ours: string; theirs: string }[] = [
         {
             label: 'Voice providers',
-            ours: 'Retell, Vapi, Bland, ElevenLabs',
+            ours: 'Retell, Vapi, ElevenLabs',
             theirs: CHATDASH.providers.join(', '),
         },
         { label: 'White-label portal and custom domain', ours: 'Every plan', theirs: 'Custom domain from Starter' },
@@ -117,7 +117,7 @@ export default function CompareChatDashPage() {
                             <h2 className="text-lg font-semibold mb-2">BuildVoiceAI</h2>
                             <p className="text-sm text-muted-foreground leading-relaxed">
                                 A platform to build, test, run and white-label voice agents, with a client portal on top.
-                                Works with Retell, Vapi, Bland and ElevenLabs.
+                                Works with Retell, Vapi and ElevenLabs.
                             </p>
                         </div>
                         <div className="rounded-2xl border border-border p-6">
@@ -198,7 +198,7 @@ export default function CompareChatDashPage() {
                             <h2 className="text-xl font-bold tracking-tight mb-3">Pick BuildVoiceAI if&hellip;</h2>
                             <ul className="space-y-2 text-sm text-muted-foreground list-disc pl-5">
                                 <li>You want one tool to build, test, run and white-label agents.</li>
-                                <li>You use Bland, or want to mix providers across clients.</li>
+                                <li>You want to mix providers across clients.</li>
                                 <li>You want a lower price at 3 to 10 clients.</li>
                                 <li>You want call results to trigger CRM and calendar workflows.</li>
                             </ul>

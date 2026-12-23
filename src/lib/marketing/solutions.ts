@@ -2,7 +2,7 @@
  * Content for the industry solution pages (/solutions/[slug]).
  *
  * Only describe what the product does today: post-call workflows (CRM updates,
- * GoHighLevel/Google Calendar booking, SMS, email, webhooks), CRM-triggered and scheduled outbound calls with calling
+ * GoHighLevel/Google Calendar booking, email, webhooks), CRM-triggered and scheduled outbound calls with calling
  * windows, knowledge bases, call transfer, transcripts and analytics.
  * No invented results or statistics.
  */
@@ -164,7 +164,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
         ],
         useCases: ['New-lead follow-up', 'Appointment setting', 'Lead qualification', 'Cold-lead re-engagement', 'Event and webinar reminders', 'Customer check-ins'],
         setup: [
-            'Retell AI, Vapi or Bland for outbound calls (ElevenLabs agents are inbound and web only in BuildVoiceAI)',
+            'Retell AI or Vapi for outbound calls (ElevenLabs agents are inbound and web only in BuildVoiceAI)',
             'A phone number to call from',
             'Your pitch, qualifying questions and common objections',
             'GoHighLevel for triggers and logging (optional; you can also schedule calls or use the API)',
@@ -177,7 +177,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
             { question: 'How do outbound calls get started?', answer: 'From a GoHighLevel trigger (for example, a new lead or a stage change), from a scheduled call, or through the API.' },
             { question: 'Can I upload a list to call?', answer: 'There is no CSV upload. Add the leads to your CRM and let a trigger start the calls, or schedule them through the API.' },
             { question: 'Will it call people at night?', answer: 'Not if you set calling windows. Calls outside the window are moved to the next allowed time in the lead’s time zone.' },
-            { question: 'Which voice providers support outbound?', answer: 'Retell AI, Vapi and Bland. ElevenLabs agents in BuildVoiceAI handle inbound and web calls.' },
+            { question: 'Which voice providers support outbound?', answer: 'Retell AI and Vapi. ElevenLabs agents in BuildVoiceAI handle inbound and web calls.' },
         ],
         examplePrompt: 'A sales agent that follows up with new leads, asks about their team size, current tools and budget, handles common objections, and books a demo.',
     },
@@ -195,7 +195,7 @@ export const SOLUTIONS: Record<SolutionSlug, Solution> = {
             { title: 'Open 24/7', description: 'Nights, weekends and holidays get answered, with no hold music.' },
             { title: 'Hand-off to a human', description: 'Define when to escalate, such as billing disputes or upset callers, and the agent transfers the call to your team.' },
             { title: 'Issues logged where you work', description: 'After each call, the transcript and summary go to the contact in your CRM, or any helpdesk that accepts webhooks.' },
-            { title: 'Callbacks and follow-ups', description: 'Schedule a callback or send an SMS or email follow-up when the caller needs one.' },
+            { title: 'Callbacks and follow-ups', description: 'Schedule a callback, or email your team the details when the caller needs one.' },
             { title: 'See what callers ask', description: 'Call analytics and transcripts show which questions come up most, so you can improve your help content.' },
         ],
         callFlow: [

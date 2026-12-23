@@ -177,7 +177,7 @@ export interface TierConfig {
 export const PLATFORM_PER_MINUTE_RATE = 0.15;
 
 /** How call minutes are paid for on self-service plans. Voice accounts we provide are set up by hand, for paying customers only. */
-export const SELF_SERVICE_MINUTES = `Connect your own Retell, Vapi, Bland or ElevenLabs account and pay them directly for call minutes. No account? On a paid plan, we can set one up for you at $${PLATFORM_PER_MINUTE_RATE}/min.`;
+export const SELF_SERVICE_MINUTES = `Connect your own Retell, Vapi or ElevenLabs account and pay them directly for call minutes. No account? On a paid plan, we can set one up for you at $${PLATFORM_PER_MINUTE_RATE}/min.`;
 
 const TIER_CONFIGS: TierConfig[] = [
     // ---- Self-Service Plans ----

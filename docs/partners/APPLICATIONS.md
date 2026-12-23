@@ -25,9 +25,9 @@ Rules for every submission:
 ## One-paragraph description (reuse everywhere)
 
 BuildVoiceAI is a white-label platform for agencies that deliver AI voice agents to clients. It
-works with Retell, Vapi, Bland and ElevenLabs, so an agency can mix providers in one dashboard.
+works with Retell, Vapi and ElevenLabs, so an agency can mix providers in one dashboard.
 Agencies build agents from a plain-English description, test them with simulated callers, run
-post-call workflows (CRM updates, Calendly and Google Calendar bookings, Slack and SMS
+post-call workflows (CRM updates, Calendly and Google Calendar bookings, Slack and email
 notifications), and give each client a branded portal on the agency's own domain, with optional
 Stripe client billing. Plans start at $67/month, with a 7-day free trial and no credit card
 required. https://buildvoiceai.com
@@ -110,7 +110,7 @@ Draft submission:
 > Retell agents and calls into a branded client dashboard on the agency's domain, shows
 > transcripts, summaries and cost per call, and runs post-call workflows (CRM updates, calendar
 > bookings, notifications). Agents can also be created from a plain-English description. Works
-> alongside Vapi, Bland and ElevenLabs.
+> alongside Vapi and ElevenLabs.
 
 ## 4. HighLevel (GoHighLevel) Marketplace
 
@@ -217,7 +217,7 @@ getting-started, preflight-checks and app-pricing articles on help.gohighlevel.c
 
 > **Name:** BuildVoiceAI
 > **Tagline:** Send AI voice agent call results into your CRM
-> **Description:** BuildVoiceAI runs AI voice agents (Retell, Vapi, Bland, ElevenLabs) and sends
+> **Description:** BuildVoiceAI runs AI voice agents (Retell, Vapi, ElevenLabs) and sends
 > each call's transcript, summary and outcome into your business account. Create or update
 > contacts, log call notes and trigger follow-ups after every call, and start outbound calls
 > from a workflow. **Requires** a BuildVoiceAI account (paid plans from $67/month after a 7-day

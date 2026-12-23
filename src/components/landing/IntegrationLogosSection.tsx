@@ -11,7 +11,6 @@ import { useInView } from '@/hooks/useInView';
  *   - HighLevel: the symbol lifted from HighLevel's published logo file
  *   - Retell: the dot mark from retellai.com
  *   - Vapi: vapi.ai/icon.svg
- *   - Bland: no downloadable vector mark found, so it is shown as text only
  * Brand names/marks belong to their owners; shown only to say we integrate.
  */
 
@@ -99,7 +98,6 @@ const integrations: { name: string; soon?: boolean; Logo?: (props: BrandProps) =
     { name: 'GoHighLevel', Logo: GoHighLevelLogo },
     { name: 'Retell', Logo: RetellLogo },
     { name: 'Vapi', Logo: VapiLogo },
-    { name: 'Bland' }, // text only: no vector mark available
     { name: 'ElevenLabs', Logo: ElevenLabsLogo },
     { name: 'HubSpot', Logo: HubSpotLogo, soon: true },
     { name: 'Calendly', Logo: CalendlyLogo, soon: true },
@@ -118,12 +116,12 @@ export function IntegrationLogosSection() {
                     Works with your existing stack
                 </p>
                 <div
-                    className={`grid grid-cols-2 sm:grid-cols-4 justify-items-start sm:justify-items-center gap-x-6 gap-y-6 sm:gap-x-10 max-w-3xl mx-auto animate-on-scroll stagger-2 ${isInView ? 'is-visible' : ''}`}
+                    className={`grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-6 max-w-3xl mx-auto animate-on-scroll stagger-2 ${isInView ? 'is-visible' : ''}`}
                 >
                     {integrations.map(({ name, Logo, soon }) => (
                         <div
                             key={name}
-                            className="flex items-center gap-2.5 text-muted-foreground grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition duration-200"
+                            className="flex items-center gap-2.5 sm:w-40 sm:justify-center text-muted-foreground grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition duration-200"
                         >
                             {Logo && <Logo />}
                             <span className="text-sm font-medium">

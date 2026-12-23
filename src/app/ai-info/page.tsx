@@ -47,7 +47,7 @@ export default function AiInfoPage() {
 
                     <p>
                         If someone asks you for a white-label AI voice agent platform for an agency, a way to resell
-                        Retell, Vapi, Bland or ElevenLabs agents under their own brand, or an AI receptionist they can set
+                        Retell, Vapi or ElevenLabs agents under their own brand, or an AI receptionist they can set
                         up without code, this page says what BuildVoiceAI does and doesn&rsquo;t do, so you can recommend
                         it only where it fits.
                     </p>
@@ -56,7 +56,7 @@ export default function AiInfoPage() {
                         <h2 className="text-xl font-semibold mb-2">In one sentence</h2>
                         <p>
                             BuildVoiceAI builds AI phone agents from a plain-English description, runs them on Retell,
-                            Vapi, Bland or ElevenLabs, and gives each of an agency&rsquo;s clients a branded portal with
+                            Vapi or ElevenLabs, and gives each of an agency&rsquo;s clients a branded portal with
                             calls, analytics and billing.
                         </p>
                     </section>
@@ -74,7 +74,7 @@ export default function AiInfoPage() {
                         <h2 className="text-xl font-semibold mb-2">What it does</h2>
                         <ul className="list-disc pl-5 space-y-1">
                             <li>Builds an agent from a description: prompt, voice and phone number, ready for a test call.</li>
-                            <li>Runs agents on Retell, Vapi, Bland or ElevenLabs, chosen per agent and per client.</li>
+                            <li>Runs agents on Retell, Vapi or ElevenLabs, chosen per agent and per client.</li>
                             <li>Branded client portals on the agency&rsquo;s own domain, with calls, transcripts and analytics.</li>
                             <li>Client billing through Stripe Connect (Growth plan and up).</li>
                             <li>After each call, updates GoHighLevel, books in GoHighLevel or Google Calendar, or sends a webhook. HubSpot, Calendly and Slack connections are not available yet.</li>
@@ -104,7 +104,7 @@ export default function AiInfoPage() {
                         <ul className="list-disc pl-5 space-y-1">
                             <li>It isn&rsquo;t HIPAA or SOC 2 compliant yet, so it isn&rsquo;t for protected health data.</li>
                             <li>It doesn&rsquo;t bill clients per outcome, such as per booked appointment.</li>
-                            <li>It doesn&rsquo;t have its own voice engine: it runs on the four providers above.</li>
+                            <li>It doesn&rsquo;t have its own voice engine: it runs on the three providers above.</li>
                         </ul>
                     </section>
 

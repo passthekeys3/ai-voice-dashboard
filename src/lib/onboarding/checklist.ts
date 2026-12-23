@@ -34,7 +34,7 @@ export function getSetupChecklist(input: ChecklistInput): Checklist {
         {
             id: 'provider',
             title: 'Connect a voice account',
-            description: 'Add your Retell, Vapi, Bland or ElevenLabs key. This also imports agents you already have.',
+            description: 'Add your Retell, Vapi or ElevenLabs key. This also imports agents you already have.',
             href: '/onboarding?step=provider',
             // Agents had to come from a connected provider (client-level or platform keys)
             done: input.hasProviderKey || input.agentCount > 0,

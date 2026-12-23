@@ -171,7 +171,7 @@ export function ClientApiKeysEditor({
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {PROVIDERS.map(({ key, label, placeholder }) => {
+                {PROVIDERS.filter(({ key }) => key !== 'bland_api_key' || hasExisting(key)).map(({ key, label, placeholder }) => {
                     const existing = hasExisting(key);
                     const isCleared = cleared[key];
                     const hasValue = !!keys[key];

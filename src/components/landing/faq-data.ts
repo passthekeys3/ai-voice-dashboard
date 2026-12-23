@@ -24,7 +24,7 @@ export const faqs = [
     },
     {
         question: 'Which voice providers can I use?',
-        answer: 'Retell AI, Vapi, Bland, and ElevenLabs. You can preview voices before going live and mix providers across clients.',
+        answer: 'Retell AI, Vapi, and ElevenLabs. You can preview voices before going live and mix providers across clients.',
     },
     {
         question: 'Is my data private and secure?',

@@ -16,7 +16,7 @@ import {
     EyeOff,
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
-import { VOICE_PROVIDERS, PROVIDER_KEY_MAP } from '@/lib/constants/config';
+import { CONNECTABLE_PROVIDERS, PROVIDER_KEY_MAP } from '@/lib/constants/config';
 import type { VoiceProvider } from '@/types';
 import Link from 'next/link';
 import { ProviderKeySteps } from '@/components/dashboard/ProviderKeySteps';
@@ -236,14 +236,13 @@ export function OnboardingWizard({ agency, userName, isOnboarded, askHeardFrom =
                         </CardHeader>
                         <CardContent className="space-y-5">
                             <Tabs value={provider} onValueChange={(v: string) => { setProvider(v as VoiceProvider); setApiKey(''); }}>
-                                <TabsList className="grid w-full grid-cols-4">
+                                <TabsList className="grid w-full grid-cols-3">
                                     <TabsTrigger value="retell">Retell</TabsTrigger>
                                     <TabsTrigger value="vapi">Vapi</TabsTrigger>
-                                    <TabsTrigger value="bland">Bland</TabsTrigger>
                                     <TabsTrigger value="elevenlabs">ElevenLabs</TabsTrigger>
                                 </TabsList>
 
-                                {VOICE_PROVIDERS.map((p) => {
+                                {CONNECTABLE_PROVIDERS.map((p) => {
                                     return (
                                         <TabsContent key={p} value={p} className="space-y-3 mt-4">
                                             <ProviderKeySteps provider={p} />

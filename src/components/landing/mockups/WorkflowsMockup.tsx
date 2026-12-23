@@ -45,9 +45,9 @@ const FLOW_CARDS: FlowCard[] = [
     {
         type: 'action',
         icon: Send,
-        title: 'Send Follow-up SMS',
-        subtitle: 'Twilio',
-        detail: 'Confirmation message',
+        title: 'Send Email',
+        subtitle: 'To your team',
+        detail: 'Call summary',
     },
 ];
 

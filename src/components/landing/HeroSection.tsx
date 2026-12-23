@@ -61,7 +61,7 @@ export function HeroSection() {
                 <h2 className="mb-3 text-center text-sm font-medium">Or try it now: what should your voice agent do?</h2>
                 <AgentPreviewDemo />
                 <p className="mt-6 text-center text-xs text-muted-foreground">
-                    BuildVoiceAI is a white-label AI voice agent platform for agencies. It works with Retell AI, Vapi, Bland and ElevenLabs.
+                    BuildVoiceAI is a white-label AI voice agent platform for agencies. It works with Retell AI, Vapi and ElevenLabs.
                 </p>
             </div>
         </section>
