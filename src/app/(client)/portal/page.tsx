@@ -1,21 +1,27 @@
 import type { Metadata } from 'next';
 
 import { requireAuth } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
 import { AnalyticsCards } from '@/components/dashboard/AnalyticsCards';
+import { AnalyticsFilters } from '@/components/dashboard/AnalyticsFilters';
 import { UsageChart } from '@/components/dashboard/UsageChartLazy';
 import { CallsTable } from '@/components/dashboard/CallsTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { loadDailyCalls, loadPerformance, parsePeriod } from '@/lib/analytics/performance';
+import { callForClient } from '@/lib/calls/client-view';
 import { getUserPermissions } from '@/lib/permissions';
 import type { Call } from '@/types';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 export const dynamic = 'force-dynamic';
 
-export default async function ClientDashboardPage() {
+interface Props {
+    searchParams: Promise<{ days?: string }>;
+}
+
+export default async function ClientDashboardPage({ searchParams }: Props) {
     const user = await requireAuth();
-    const supabase = await createClient();
     const permissions = getUserPermissions(user);
 
     const clientId = user.client?.id;
@@ -41,77 +47,30 @@ export default async function ClientDashboardPage() {
         );
     }
 
-    // Date bound: only fetch last 90 days of data
-    // eslint-disable-next-line react-hooks/purity -- server component, not subject to re-renders
-    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    const now = new Date();
+    const period = parsePeriod((await searchParams).days, now);
+    const timeZone = user.agency.calling_window?.timezone_override || 'America/New_York';
 
-    // Get agent IDs for this client
+    // The service role skips row-level security: everything below is limited to this client
+    const supabase = createServiceClient();
     const { data: agents } = await supabase
         .from('agents')
         .select('id, name')
         .eq('agency_id', user.agency.id)
         .eq('client_id', clientId);
-
     const agentIds = agents?.map(a => a.id) || [];
 
-    // Get recent calls
-    let callsQuery = supabase
-        .from('calls')
-        .select('*, agents(name, provider)')
-        .eq('client_id', clientId)
-        .gte('started_at', ninetyDaysAgo)
-        .order('started_at', { ascending: false })
-        .limit(5);
-
-    if (agentIds.length > 0) {
-        callsQuery = callsQuery.in('agent_id', agentIds);
-    }
-
-    const { data: recentCalls } = await callsQuery;
-
-    // Calculate stats (bounded to last 90 days)
-    let statsQuery = supabase
-        .from('calls')
-        .select('duration_seconds, cost_cents, status, started_at')
-        .eq('client_id', clientId)
-        .gte('started_at', ninetyDaysAgo);
-
-    if (agentIds.length > 0) {
-        statsQuery = statsQuery.in('agent_id', agentIds);
-    }
-
-    const { data: callStats } = await statsQuery;
-
-    const totalCalls = callStats?.length || 0;
-    const totalMinutes = Math.round((callStats?.reduce((sum, c) => sum + (c.duration_seconds || 0), 0) || 0) / 60);
-    const totalCost = (callStats?.reduce((sum, c) => sum + (c.cost_cents || 0), 0) || 0) / 100;
-    const completedCalls = callStats?.filter(c => c.status === 'completed').length || 0;
-    const successRate = totalCalls > 0 ? Math.round((completedCalls / totalCalls) * 100) : 0;
-
-    // Call volume data for chart (last 30 days)
-    const toDateStr = (d: Date) => d.toISOString().split('T')[0];
-    const volumeMap = new Map<string, number>();
-    const now = new Date();
-
-    for (let i = 29; i >= 0; i--) {
-        const date = new Date(now);
-        date.setDate(date.getDate() - i);
-        const dateStr = toDateStr(date);
-        volumeMap.set(dateStr, 0);
-    }
-
-    callStats?.forEach(call => {
-        if (call.started_at) {
-            const dateStr = toDateStr(new Date(call.started_at));
-            if (volumeMap.has(dateStr)) {
-                volumeMap.set(dateStr, (volumeMap.get(dateStr) || 0) + 1);
-            }
-        }
-    });
-
-    const callVolumeData = Array.from(volumeMap.entries())
-        .map(([date, count]) => ({ date, count }))
-        .sort((a, b) => a.date.localeCompare(b.date));
+    const [{ data: recentCalls }, { current, previous }, callsPerDay] = await Promise.all([
+        supabase
+            .from('calls')
+            .select('*, agents(name, provider)')
+            .eq('client_id', clientId)
+            .in('agent_id', agentIds)
+            .order('started_at', { ascending: false })
+            .limit(5),
+        loadPerformance(supabase, { agentIds, clientId, period }),
+        loadDailyCalls(supabase, { agentIds, clientId, period, timeZone, now }),
+    ]);
 
     return (
         <div className="flex flex-col h-full">
@@ -122,30 +81,32 @@ export default async function ClientDashboardPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-6 sm:space-y-8">
-                <div className="animate-fade-up">
-                    <h2 className="text-2xl font-bold tracking-tight">
-                        Welcome back, {user.profile.full_name?.split(' ')[0] || 'there'}
-                    </h2>
-                    <p className="text-muted-foreground mt-1">
-                        Here&apos;s an overview of your voice AI performance
-                    </p>
+                <div className="flex animate-fade-up flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 className="text-2xl font-bold tracking-tight">
+                            Welcome back, {user.profile.full_name?.split(' ')[0] || 'there'}
+                        </h2>
+                        <p className="text-muted-foreground mt-1">
+                            Here&apos;s an overview of your voice AI performance
+                        </p>
+                    </div>
+                    <AnalyticsFilters />
                 </div>
 
                 <AnalyticsCards
-                    totalCalls={totalCalls}
-                    totalMinutes={totalMinutes}
-                    totalCost={totalCost}
-                    successRate={successRate}
+                    current={current}
+                    previous={previous}
+                    days={period.days}
                     showCosts={permissions.show_costs}
                     links={{
-                        totalCalls: '/portal/calls',
-                        totalMinutes: '/portal/analytics',
-                        successRate: '/portal/analytics',
+                        calls: '/portal/calls',
+                        analytics: permissions.show_analytics ? '/portal/analytics' : undefined,
+                        cost: '/portal/billing',
                     }}
                 />
 
                 <div className="grid gap-4 md:grid-cols-7">
-                    <UsageChart data={callVolumeData} />
+                    <UsageChart data={callsPerDay} />
 
                     <Card className="md:col-span-3 min-w-0">
                         <CardHeader>
@@ -174,7 +135,13 @@ export default async function ClientDashboardPage() {
                         <CardTitle>Recent Calls</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <CallsTable calls={(recentCalls || []) as (Call & { agents: { name: string; provider: string } })[]} basePath="/portal/calls" />
+                        <CallsTable
+                            calls={(recentCalls || []).map((c) => callForClient(c, permissions)) as (Call & { agents: { name: string; provider: string } })[]}
+                            showCosts={permissions.show_costs}
+                            showTranscripts={permissions.show_transcripts}
+                            allowPlayback={permissions.allow_playback}
+                            basePath="/portal/calls"
+                        />
                     </CardContent>
                 </Card>
             </div>

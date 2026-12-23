@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { requireAuth } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { callForClient, createCallsReader } from '@/lib/calls/client-view';
 import { getUserPermissions } from '@/lib/permissions';
 import { Header } from '@/components/dashboard/Header';
 import { CallPlayer } from '@/components/dashboard/CallPlayer';
@@ -27,32 +27,32 @@ export default async function ClientCallDetailPage({
         notFound();
     }
     const user = await requireAuth();
-    const supabase = await createClient();
+    const supabase = await createCallsReader(user);
     const permissions = getUserPermissions(user);
     const showCosts = permissions.show_costs;
-    const showTranscripts = permissions.show_transcripts;
-    const allowPlayback = permissions.allow_playback;
 
-    const { data: call, error } = await supabase
+    const { data: row, error } = await supabase
         .from('calls')
         .select('*, agents!inner(name, provider, agency_id)')
         .eq('id', id)
         .eq('agents.agency_id', user.agency.id)
         .single();
 
-    if (error || !call) {
+    if (error || !row) {
         notFound();
     }
 
     // Verify agency access
-    if (call.agents?.agency_id !== user.agency.id) {
+    if (row.agents?.agency_id !== user.agency.id) {
         notFound();
     }
 
     // Client users can only view their calls
-    if (call.client_id !== user.client?.id) {
+    if (!user.client || row.client_id !== user.client.id) {
         notFound();
     }
+
+    const call = callForClient(row, permissions);
 
     const statusStyles: Record<string, string> = {
         completed: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
@@ -168,9 +168,9 @@ export default async function ClientCallDetailPage({
                     </Card>
 
                     <CallPlayer
-                        audioUrl={allowPlayback ? call.audio_url : undefined}
-                        transcript={showTranscripts ? call.transcript : undefined}
-                        summary={showTranscripts ? call.summary : undefined}
+                        audioUrl={call.audio_url}
+                        transcript={call.transcript}
+                        summary={call.summary}
                     />
                 </div>
             </div>

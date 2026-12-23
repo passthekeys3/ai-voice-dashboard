@@ -23,12 +23,7 @@ export function SampleDashboard({ data }: { data: SampleDashboardData }) {
             </div>
 
             <div inert className="space-y-5 sm:space-y-6 select-none">
-                <AnalyticsCards
-                    totalCalls={data.stats.totalCalls}
-                    totalMinutes={data.stats.totalMinutes}
-                    totalCost={data.stats.totalCost}
-                    successRate={data.stats.successRate}
-                />
+                <AnalyticsCards current={data.stats} showCosts />
                 <div className="grid gap-4 md:grid-cols-4">
                     <UsageChart data={data.callVolume} />
                 </div>

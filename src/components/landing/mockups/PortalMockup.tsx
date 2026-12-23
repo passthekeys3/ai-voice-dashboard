@@ -24,7 +24,7 @@ const PORTAL_NAV = [
 const PORTAL_METRICS = [
     { label: 'Total Calls', value: '148', icon: Phone },
     { label: 'Avg Duration', value: '3m 42s', icon: Phone },
-    { label: 'Success Rate', value: '96.3%', icon: BarChart3 },
+    { label: 'Completed Calls', value: '96.3%', icon: BarChart3 },
 ];
 
 const PORTAL_CALLS = [

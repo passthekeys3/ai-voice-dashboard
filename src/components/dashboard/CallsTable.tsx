@@ -23,6 +23,7 @@ import {
     ArrowUp,
     ArrowDown,
     CheckCircle2,
+    Trophy,
     XCircle,
     Loader2,
     Clock,
@@ -32,7 +33,7 @@ import {
     Phone,
     FileText,
 } from 'lucide-react';
-import { contactNumber, describeCall, formatPhoneNumber } from '@/lib/calls/display';
+import { callOutcome, contactNumber, describeCall, formatPhoneNumber } from '@/lib/calls/display';
 import { cn } from '@/lib/utils';
 import type { Call } from '@/types';
 
@@ -48,7 +49,7 @@ interface CallsTableProps {
     basePath?: string;
 }
 
-type SortField = 'contact' | 'agent' | 'status' | 'duration' | 'cost' | 'time';
+type SortField = 'contact' | 'agent' | 'result' | 'score' | 'duration' | 'cost' | 'time';
 type SortDirection = 'asc' | 'desc';
 
 const statusConfig: Record<string, {
@@ -130,7 +131,7 @@ const SortableHeader = memo(function SortableHeader({
     );
 });
 
-function TableSkeleton({ rows = 5 }: { rows?: number }) {
+function TableSkeleton({ rows = 5, showCosts }: { rows?: number; showCosts: boolean }) {
     return (
         <div className="rounded-md border">
             <Table>
@@ -139,9 +140,9 @@ function TableSkeleton({ rows = 5 }: { rows?: number }) {
                         <TableHead className="w-[30px]"></TableHead>
                         <TableHead>Phone number</TableHead>
                         <TableHead>Agent</TableHead>
-                        <TableHead>Status</TableHead>
+                        <TableHead>Result</TableHead>
                         <TableHead>Duration</TableHead>
-                        <TableHead>Cost</TableHead>
+                        {showCosts && <TableHead>Cost</TableHead>}
                         <TableHead>Time</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
@@ -164,9 +165,11 @@ function TableSkeleton({ rows = 5 }: { rows?: number }) {
                             <TableCell>
                                 <Skeleton className="h-4 w-12" />
                             </TableCell>
-                            <TableCell>
-                                <Skeleton className="h-4 w-14" />
-                            </TableCell>
+                            {showCosts && (
+                                <TableCell>
+                                    <Skeleton className="h-4 w-14" />
+                                </TableCell>
+                            )}
                             <TableCell>
                                 <Skeleton className="h-4 w-20" />
                             </TableCell>
@@ -218,6 +221,36 @@ const StatusBadge = memo(function StatusBadge({ status }: { status: string }) {
         </Badge>
     );
 });
+
+/** What came of the call when we know, otherwise how it ended. */
+const ResultBadge = memo(function ResultBadge({ call }: { call: Call }) {
+    const outcome = callOutcome(call);
+    if (!outcome) return <StatusBadge status={call.status} />;
+    return (
+        <Badge
+            variant="outline"
+            className={cn('gap-1.5 font-medium', outcome.win
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
+                : statusConfig.completed.className)}
+        >
+            {outcome.win && <Trophy className="h-3 w-3" aria-hidden="true" />}
+            {outcome.label}
+        </Badge>
+    );
+});
+
+const resultLabel = (call: Call) => callOutcome(call)?.label ?? statusConfig[call.status]?.label ?? call.status;
+
+function Score({ value }: { value: number }) {
+    return (
+        <span className={cn('font-medium tabular-nums', value >= 70
+            ? 'text-emerald-700 dark:text-emerald-400'
+            : value >= 40 ? 'text-amber-700 dark:text-amber-400' : 'text-red-700 dark:text-red-400')}
+        >
+            {value}
+        </span>
+    );
+}
 
 /** Who the call was with. The arrow says who called whom. */
 const Contact = memo(function Contact({ call }: { call: Call }) {
@@ -289,7 +322,7 @@ const MobileCallCard = memo(function MobileCallCard({
         <div className="p-4 border-b last:border-b-0 space-y-3">
             <div className="flex items-start justify-between gap-3">
                 <Contact call={call} />
-                <StatusBadge status={call.status} />
+                <ResultBadge call={call} />
             </div>
 
             <div className="text-sm">
@@ -302,6 +335,7 @@ const MobileCallCard = memo(function MobileCallCard({
             <div className="flex flex-wrap gap-3 text-sm">
                 <span className="text-muted-foreground">{dateTime.relative}</span>
                 <span className="font-mono">{formatDuration(call.duration_seconds)}</span>
+                {call.call_score != null && <span>Score <Score value={call.call_score} /></span>}
                 {showCosts && (
                     <span className="font-mono">${(call.cost_cents / 100).toFixed(2)}</span>
                 )}
@@ -410,8 +444,11 @@ export function CallsTable({
                 case 'agent':
                     comparison = (a.agents?.name || '').localeCompare(b.agents?.name || '');
                     break;
-                case 'status':
-                    comparison = a.status.localeCompare(b.status);
+                case 'result':
+                    comparison = resultLabel(a).localeCompare(resultLabel(b));
+                    break;
+                case 'score':
+                    comparison = (a.call_score ?? -1) - (b.call_score ?? -1);
                     break;
                 case 'contact':
                     comparison = (contactNumber(a) || '').localeCompare(contactNumber(b) || '');
@@ -431,6 +468,9 @@ export function CallsTable({
         });
     }, [calls, sortField, sortDirection]);
 
+    // Older calls and some providers have no score: no point in a column of dashes
+    const hasScores = calls.some((call) => call.call_score != null);
+
     const formatDuration = (seconds: number) => {
         const hours = Math.floor(seconds / 3600);
         const mins = Math.floor((seconds % 3600) / 60);
@@ -449,7 +489,7 @@ export function CallsTable({
     };
 
     if (isLoading) {
-        return <TableSkeleton />;
+        return <TableSkeleton showCosts={showCosts} />;
     }
 
     if (calls.length === 0) {
@@ -498,13 +538,23 @@ export function CallsTable({
                             {showClient ? 'Agent and client' : 'Agent'}
                         </SortableHeader>
                         <SortableHeader
-                            field="status"
+                            field="result"
                             currentSort={sortField}
                             currentDirection={sortDirection}
                             onSort={handleSort}
                         >
-                            Status
+                            Result
                         </SortableHeader>
+                        {hasScores && (
+                            <SortableHeader
+                                field="score"
+                                currentSort={sortField}
+                                currentDirection={sortDirection}
+                                onSort={handleSort}
+                            >
+                                Score
+                            </SortableHeader>
+                        )}
                         <SortableHeader
                             field="duration"
                             currentSort={sortField}
@@ -561,7 +611,7 @@ export function CallsTable({
                                     tabIndex={0}
                                     role="button"
                                     aria-expanded={isExpanded}
-                                    aria-label={`${describeCall(call)}, ${call.agents?.name || 'Unknown Agent'}, ${statusConfig[call.status]?.label || call.status}, ${formatDuration(call.duration_seconds)}`}
+                                    aria-label={`${describeCall(call)}, ${call.agents?.name || 'Unknown Agent'}, ${resultLabel(call)}, ${formatDuration(call.duration_seconds)}`}
                                     onClick={() => toggleRow(call.id)}
                                     onKeyDown={(e) => handleRowKeyDown(e, call.id)}
                                 >
@@ -588,8 +638,15 @@ export function CallsTable({
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <StatusBadge status={call.status} />
+                                        <ResultBadge call={call} />
                                     </TableCell>
+                                    {hasScores && (
+                                        <TableCell className="text-sm">
+                                            {call.call_score != null
+                                                ? <Score value={call.call_score} />
+                                                : <span className="text-muted-foreground">–</span>}
+                                        </TableCell>
+                                    )}
                                     <TableCell className="font-mono text-sm">
                                         {formatDuration(call.duration_seconds)}
                                     </TableCell>
@@ -644,7 +701,7 @@ export function CallsTable({
                                 </TableRow>
                                 {isExpanded && (
                                     <TableRow className="bg-slate-50/50 dark:bg-slate-800/20 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                                        <TableCell colSpan={showCosts ? 8 : 7} className="p-0">
+                                        <TableCell colSpan={7 + Number(showCosts) + Number(hasScores)} className="p-0">
                                             <div className="px-6 py-4 border-l-2 border-primary/30 ml-4 animate-in fade-in slide-in-from-top-1 duration-300 ease-out">
                                                 <div className={`grid grid-cols-1 ${showTranscripts ? 'md:grid-cols-2' : ''} gap-6`}>
                                                     {showTranscripts && (

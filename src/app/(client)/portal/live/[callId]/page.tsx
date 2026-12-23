@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { requireAuth } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createCallsReader } from '@/lib/calls/client-view';
 import { Header } from '@/components/dashboard/Header';
 import { LiveTranscript } from '@/components/dashboard/LiveTranscript';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ export default async function ClientLiveCallPage({
         notFound();
     }
 
-    const supabase = await createClient();
+    const supabase = await createCallsReader(user);
 
     // Get agents scoped to this client
     const { data: agentIds } = await supabase
@@ -89,7 +89,7 @@ export default async function ClientLiveCallPage({
                     </div>
                 </div>
 
-                <LiveTranscript callId={callId} provider={provider || 'retell'} basePath="/portal" />
+                <LiveTranscript callId={callId} provider={provider || 'retell'} basePath="/portal" canControl={false} />
             </div>
         </div>
     );

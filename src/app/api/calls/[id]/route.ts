@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { callForClient, createCallsReader } from '@/lib/calls/client-view';
+import { getUserPermissions } from '@/lib/permissions';
 import {
     unauthorized,
     forbidden,
@@ -28,7 +29,7 @@ export const GET = withErrorHandling(async (
     if (!isValidUuid(id)) {
         return badRequest('Invalid ID format');
     }
-    const supabase = await createClient();
+    const supabase = await createCallsReader(user);
 
     const { data: call, error } = await supabase
         .from('calls')
@@ -46,9 +47,9 @@ export const GET = withErrorHandling(async (
     }
 
     // Client users can only access their own calls
-    if (!isAgencyAdmin(user) && call.client_id !== user.client?.id) {
+    if (!isAgencyAdmin(user) && (!user.client || call.client_id !== user.client.id)) {
         return forbidden();
     }
 
-    return apiSuccess(call);
+    return apiSuccess(isAgencyAdmin(user) ? call : callForClient(call, getUserPermissions(user)));
 });

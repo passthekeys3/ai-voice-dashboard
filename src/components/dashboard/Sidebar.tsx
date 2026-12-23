@@ -12,10 +12,7 @@ import {
     Settings,
     LogOut,
     CreditCard,
-    FlaskConical,
     TestTube2,
-    Lightbulb,
-    CalendarClock,
     Megaphone,
     Radio,
     PhoneForwarded,
@@ -26,11 +23,11 @@ import {
     BookOpen,
     Mail,
     UserRound,
-    Sparkles,
     Workflow,
+    type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { isNavActive } from '@/lib/nav';
+import { isNavActive, SECTIONS } from '@/lib/nav';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
 import { useState } from 'react';
@@ -70,29 +67,78 @@ interface SidebarProps {
     isImpersonating?: boolean;
 }
 
-const navigation = [
-    { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { name: 'Agents', href: '/agents', icon: Bot },
-    { name: 'Calls', href: '/calls', icon: Phone },
-    { name: 'Live', href: '/live', icon: Radio },
-    { name: 'Analytics', href: '/analytics', icon: BarChart3 },
-    { name: 'Billing', href: '/billing', icon: CreditCard },
+interface NavItem {
+    name: string;
+    href: string;
+    icon: LucideIcon;
+    /** Other pages that belong to this entry */
+    also?: string[];
+}
+
+interface NavGroup {
+    label?: string;
+    items: NavItem[];
+}
+
+const pagesIn = (section: keyof typeof SECTIONS) => SECTIONS[section].map((tab) => tab.href);
+
+const agencyNavigation: NavGroup[] = [
+    {
+        items: [
+            { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+            { name: 'Clients', href: '/clients', icon: Users },
+        ],
+    },
+    {
+        label: 'Build',
+        items: [
+            { name: 'Agents', href: '/agents', icon: Bot, also: ['/agent-builder'] },
+            { name: 'Phone Numbers', href: '/phone-numbers', icon: PhoneForwarded },
+            { name: 'Workflows', href: '/workflows', icon: Workflow },
+            { name: 'Testing', href: '/testing', icon: TestTube2, also: pagesIn('testing') },
+        ],
+    },
+    {
+        label: 'Calls',
+        items: [
+            { name: 'Call History', href: '/calls', icon: Phone },
+            { name: 'Live Calls', href: '/live', icon: Radio },
+            { name: 'Outbound', href: '/campaigns', icon: Megaphone, also: pagesIn('outbound') },
+        ],
+    },
+    {
+        label: 'Results',
+        items: [{ name: 'Analytics', href: '/analytics', icon: BarChart3, also: pagesIn('analytics') }],
+    },
+    {
+        label: 'Account',
+        items: [
+            { name: 'Billing', href: '/billing', icon: CreditCard },
+            { name: 'Settings', href: '/settings', icon: Settings },
+        ],
+    },
 ];
 
-// Shown right after Agents, for agency admins only
-const agentBuilderLink = { name: 'Agent Builder', href: '/agent-builder', icon: Sparkles };
+// Platform Agents (/admin/agents) is intentionally left out: direct URL only, still gated on the route
+const platformAdminGroup: NavGroup = {
+    label: 'Platform',
+    items: [{ name: 'Managed', href: '/admin/accounts', icon: Building2 }],
+};
 
-const adminNavigation = [
-    { name: 'Clients', href: '/clients', icon: Users },
-    { name: 'Numbers', href: '/phone-numbers', icon: PhoneForwarded },
-    { name: 'Scheduled', href: '/scheduled-calls', icon: CalendarClock },
-    { name: 'Campaigns', href: '/campaigns', icon: Megaphone },
-    { name: 'Workflows', href: '/workflows', icon: Workflow },
-    { name: 'Insights', href: '/insights', icon: Lightbulb },
-    { name: 'Experiments', href: '/experiments', icon: FlaskConical },
-    { name: 'Testing', href: '/testing', icon: TestTube2 },
-    { name: 'Settings', href: '/settings', icon: Settings },
-];
+/** Few enough entries that a client needs no groups */
+function portalNavigation(basePath: string, permissions?: ClientPermissions): NavGroup[] {
+    const items: NavItem[] = [
+        { name: 'Dashboard', href: '', icon: LayoutDashboard },
+        { name: 'Agents', href: '/agents', icon: Bot },
+        { name: 'Call History', href: '/calls', icon: Phone },
+        { name: 'Live Calls', href: '/live', icon: Radio },
+        ...(permissions?.show_analytics === false ? [] : [{ name: 'Analytics', href: '/analytics', icon: BarChart3 }]),
+        ...(permissions?.show_costs === false ? [] : [{ name: 'Billing', href: '/billing', icon: CreditCard }]),
+        ...(permissions?.can_manage_integrations ? [{ name: 'Integrations', href: '/integrations', icon: Plug }] : []),
+        { name: 'Account', href: '/account', icon: UserRound },
+    ];
+    return [{ items: items.map((item) => ({ ...item, href: `${basePath}${item.href}` })) }];
+}
 
 interface SidebarContentProps {
     isAgencyAdmin: boolean;
@@ -123,48 +169,9 @@ function SidebarContent({
         window.location.href = '/login';
     };
 
-    // Filter navigation based on permissions for non-admin users
-    const filteredNavigation = isAgencyAdmin
-        ? navigation
-        : navigation.filter((item) => {
-            // Hide Analytics if permission is disabled
-            if (item.href === '/analytics' && permissions?.show_analytics === false) {
-                return false;
-            }
-            // Hide Billing/costs if permission is disabled
-            if (item.href === '/billing' && permissions?.show_costs === false) {
-                return false;
-            }
-            return true;
-        });
-
-    // Add Integrations to portal navigation when client has permission
-    if (!isAgencyAdmin && permissions?.can_manage_integrations) {
-        filteredNavigation.push({ name: 'Integrations', href: '/integrations', icon: Plug });
-    }
-
-    if (basePath === '/portal') {
-        filteredNavigation.push({ name: 'Account', href: '/account', icon: UserRound });
-    }
-
-    const combinedNavigation = isAgencyAdmin
-        ? [...filteredNavigation.flatMap((item) => (item.href === '/agents' ? [item, agentBuilderLink] : [item])), ...adminNavigation]
-        : filteredNavigation;
-
-    // Add admin links for platform admins who are also agency admins
-    if (isPlatformAdminProp && isAgencyAdmin) {
-        combinedNavigation.push({ name: 'Managed', href: '/admin/accounts', icon: Building2 });
-        // Platform Agents (/admin/agents) is intentionally hidden from sidebar —
-        // accessible by direct URL only. Still gated by isPlatformAdmin on the route.
-    }
-
-    // Apply basePath prefix for client portal navigation
-    const allNavigation = basePath
-        ? combinedNavigation.map(item => ({
-            ...item,
-            href: item.href === '/' ? basePath : `${basePath}${item.href}`,
-        }))
-        : combinedNavigation;
+    const groups = isAgencyAdmin
+        ? [...agencyNavigation, ...(isPlatformAdminProp ? [platformAdminGroup] : [])]
+        : portalNavigation(basePath || '/portal', permissions);
 
     return (
         <div
@@ -188,42 +195,37 @@ function SidebarContent({
             </div>
 
             {/* Navigation */}
-            <nav aria-label="Main navigation" className="relative z-10 flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-                {allNavigation.map((item) => {
-                    const isActive = isNavActive(pathname, item.href, basePath || '/');
+            <nav aria-label="Main navigation" className="relative z-10 flex-1 space-y-3 px-3 py-3 overflow-y-auto">
+                {groups.map((group, index) => (
+                    <div key={group.label ?? index} role={group.label ? 'group' : undefined} aria-label={group.label} className="space-y-0.5">
+                        {group.label && (
+                            <p aria-hidden="true" className="px-3 pb-0.5 text-xs font-medium text-white/60">{group.label}</p>
+                        )}
+                        {group.items.map((item) => {
+                            const isActive = [item.href, ...(item.also ?? [])]
+                                .some((href) => isNavActive(pathname, href, basePath || '/'));
 
-                    return (
-                        <Link
-                            key={item.name}
-                            href={item.href}
-                            onClick={onNavigate}
-                            aria-current={isActive ? 'page' : undefined}
-                            className={cn(
-                                'group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                                isActive
-                                    ? 'bg-white/15 text-white shadow-sm'
-                                    : 'text-white/70 hover:bg-white/10 hover:text-white hover:translate-x-0.5'
-                            )}
-                        >
-                            {/* Active indicator */}
-                            <span
-                                className={cn(
-                                    'absolute left-0 top-1/2 -translate-y-1/2 w-1 rounded-r-full transition-all duration-200',
-                                    isActive
-                                        ? 'h-6 bg-white shadow-[0_0_8px_rgba(255,255,255,0.4)]'
-                                        : 'h-0 bg-white/50 group-hover:h-4'
-                                )}
-                            />
-                            <item.icon className={cn(
-                                'h-5 w-5 transition-all duration-200',
-                                isActive
-                                    ? 'text-white'
-                                    : 'text-white/60 group-hover:text-white group-hover:scale-110'
-                            )} />
-                            <span className="transition-colors duration-200">{item.name}</span>
-                        </Link>
-                    );
-                })}
+                            return (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={onNavigate}
+                                    aria-current={isActive ? 'page' : undefined}
+                                    className={cn(
+                                        'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                        isActive ? 'bg-white/15 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'
+                                    )}
+                                >
+                                    <item.icon
+                                        aria-hidden="true"
+                                        className={cn('h-5 w-5 transition-colors', isActive ? 'text-white' : 'text-white/60 group-hover:text-white')}
+                                    />
+                                    {item.name}
+                                </Link>
+                            );
+                        })}
+                    </div>
+                ))}
             </nav>
 
             {/* Contact & Logout */}

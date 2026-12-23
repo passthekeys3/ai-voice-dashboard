@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { requireAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
+import { SectionTabs } from '@/components/dashboard/SectionTabs';
 import { ScheduledCallsList } from '@/components/dashboard/ScheduledCallsList';
 import { ScheduleCallButton } from '@/components/dashboard/ScheduleCallButton';
 
@@ -45,6 +46,7 @@ export default async function ScheduledCallsPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
+                <SectionTabs section="outbound" label="Outbound pages" />
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h2 className="text-lg font-semibold">Scheduled Calls</h2>

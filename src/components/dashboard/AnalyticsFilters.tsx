@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { TimeRangeFilter } from './TimeRangeFilter';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -13,12 +13,13 @@ interface AnalyticsFiltersProps {
 
 export function AnalyticsFilters({ clients, selectedClientId }: AnalyticsFiltersProps) {
     const router = useRouter();
+    const pathname = usePathname();
     const searchParams = useSearchParams();
     const currentDays = searchParams.get('days') || '30';
 
     const push = (params: URLSearchParams) => {
         const query = params.toString();
-        router.push(query ? `/analytics?${query}` : '/analytics');
+        router.push(query ? `${pathname}?${query}` : pathname);
     };
 
     const handleDaysChange = (days: string) => {

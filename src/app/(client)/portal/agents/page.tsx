@@ -84,6 +84,7 @@ export default async function ClientAgentsPage() {
                     agents={agents as (Agent & { clients: { name: string } | null })[]}
                     agentPhoneMap={agentPhoneMap}
                     configBasePath="/portal/agents"
+                    showDelete={false}
                 />
             </div>
         </div>

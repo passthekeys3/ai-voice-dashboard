@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { requireAuth } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { callForClient, createCallsReader } from '@/lib/calls/client-view';
 import { Header } from '@/components/dashboard/Header';
 import { CallsPageClient } from '@/components/dashboard/CallsPageClient';
 import { ExportCallsButton } from '@/components/dashboard/ExportCallsButton';
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Call History' };
 
 export default async function ClientCallsPage() {
     const user = await requireAuth();
-    const supabase = await createClient();
+    const supabase = await createCallsReader(user);
     const permissions = getUserPermissions(user);
 
     // Client users without a client_id should see no calls
@@ -60,7 +60,7 @@ export default async function ClientCallsPage() {
                 </div>
 
                 <CallsPageClient
-                    initialCalls={(calls || []) as (Call & { agents: { name: string; provider: string } })[]}
+                    initialCalls={(calls || []).map((c) => callForClient(c, permissions)) as (Call & { agents: { name: string; provider: string } })[]}
                     showCosts={permissions.show_costs}
                     showTranscripts={permissions.show_transcripts}
                     allowPlayback={permissions.allow_playback}

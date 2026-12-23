@@ -45,7 +45,7 @@ export function DashboardDemo() {
                 <p
                     className={`text-muted-foreground mt-3 animate-on-scroll stagger-3 ${isInView ? 'is-visible' : ''}`}
                 >
-                    Call volume, success rates and costs in one view. Open any call to read the transcript or play the recording.
+                    Call volume, completed calls and costs in one view. Open any call to read the transcript or play the recording.
                 </p>
             </div>
 

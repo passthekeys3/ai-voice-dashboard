@@ -27,12 +27,12 @@ describe('getSampleDashboardData', () => {
 
     it('has totals that match the volume and are plausible', () => {
         const { stats, callVolume } = getSampleDashboardData(NOW);
-        expect(stats.totalCalls).toBe(callVolume.reduce((s, r) => s + r.count, 0));
+        expect(stats.calls).toBe(callVolume.reduce((s, r) => s + r.count, 0));
         expect(callVolume.every((r) => r.count > 0)).toBe(true);
-        expect(stats.totalMinutes).toBeGreaterThan(stats.totalCalls);
-        expect(stats.totalCost).toBeGreaterThan(0);
-        expect(stats.successRate).toBeGreaterThan(0);
-        expect(stats.successRate).toBeLessThanOrEqual(100);
+        expect(stats.seconds / 60).toBeGreaterThan(stats.calls);
+        expect(stats.costCents).toBeGreaterThan(0);
+        expect(stats.completed).toBeLessThanOrEqual(stats.calls);
+        expect(stats.booked).toBeLessThan(stats.completed);
     });
 
     it('returns about five fictional calls, newest first, with 555-01xx numbers', () => {

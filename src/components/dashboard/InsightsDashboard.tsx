@@ -3,10 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { TimeRangeFilter } from './TimeRangeFilter';
 import {
-    Phone,
-    Clock,
     Smile,
     Frown,
     Meh,
@@ -46,11 +43,16 @@ interface InsightsData {
     }[];
 }
 
-export function InsightsDashboard() {
+interface InsightsDashboardProps {
+    /** null: as far back as insights go, a year */
+    days: number | null;
+    clientId?: string;
+}
+
+export function InsightsDashboard({ days, clientId }: InsightsDashboardProps) {
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState<InsightsData | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [days, setDays] = useState('30');
 
     useEffect(() => {
         const controller = new AbortController();
@@ -59,8 +61,9 @@ export function InsightsDashboard() {
             setLoading(true);
             setError(null);
             try {
-                const daysParam = days === 'all' ? '365' : days;
-                const response = await fetch(`/api/insights?days=${daysParam}`, {
+                const query = new URLSearchParams({ days: String(days ?? 365) });
+                if (clientId) query.set('client_id', clientId);
+                const response = await fetch(`/api/insights?${query}`, {
                     signal: controller.signal,
                 });
                 if (!response.ok) {
@@ -82,7 +85,7 @@ export function InsightsDashboard() {
         fetchInsights();
 
         return () => controller.abort();
-    }, [days]);
+    }, [days, clientId]);
 
     if (loading) {
         return (
@@ -125,31 +128,12 @@ export function InsightsDashboard() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Insights</h2>
-                <TimeRangeFilter value={days} onChange={setDays} />
-            </div>
+            {days === null && (
+                <p className="text-xs text-muted-foreground">Conversation details go back one year.</p>
+            )}
 
-            {/* Stats Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
-                <Card>
-                    <CardContent className="pt-6">
-                        <div className="flex items-center gap-2">
-                            <Phone className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-sm text-muted-foreground">Total Calls</span>
-                        </div>
-                        <div className="text-3xl font-bold mt-2">{data.totalCalls.toLocaleString()}</div>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardContent className="pt-6">
-                        <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-sm text-muted-foreground">Avg Duration</span>
-                        </div>
-                        <div className="text-3xl font-bold mt-2">{formatDuration(data.avgDuration ?? 0)}</div>
-                    </CardContent>
-                </Card>
+            {/* Totals and call length are on the Numbers tab */}
+            <div className="grid gap-4 md:grid-cols-2">
                 <Card>
                     <CardContent className="pt-6">
                         <div className="flex items-center gap-2">

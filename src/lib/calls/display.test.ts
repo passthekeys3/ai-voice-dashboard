@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contactNumber, describeCall, formatPhoneNumber, phoneSearchDigits } from './display';
+import { callOutcome, contactNumber, describeCall, formatPhoneNumber, phoneSearchDigits } from './display';
 
 const inbound = { direction: 'inbound' as const, from_number: '+14155550142', to_number: '+14155550100' };
 const outbound = { ...inbound, direction: 'outbound' as const };
@@ -27,5 +27,22 @@ describe('call display', () => {
         for (const typed of ['(415) 555-0142', '415-555-0142', '415.555.0142', '4155550142']) expect(phoneSearchDigits(typed)).toBe('4155550142');
         expect(phoneSearchDigits('+1 (415) 555-0142')).toBe('14155550142');
         for (const words of ['Sophie', '12', 'Suite 200', '()']) expect(phoneSearchDigits(words)).toBeNull();
+    });
+});
+
+describe('callOutcome', () => {
+    const call = (status: string, outcome?: string) => ({
+        status, metadata: outcome ? { ai_analysis: { call_outcome: outcome } } : undefined,
+    }) as Parameters<typeof callOutcome>[0];
+
+    it('names the result of an analyzed call', () => {
+        expect(callOutcome(call('completed', 'appointment_booked'))).toEqual({ label: 'Appointment booked', win: true });
+        expect(callOutcome(call('completed', 'no_outcome'))).toEqual({ label: 'No outcome', win: false });
+    });
+
+    it('leaves it to the status without a known result', () => {
+        expect(callOutcome(call('completed'))).toBeNull();
+        expect(callOutcome(call('completed', 'toString'))).toBeNull();
+        expect(callOutcome(call('failed', 'appointment_booked'))).toBeNull();
     });
 });

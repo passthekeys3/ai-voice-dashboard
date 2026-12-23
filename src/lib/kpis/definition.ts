@@ -8,6 +8,9 @@
  */
 
 import { z } from 'zod';
+import { KPI_OUTCOMES } from '@/lib/calls/outcomes';
+
+export { KPI_OUTCOMES, OUTCOME_LABELS } from '@/lib/calls/outcomes';
 
 export const KPI_METRICS = ['count', 'percentage', 'average', 'sum'] as const;
 export type KpiMetric = (typeof KPI_METRICS)[number];
@@ -16,14 +19,6 @@ export const KPI_FIELDS = ['duration_minutes', 'cost', 'call_score', 'lead_score
 export type KpiField = (typeof KPI_FIELDS)[number];
 
 /** Same outcomes the AI call analysis can produce (see lib/analysis/call-analyzer.ts). */
-export const KPI_OUTCOMES = [
-    'appointment_booked',
-    'info_requested',
-    'objection_raised',
-    'callback_requested',
-    'sale_completed',
-    'no_outcome',
-] as const;
 
 export const KPI_STATUSES = ['completed', 'failed', 'in_progress', 'queued'] as const;
 export const KPI_DIRECTIONS = ['inbound', 'outbound'] as const;
@@ -44,15 +39,6 @@ export const FIELD_LABELS: Record<KpiField, string> = {
     call_score: 'Call score',
     lead_score: 'Lead score (AI analysis)',
     conversion_score: 'Conversion score',
-};
-
-export const OUTCOME_LABELS: Record<(typeof KPI_OUTCOMES)[number], string> = {
-    appointment_booked: 'Appointment booked',
-    info_requested: 'Info requested',
-    objection_raised: 'Objection raised',
-    callback_requested: 'Callback requested',
-    sale_completed: 'Sale completed',
-    no_outcome: 'No outcome',
 };
 
 const uuid = z.string().uuid();

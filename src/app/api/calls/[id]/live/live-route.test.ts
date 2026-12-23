@@ -5,17 +5,18 @@ import { createFakeSupabase } from '@/lib/dnc/testing/fake-supabase';
 let user: { agency: { id: string }; client?: { id: string }; isClient?: boolean };
 let row: unknown;
 let agentClient: string;
+let showTranscripts: boolean;
 
 vi.mock('@/lib/auth', () => ({
     getCurrentUser: async () => user,
     isClientUser: () => !!user.isClient,
+    isAgencyAdmin: () => !user.isClient,
 }));
-vi.mock('@/lib/supabase/server', () => ({
-    createServiceClient: () => ({}),
-    createClient: async () => createFakeSupabase((table) => (
+const db = () => createFakeSupabase((table) => (
         table === 'calls' ? { data: row } : { data: { name: 'A', client_id: agentClient } }
-    )).client,
-}));
+    )).client;
+vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => db(), createClient: async () => db() }));
+vi.mock('@/lib/permissions', () => ({ getUserPermissions: () => ({ show_transcripts: showTranscripts }) }));
 vi.mock('@/lib/providers/resolve-keys', () => ({
     resolveProviderApiKeys: async () => ({}),
     getProviderKey: () => 'key_test',
@@ -34,6 +35,7 @@ async function get() {
 beforeEach(() => {
     user = { agency: { id: 'agency-1' } };
     agentClient = 'client-1';
+    showTranscripts = true;
     row = null;
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
         call_id: 'call_1', agent_id: 'ext', call_status: 'ongoing', start_timestamp: 1000,
@@ -61,6 +63,19 @@ describe('GET /api/calls/[id]/live transcript channel', () => {
         const { status, body } = await get();
         expect(status).toBe(404);
         expect(JSON.stringify(body)).not.toContain('sig');
+    });
+
+    it.each([['saved', true], ['not yet saved', false]])('is withheld, with the words, when transcripts are off (%s)', async (_n, saved) => {
+        user = { agency: { id: 'agency-1' }, isClient: true, client: { id: 'client-1' } };
+        showTranscripts = false;
+        row = saved ? { ...dbRow('agency-1'), transcript: 'Agent: said in private', metadata: { vapi_listen_url: 'wss://listen' } } : null;
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+            call_id: 'call_1', agent_id: 'ext', call_status: 'ongoing', start_timestamp: 1000, transcript: 'Agent: said in private',
+        }))));
+        const { status, body } = await get();
+        expect(status).toBe(200);
+        expect(JSON.stringify(body)).not.toMatch(/sig|private|listen:|wss/);
+        expect(body.data.transcript_hidden).toBe(true);
     });
 
     it('is withheld from another agency', async () => {

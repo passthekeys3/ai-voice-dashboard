@@ -12,9 +12,11 @@ interface FilterableAgentGridProps {
     agentPhoneMap: Record<string, string>;
     /** Base path for agent configure links (default: "/agents") */
     configBasePath?: string;
+    /** Only agency staff can delete agents */
+    showDelete?: boolean;
 }
 
-export function FilterableAgentGrid({ agents, agentPhoneMap, configBasePath }: FilterableAgentGridProps) {
+export function FilterableAgentGrid({ agents, agentPhoneMap, configBasePath, showDelete }: FilterableAgentGridProps) {
     const [search, setSearch] = useState('');
 
     const filteredAgents = useMemo(() => {
@@ -63,6 +65,7 @@ export function FilterableAgentGrid({ agents, agentPhoneMap, configBasePath }: F
                             agent={agent}
                             phoneNumber={agentPhoneMap[agent.id]}
                             configBasePath={configBasePath}
+                            showDelete={showDelete}
                         />
                     ))}
                 </div>

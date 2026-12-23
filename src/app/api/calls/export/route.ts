@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { createCallsReader } from '@/lib/calls/client-view';
 import { getUserPermissions } from '@/lib/permissions';
+import type { ClientPermissions } from '@/types';
 
 const BATCH_SIZE = 1000;
 const MAX_ROWS = 100000;
@@ -23,21 +24,47 @@ const CSV_SELECT = `
     client:clients(name)
 `;
 
-const CSV_HEADERS = [
-    'Call ID',
-    'Status',
-    'Direction',
-    'Duration (seconds)',
-    'Cost ($)',
-    'From Number',
-    'To Number',
-    'Agent',
-    'Client',
-    'Sentiment',
-    'Summary',
-    'Started At',
-    'Ended At',
-];
+type CsvValue = string | number | null | undefined;
+
+interface ExportCall {
+    id: string;
+    external_id: string | null;
+    status: string | null;
+    direction: string | null;
+    duration_seconds: number | null;
+    cost_cents: number | null;
+    from_number: string | null;
+    to_number: string | null;
+    summary: string | null;
+    sentiment: string | null;
+    started_at: string | null;
+    ended_at: string | null;
+    agent: { name: string } | null;
+    client: { name: string } | null;
+}
+
+/** Columns the agency has switched off for this viewer are left out of the file. */
+function csvColumns(permissions: ClientPermissions, fallbackClient: string): [string, (call: ExportCall) => CsvValue][] {
+    return [
+        ['Call ID', (c) => c.external_id || c.id],
+        ['Status', (c) => c.status],
+        ['Direction', (c) => c.direction],
+        ['Duration (seconds)', (c) => c.duration_seconds],
+        ...(permissions.show_costs
+            ? [['Cost ($)', (c: ExportCall) => ((c.cost_cents ?? 0) / 100).toFixed(2)] as [string, (call: ExportCall) => CsvValue]]
+            : []),
+        ['From Number', (c) => c.from_number],
+        ['To Number', (c) => c.to_number],
+        ['Agent', (c) => c.agent?.name],
+        ['Client', (c) => c.client?.name || fallbackClient],
+        ['Sentiment', (c) => c.sentiment],
+        ...(permissions.show_transcripts
+            ? [['Summary', (c: ExportCall) => c.summary] as [string, (call: ExportCall) => CsvValue]]
+            : []),
+        ['Started At', (c) => c.started_at],
+        ['Ended At', (c) => c.ended_at],
+    ];
+}
 
 // CSV escape function - prevents formula injection and handles special characters
 function escapeCSV(value: string | number | null | undefined): string {
@@ -75,14 +102,14 @@ export async function GET(request: NextRequest) {
         }
 
         // Check export permission for non-admin users
-        if (!isAgencyAdmin(user)) {
-            const permissions = getUserPermissions(user);
-            if (!permissions.can_export_calls) {
-                return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-            }
+        const permissions = getUserPermissions(user);
+        if (!isAgencyAdmin(user) && !permissions.can_export_calls) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
+        const columns = csvColumns(permissions, user.client?.name || '');
+        const headerRow = columns.map(([name]) => name).join(',') + '\n';
 
-        const supabase = await createClient();
+        const supabase = await createCallsReader(user);
         const { searchParams } = new URL(request.url);
 
         const startDate = searchParams.get('start') || undefined;
@@ -101,7 +128,7 @@ export async function GET(request: NextRequest) {
         if (isAgencyAdmin(user)) {
             // SECURITY: If no agents exist, return empty CSV to prevent unscoped query
             if (agentIds.length === 0) {
-                return new Response(CSV_HEADERS.join(',') + '\n', {
+                return new Response(headerRow, {
                     headers: {
                         'Content-Type': 'text/csv',
                         'Content-Disposition': 'attachment; filename="calls-export.csv"',
@@ -112,7 +139,7 @@ export async function GET(request: NextRequest) {
             clientId = user.client.id;
         } else {
             // Non-admin without client — no calls to export
-            return new Response(CSV_HEADERS.join(',') + '\n', {
+            return new Response(headerRow, {
                 headers: {
                     'Content-Type': 'text/csv',
                     'Content-Disposition': 'attachment; filename="calls-export.csv"',
@@ -135,7 +162,7 @@ export async function GET(request: NextRequest) {
             async start(controller) {
                 try {
                     // Emit CSV header row
-                    controller.enqueue(encoder.encode(CSV_HEADERS.join(',') + '\n'));
+                    controller.enqueue(encoder.encode(headerRow));
 
                     let offset = 0;
                     let totalFetched = 0;
@@ -177,26 +204,9 @@ export async function GET(request: NextRequest) {
                         }
 
                         // Build CSV chunk for this batch
-                        const chunk = calls.map(call => {
-                            const agentName = (call.agent as unknown as { name: string } | null)?.name || '';
-                            const clientName = (call.client as unknown as { name: string } | null)?.name || user.client?.name || '';
-
-                            return [
-                                escapeCSV(call.external_id || call.id),
-                                escapeCSV(call.status),
-                                escapeCSV(call.direction),
-                                call.duration_seconds ?? '',
-                                call.cost_cents != null ? (call.cost_cents / 100).toFixed(2) : '0.00',
-                                escapeCSV(call.from_number),
-                                escapeCSV(call.to_number),
-                                escapeCSV(agentName),
-                                escapeCSV(clientName),
-                                escapeCSV(call.sentiment),
-                                escapeCSV(call.summary),
-                                escapeCSV(call.started_at),
-                                escapeCSV(call.ended_at),
-                            ].join(',');
-                        }).join('\n') + '\n';
+                        const chunk = (calls as unknown as ExportCall[])
+                            .map((call) => columns.map(([, value]) => escapeCSV(value(call))).join(','))
+                            .join('\n') + '\n';
 
                         controller.enqueue(encoder.encode(chunk));
 

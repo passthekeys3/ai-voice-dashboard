@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { requireAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
+import { SectionTabs } from '@/components/dashboard/SectionTabs';
 import { ExperimentsList } from '@/components/dashboard/ExperimentsList';
 import { TierGate } from '@/components/ui/tier-gate';
 import { getAgencyTier } from '@/lib/billing/tiers';
@@ -36,6 +37,7 @@ export default async function ExperimentsPage() {
             />
 
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
+                <SectionTabs section="testing" label="Testing pages" />
                 <TierGate currentTier={currentTier} requiredFeature="experiments" label="A/B Experiments">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h2 className="text-lg font-semibold">Experiments</h2>

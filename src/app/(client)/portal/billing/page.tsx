@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 
 import { requireAuth } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { loadPerformance } from '@/lib/analytics/performance';
+import { createCallsReader } from '@/lib/calls/client-view';
 import { Header } from '@/components/dashboard/Header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { getUserPermissions } from '@/lib/permissions';
@@ -15,49 +16,33 @@ export default async function ClientBillingPage() {
     const permissions = getUserPermissions(user);
 
     // Redirect if client user doesn't have costs permission
-    if (!permissions.show_costs) {
+    const clientId = user.client?.id;
+    if (!permissions.show_costs || !clientId) {
         redirect('/portal');
     }
 
-    const supabase = await createClient();
+    const supabase = await createCallsReader(user);
 
     // Get current month stats
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
     // Get agents scoped to client
-    const clientId = user.client?.id;
-
-    let agentQuery = supabase
+    const { data: agents } = await supabase
         .from('agents')
         .select('id')
-        .eq('agency_id', user.agency.id);
-
-    if (clientId) {
-        agentQuery = agentQuery.eq('client_id', clientId);
-    }
-
-    const { data: agents } = await agentQuery;
+        .eq('agency_id', user.agency.id)
+        .eq('client_id', clientId);
     const agentIds = agents?.map(a => a.id) || [];
 
-    // Get calls for this month
-    let calls: { duration_seconds: number; cost_cents: number }[] = [];
-    if (agentIds.length > 0) {
-        const { data: callData } = await supabase
-            .from('calls')
-            .select('duration_seconds, cost_cents')
-            .in('agent_id', agentIds)
-            .gte('started_at', startOfMonth.toISOString())
-            .lte('started_at', endOfMonth.toISOString());
-        calls = callData || [];
-    }
-
-    const totalCalls = calls.length;
-    const totalSeconds = calls.reduce((sum, c) => sum + (c.duration_seconds || 0), 0);
-    const totalDuration = formatDuration(totalSeconds);
-    const totalCostCents = calls.reduce((sum, c) => sum + (c.cost_cents || 0), 0);
-    const totalCost = totalCostCents / 100;
+    const { current } = await loadPerformance(supabase, {
+        agentIds,
+        clientId,
+        period: { days: null, since: startOfMonth, previousSince: null },
+    });
+    const totalCalls = current.calls;
+    const totalDuration = formatDuration(current.seconds);
+    const totalCost = current.costCents / 100;
 
     const monthName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 

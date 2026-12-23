@@ -64,7 +64,7 @@ const MOCK_KPI = [
         trendUp: false,
     },
     {
-        title: 'Success Rate',
+        title: 'Completed Calls',
         value: 94.2,
         format: (n: number) => `${n.toFixed(1)}%`,
         icon: TrendingUp,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isNavActive } from './nav';
+import { isNavActive, SECTIONS } from './nav';
 
 describe('isNavActive', () => {
     it('matches the page and the pages under it', () => {
@@ -17,5 +17,12 @@ describe('isNavActive', () => {
     it('does not light up Dashboard on every agency page', () => {
         expect(isNavActive('/', '/', '/')).toBe(true);
         expect(isNavActive('/calls', '/', '/')).toBe(false);
+    });
+});
+
+describe('SECTIONS', () => {
+    it('gives every page one home in the menu', () => {
+        const pages = Object.values(SECTIONS).flat().map((tab) => tab.href);
+        expect(new Set(pages).size).toBe(pages.length);
     });
 });

@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { requireAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
+import { SectionTabs } from '@/components/dashboard/SectionTabs';
 import { TierGate } from '@/components/ui/tier-gate';
 import { getAgencyTier } from '@/lib/billing/tiers';
 import { NewCampaignDialog } from '@/components/dashboard/NewCampaignDialog';
 import { CampaignStatusBadge } from '@/components/dashboard/CampaignStatusBadge';
 import { Card, CardContent } from '@/components/ui/card';
-import { ShieldBan } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { campaignDisplayStatus } from '@/lib/campaigns/contacts';
 import { loadCampaignCounts } from '@/lib/campaigns/server';
@@ -48,15 +48,7 @@ export default async function CampaignsPage() {
                 userAvatar={user.profile.avatar_url}
             />
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-auto">
-                <div className="flex justify-end">
-                    <Link
-                        href="/do-not-call"
-                        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
-                    >
-                        <ShieldBan className="h-4 w-4" aria-hidden="true" />
-                        Do-not-call list
-                    </Link>
-                </div>
+                <SectionTabs section="outbound" label="Outbound pages" />
                 <TierGate currentTier={currentTier} requiredFeature="outbound_campaigns" label="Outbound Campaigns">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>

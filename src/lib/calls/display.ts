@@ -1,3 +1,4 @@
+import { OUTCOME_LABELS } from '@/lib/calls/outcomes';
 import type { Call } from '@/types';
 
 /** +14155550142 as (415) 555-0142. Anything that isn't a US or Canadian number is left as it is. */
@@ -29,4 +30,17 @@ export function phoneSearchDigits(search: string): string | null {
     if (!/^[\d\s()+.-]+$/.test(search)) return null;
     const digits = search.replace(/\D/g, '');
     return digits.length >= 3 ? digits : null;
+}
+
+/**
+ * What came of a finished call, when call analysis ran. Null when all we know is its status.
+ * `win` marks the results a business is after.
+ */
+export function callOutcome(call: Pick<Call, 'status' | 'metadata'>): { label: string; win: boolean } | null {
+    const outcome = call.metadata?.ai_analysis?.call_outcome;
+    if (call.status !== 'completed' || !outcome || !Object.hasOwn(OUTCOME_LABELS, outcome)) return null;
+    return {
+        label: OUTCOME_LABELS[outcome as keyof typeof OUTCOME_LABELS],
+        win: outcome === 'appointment_booked' || outcome === 'sale_completed',
+    };
 }

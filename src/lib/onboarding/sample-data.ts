@@ -1,3 +1,4 @@
+import type { Performance } from '@/lib/analytics/performance';
 import type { Call } from '@/types';
 
 /**
@@ -8,21 +9,15 @@ import type { Call } from '@/types';
 export type SampleCall = Call & { agents: { name: string; provider: string } };
 
 export interface SampleDashboardData {
-    stats: {
-        totalCalls: number;
-        totalMinutes: number;
-        totalCost: number;
-        successRate: number;
-    };
+    stats: Performance;
     callVolume: { date: string; count: number }[];
     recentCalls: SampleCall[];
 }
 
 const DAYS = 30;
 const MS_PER_MIN = 60 * 1000;
-const AVG_MINUTES_PER_CALL = 3.4;
-const COST_PER_MINUTE = 0.09;
-const SUCCESS_RATE = 92;
+const AVG_SECONDS_PER_CALL = 204;
+const CENTS_PER_MINUTE = 9;
 
 // Fixed weekday-shaped pattern (Sun..Sat), plus a small fixed ripple. No randomness.
 const WEEKDAY_BASE = [9, 21, 26, 24, 27, 22, 11];
@@ -52,8 +47,17 @@ export function getSampleDashboardData(now: Date, timeZone: string = 'UTC'): Sam
     }
 
     const totalCalls = callVolume.reduce((sum, row) => sum + row.count, 0);
-    const totalMinutes = Math.round(totalCalls * AVG_MINUTES_PER_CALL);
-    const totalCost = Math.round(totalMinutes * COST_PER_MINUTE * 100) / 100;
+    const seconds = totalCalls * AVG_SECONDS_PER_CALL;
+    const stats: Performance = {
+        calls: totalCalls,
+        completed: Math.round(totalCalls * 0.92),
+        seconds,
+        costCents: Math.round((seconds / 60) * CENTS_PER_MINUTE),
+        analyzed: totalCalls,
+        booked: Math.round(totalCalls * 0.24),
+        scored: totalCalls,
+        scoreTotal: totalCalls * 82,
+    };
 
     const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * MS_PER_MIN).toISOString();
 
@@ -77,6 +81,8 @@ export function getSampleDashboardData(now: Date, timeZone: string = 'UTC'): Sam
             to_number: '+1 (415) 555-0100',
             started_at: at(18),
             created_at: at(18),
+            call_score: 88,
+            metadata: { ai_analysis: { call_outcome: 'appointment_booked' } },
             agents: { name: 'Sample Receptionist', provider: 'retell' },
         },
         {
@@ -92,6 +98,8 @@ export function getSampleDashboardData(now: Date, timeZone: string = 'UTC'): Sam
             to_number: '+1 (415) 555-0167',
             started_at: at(95),
             created_at: at(95),
+            call_score: 71,
+            metadata: { ai_analysis: { call_outcome: 'callback_requested' } },
             agents: { name: 'Sample Appointment Setter', provider: 'retell' },
         },
         {
@@ -122,6 +130,8 @@ export function getSampleDashboardData(now: Date, timeZone: string = 'UTC'): Sam
             to_number: '+1 (415) 555-0133',
             started_at: at(1500),
             created_at: at(1500),
+            call_score: 91,
+            metadata: { ai_analysis: { call_outcome: 'appointment_booked' } },
             agents: { name: 'Sample Appointment Setter', provider: 'retell' },
         },
         {
@@ -137,12 +147,14 @@ export function getSampleDashboardData(now: Date, timeZone: string = 'UTC'): Sam
             to_number: '+1 (415) 555-0100',
             started_at: at(1710),
             created_at: at(1710),
+            call_score: 78,
+            metadata: { ai_analysis: { call_outcome: 'info_requested' } },
             agents: { name: 'Sample Receptionist', provider: 'retell' },
         },
     ];
 
     return {
-        stats: { totalCalls, totalMinutes, totalCost, successRate: SUCCESS_RATE },
+        stats,
         callVolume,
         recentCalls,
     };

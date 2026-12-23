@@ -16,7 +16,9 @@ import { Button } from '@/components/ui/button';
 import { RefreshCw, Sun, Moon, Settings, LogOut, HelpCircle } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTheme } from 'next-themes';
+import { describeCall } from '@/lib/calls/display';
 import { createClient } from '@/lib/supabase/client';
+import type { Call } from '@/types';
 
 interface SearchResult {
     type: 'agent' | 'client' | 'call';
@@ -102,6 +104,7 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
         try {
             const supabase = createClient();
             const results: SearchResult[] = [];
+            const base = inPortal ? '/portal' : '';
 
             // Search agents
             const { data: agents } = await supabase
@@ -116,8 +119,22 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
                     id: a.id,
                     title: a.name,
                     subtitle: a.provider,
-                    href: `/agents/${a.id}`,
+                    href: `${base}/agents/${a.id}`,
                 })));
+            }
+
+            // Client logins read calls through the API, which leaves out what they may not see
+            if (inPortal) {
+                const response = await fetch(`/api/calls?limit=5&search=${encodeURIComponent(query)}`);
+                const calls = response.ok ? ((await response.json()).data as Call[]) : [];
+                setSearchResults([...results, ...calls.map(c => ({
+                    type: 'call' as const,
+                    id: c.id,
+                    title: describeCall(c),
+                    subtitle: (c as Call & { agents?: { name: string } }).agents?.name,
+                    href: `/portal/calls/${c.id}`,
+                }))]);
+                return;
             }
 
             // Search clients
@@ -159,7 +176,7 @@ export function Header({ userName, userEmail, userAvatar, onSync }: HeaderProps)
         } finally {
             setIsSearching(false);
         }
-    }, []);
+    }, [inPortal]);
 
     useEffect(() => {
         const timer = setTimeout(() => search(searchQuery), 300);

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { loadCallAnalytics } from '@/lib/analytics/calls';
+import { createCallsReader } from '@/lib/calls/client-view';
+import { getUserPermissions } from '@/lib/permissions';
 import { ServiceError } from '@/lib/service-error';
 
 export async function GET(request: NextRequest) {
@@ -11,11 +12,17 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        // Use RLS-aware client — all queries are already scoped by agency_id
-        const supabase = await createClient();
+        // Clients see their own analytics, and only when the agency switched them on
+        const isStaff = isAgencyAdmin(user);
+        const permissions = getUserPermissions(user);
+        if (!isStaff && (!user.client || !permissions.show_analytics)) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
+        const supabase = await createCallsReader(user);
 
         const { searchParams } = new URL(request.url);
-        const clientId = searchParams.get('client_id');
+        const requestedClientId = searchParams.get('client_id');
+        const clientId = isStaff ? requestedClientId : user.client!.id;
         // Validate and bound days parameter (1-365)
         let days = parseInt(searchParams.get('days') || '30');
         if (isNaN(days) || days < 1) days = 1;
@@ -34,14 +41,14 @@ export async function GET(request: NextRequest) {
             .select('id, name')
             .eq('agency_id', user.agency.id);
 
-        if (!isAgencyAdmin(user) && user.profile.client_id) {
-            agentsQuery = agentsQuery.eq('client_id', user.profile.client_id);
+        if (!isStaff) {
+            agentsQuery = agentsQuery.eq('client_id', user.client!.id);
         }
 
         const { data: agents } = await agentsQuery;
 
         // Non-admins can only filter by their own client
-        if (clientId && !isAgencyAdmin(user) && user.profile.client_id && clientId !== user.profile.client_id) {
+        if (requestedClientId && requestedClientId !== clientId) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
@@ -51,7 +58,7 @@ export async function GET(request: NextRequest) {
             start: startDate,
             end: endDate,
         });
-        return NextResponse.json({ data });
+        return NextResponse.json({ data: permissions.show_costs ? data : { ...data, total_cost: undefined } });
     } catch (error) {
         if (error instanceof ServiceError) return error.toResponse();
         console.error('Error fetching analytics:', error instanceof Error ? error.message : 'Unknown error');

@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { callForClient, createCallsReader } from '@/lib/calls/client-view';
 import { phoneSearchDigits } from '@/lib/calls/display';
+import { getUserPermissions } from '@/lib/permissions';
 import {
     unauthorized,
     badRequest,
@@ -31,7 +32,12 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         return badRequest('Offset exceeds maximum of 10,000. Please narrow your search using filters.');
     }
 
-    const supabase = await createClient();
+    // A client login that isn't attached to a client has nothing to see
+    if (!isAgencyAdmin(user) && !user.client) {
+        return apiSuccessPaginated([], { total: 0, page: 1, perPage: limit, totalPages: 0 });
+    }
+    const permissions = getUserPermissions(user);
+    const supabase = await createCallsReader(user);
 
     // Get agent IDs for this agency first
     const { data: agentIds } = await supabase
@@ -121,7 +127,10 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
             // Full-text search on transcript using tsvector + GIN index
             // plfts uses plainto_tsquery which handles natural language input
             // and automatically ANDs multiple terms (no manual tsquery building needed)
-            orConditions.push(`transcript_search.plfts.${sanitizedSearch}`);
+            // Not for clients who may not read transcripts: a match would reveal what was said
+            if (permissions.show_transcripts) {
+                orConditions.push(`transcript_search.plfts.${sanitizedSearch}`);
+            }
 
             // Find agents matching the search term (for agent name search)
             const matchingAgentIds = agentIds
@@ -159,7 +168,8 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
         return databaseError(error);
     }
 
-    return apiSuccessPaginated(calls || [], {
+    const rows = calls || [];
+    return apiSuccessPaginated(isAgencyAdmin(user) ? rows : rows.map((c) => callForClient(c, permissions)), {
         total: count || 0,
         page: Math.floor(offset / limit) + 1,
         perPage: limit,

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient, createServiceClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/server';
+import { createCallsReader } from '@/lib/calls/client-view';
+import { getUserPermissions } from '@/lib/permissions';
 import { getCurrentUser, isClientUser } from '@/lib/auth';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import { getBlandCall } from '@/lib/providers/bland';
@@ -30,13 +32,16 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         if (!(VOICE_PROVIDERS as readonly string[]).includes(providerHint)) {
             return NextResponse.json({ error: 'Invalid provider. Must be retell, vapi, bland, or elevenlabs.' }, { status: 400 });
         }
-        const supabase = await createClient();
+        const supabase = await createCallsReader(user);
 
         // Client users may only see calls for their own agents
         const hiddenFromUser = (agentClientId: string | null) =>
             isClientUser(user) && (!user.client || agentClientId !== user.client.id);
         // Only put this in a response after the ownership checks
-        const channel = () => ({ transcript_channel: transcriptChannelName(callId) });
+        const permissions = getUserPermissions(user);
+        const transcriptFields = (text: string | null | undefined) => permissions.show_transcripts
+            ? { transcript_channel: transcriptChannelName(callId), transcript: parseTranscript(text || ''), raw_transcript: text }
+            : { transcript_channel: null, transcript: [], raw_transcript: null, transcript_hidden: true };
 
         // Try DB lookup first (covers all providers, has live transcript from webhook)
         const { data: callRecord } = await supabase
@@ -57,7 +62,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                 return NextResponse.json({ error: 'Call not found' }, { status: 404 });
             }
 
-            const transcriptLines = parseTranscript(callRecord.transcript || '');
             const isActive = callRecord.status === 'in_progress';
 
             // Extract Vapi-specific live URLs from metadata
@@ -65,7 +69,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
             return NextResponse.json({
                 data: {
-                    ...channel(),
                     id: callRecord.external_id,
                     agent_id: callRecord.agent_id,
                     agent_name: agentData.name,
@@ -77,12 +80,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                     from_number: callRecord.from_number,
                     to_number: callRecord.to_number,
                     direction: callRecord.direction,
-                    transcript: transcriptLines,
-                    raw_transcript: callRecord.transcript,
+                    ...transcriptFields(callRecord.transcript),
                     is_active: isActive,
                     provider: callRecord.provider,
-                    listen_url: metadata?.vapi_listen_url || null,
-                    control_url: metadata?.vapi_control_url || null,
+                    listen_url: isClientUser(user) ? null : metadata?.vapi_listen_url || null,
+                    control_url: isClientUser(user) ? null : metadata?.vapi_control_url || null,
                 },
             });
         }
@@ -130,11 +132,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
             // Retell API does NOT return transcript during ongoing calls
             // Transcript will be populated via transcript_updated webhook → DB
-            const transcriptLines = parseTranscript(call.transcript || '');
 
             return NextResponse.json({
                 data: {
-                    ...channel(),
                     id: call.call_id,
                     agent_id: call.agent_id,
                     agent_name: agent.name,
@@ -146,8 +146,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                     from_number: call.from_number,
                     to_number: call.to_number,
                     direction: call.direction || 'outbound',
-                    transcript: transcriptLines,
-                    raw_transcript: call.transcript,
+                    ...transcriptFields(call.transcript),
                     is_active: call.call_status === 'ongoing',
                     provider: 'retell',
                 },
@@ -188,11 +187,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
             }
 
             const isActive = vapiCall.status === 'in-progress' || vapiCall.status === 'queued';
-            const transcriptLines = parseTranscript(vapiCall.transcript || '');
 
             return NextResponse.json({
                 data: {
-                    ...channel(),
                     id: vapiCall.id,
                     agent_id: vapiCall.assistantId,
                     agent_name: agent.name,
@@ -204,8 +201,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                     from_number: vapiCall.customer?.number,
                     to_number: vapiCall.phoneNumber?.number,
                     direction: vapiCall.type === 'inboundPhoneCall' ? 'inbound' : 'outbound',
-                    transcript: transcriptLines,
-                    raw_transcript: vapiCall.transcript,
+                    ...transcriptFields(vapiCall.transcript),
                     is_active: isActive,
                     provider: 'vapi',
                 },
@@ -256,11 +252,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                     transcriptText = blandCall.concatenated_transcript || '';
                 }
 
-                const transcriptLines = parseTranscript(transcriptText);
 
                 return NextResponse.json({
                     data: {
-                        ...channel(),
                         id: blandCall.call_id,
                         agent_id: agentExternalId,
                         agent_name: agent.name,
@@ -270,8 +264,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
                         from_number: blandCall.from,
                         to_number: blandCall.to,
                         direction: (blandCall.metadata?.direction === 'inbound') ? 'inbound' : 'outbound',
-                        transcript: transcriptLines,
-                        raw_transcript: transcriptText,
+                        ...transcriptFields(transcriptText),
                         is_active: isActive,
                         provider: 'bland',
                     },

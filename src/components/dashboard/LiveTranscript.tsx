@@ -59,6 +59,8 @@ interface LiveCall {
     provider?: string;
     /** Realtime channel for live push; absent means polling only */
     transcript_channel?: string | null;
+    /** The agency switched transcripts off for this viewer */
+    transcript_hidden?: boolean;
 }
 
 /** Tries at a first successful load before leaving the error up */
@@ -69,9 +71,11 @@ interface LiveTranscriptProps {
     provider?: string;
     /** Base path for navigation (e.g. "/portal" for client users) */
     basePath?: string;
+    /** Only agency staff can end or steer a call */
+    canControl?: boolean;
 }
 
-export function LiveTranscript({ callId, provider: providerProp = 'retell', basePath = '' }: LiveTranscriptProps) {
+export function LiveTranscript({ callId, provider: providerProp = 'retell', basePath = '', canControl = true }: LiveTranscriptProps) {
     const router = useRouter();
     const [call, setCall] = useState<LiveCall | null>(null);
     const [loading, setLoading] = useState(true);
@@ -281,7 +285,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
         }
     };
 
-    const isVapiCall = call?.provider === 'vapi' && call?.is_active;
+    const isVapiCall = canControl && call?.provider === 'vapi' && call?.is_active;
 
     const handleToggleMute = async () => {
         if (!call) return;
@@ -420,7 +424,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
                                 </div>
                             </div>
                         </div>
-                        {call.is_active && (
+                        {canControl && call.is_active && (
                             <Button
                                 variant="destructive"
                                 onClick={() => setShowEndConfirm(true)}
@@ -514,7 +518,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
             )}
 
             {/* Live Transcript */}
-            <Card className="flex flex-col h-[500px]">
+            {!call.transcript_hidden && <Card className="flex flex-col h-[500px]">
                 <CardHeader className="flex-none flex flex-row items-center justify-between py-3">
                     <CardTitle className="text-lg flex items-center gap-2">
                         Live Transcript
@@ -603,7 +607,7 @@ export function LiveTranscript({ callId, provider: providerProp = 'retell', base
                         )}
                     </div>
                 </CardContent>
-            </Card>
+            </Card>}
 
             <AlertDialog open={showEndConfirm} onOpenChange={setShowEndConfirm}>
                 <AlertDialogContent>

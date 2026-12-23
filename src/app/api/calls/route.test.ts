@@ -5,17 +5,17 @@ const getCurrentUser = vi.fn();
 let role: string;
 let orFilter: string | undefined;
 let tables: string[];
+let permissions: Record<string, boolean>;
 
 vi.mock('@/lib/auth', () => ({ getCurrentUser, isAgencyAdmin: () => role === 'agency_admin' }));
-vi.mock('@/lib/supabase/server', () => ({
-    createClient: async () => ({
+const db = () => ({
         from: (table: string) => {
             tables.push(table);
             let named = false;
             const rows = () => {
                 if (table === 'agents') return named ? [] : [{ id: 'agent-1' }];
                 if (table === 'clients') return [{ id: 'client-1' }];
-                return [{ id: 'call-1' }];
+                return [{ id: 'call-1', cost_cents: 4242, transcript: 'said in private' }];
             };
             const query: Record<string, unknown> = {
                 then: (resolve: (v: unknown) => void) => resolve({ data: rows(), error: null, count: 1 }),
@@ -25,8 +25,9 @@ vi.mock('@/lib/supabase/server', () => ({
             query.or = (filter: string) => { orFilter = filter; return query; };
             return query;
         },
-    }),
-}));
+});
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => db(), createServiceClient: () => db() }));
+vi.mock('@/lib/permissions', () => ({ getUserPermissions: () => permissions }));
 
 const { GET } = await import('./route');
 const search = async (term: string) => {
@@ -40,6 +41,7 @@ describe('GET /api/calls search', () => {
         role = 'agency_admin';
         orFilter = undefined;
         tables = [];
+        permissions = { show_costs: true, show_transcripts: true, allow_playback: true };
         getCurrentUser.mockResolvedValue({ agency: { id: 'agency-1' }, client: { id: 'client-9' } });
     });
 
@@ -57,6 +59,23 @@ describe('GET /api/calls search', () => {
         role = 'client_admin';
         expect(await search('Bright Dental')).not.toContain('client_id');
         expect(tables).not.toContain('clients');
+    });
+
+    it('leaves out what the agency switched off for a client login', async () => {
+        role = 'client_admin';
+        permissions = { show_costs: false, show_transcripts: false, allow_playback: false };
+        const res = await GET(new NextRequest('http://localhost/api/calls?search=private'));
+        expect(await res.text()).not.toMatch(/4242|cost|said in private/);
+        // A match on hidden words would reveal that they were said
+        expect(orFilter).not.toContain('transcript');
+    });
+
+    it('shows nothing to a client login without a client', async () => {
+        role = 'client_admin';
+        getCurrentUser.mockResolvedValue({ agency: { id: 'agency-1' } });
+        const res = await GET(new NextRequest('http://localhost/api/calls'));
+        expect((await res.json()).data).toEqual([]);
+        expect(tables).toEqual([]);
     });
 
     it('still strips characters that could change the filter', async () => {
