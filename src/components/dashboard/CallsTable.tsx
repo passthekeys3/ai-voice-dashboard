@@ -497,9 +497,9 @@ export function CallsTable({
     }
 
     return (
-        <div className="rounded-md border overflow-hidden">
-            {/* Mobile card view - visible on small screens */}
-            <div className="md:hidden">
+        <div className="@container/calls rounded-md border overflow-hidden">
+            {/* Card view, for when the table has less than 900px to fit in */}
+            <div className="@min-[900px]/calls:hidden">
                 {sortedCalls.map((call) => (
                     <MobileCallCard
                         key={call.id}
@@ -516,8 +516,8 @@ export function CallsTable({
                 ))}
             </div>
 
-            {/* Desktop table view - hidden on small screens */}
-            <Table className="hidden md:table">
+            {/* Table view. Between 900px and 1000px it leaves out the score, which the opened row still shows. */}
+            <Table className="hidden @min-[900px]/calls:table">
                 <TableHeader>
                     <TableRow className="bg-muted/30">
                         <TableHead className="w-[30px]"></TableHead>
@@ -548,6 +548,7 @@ export function CallsTable({
                         {hasScores && (
                             <SortableHeader
                                 field="score"
+                                className="hidden @min-[1000px]/calls:table-cell"
                                 currentSort={sortField}
                                 currentDirection={sortDirection}
                                 onSort={handleSort}
@@ -629,8 +630,8 @@ export function CallsTable({
                                     <TableCell>
                                         <Contact call={call} />
                                     </TableCell>
-                                    <TableCell>
-                                        <div className="flex flex-col">
+                                    <TableCell className="whitespace-normal">
+                                        <div className="flex min-w-32 flex-col wrap-anywhere">
                                             <span>{call.agents?.name || 'Unknown Agent'}</span>
                                             {showClient && call.clients?.name && (
                                                 <span className="text-xs text-muted-foreground">{call.clients.name}</span>
@@ -641,7 +642,7 @@ export function CallsTable({
                                         <ResultBadge call={call} />
                                     </TableCell>
                                     {hasScores && (
-                                        <TableCell className="text-sm">
+                                        <TableCell className="hidden text-sm @min-[1000px]/calls:table-cell">
                                             {call.call_score != null
                                                 ? <Score value={call.call_score} />
                                                 : <span className="text-muted-foreground">–</span>}
@@ -701,7 +702,7 @@ export function CallsTable({
                                 </TableRow>
                                 {isExpanded && (
                                     <TableRow className="bg-slate-50/50 dark:bg-slate-800/20 hover:bg-slate-50/50 dark:hover:bg-slate-800/20">
-                                        <TableCell colSpan={7 + Number(showCosts) + Number(hasScores)} className="p-0">
+                                        <TableCell colSpan={7 + Number(showCosts) + Number(hasScores)} className="whitespace-normal p-0">
                                             <div className="px-6 py-4 border-l-2 border-primary/30 ml-4 animate-in fade-in slide-in-from-top-1 duration-300 ease-out">
                                                 <div className={`grid grid-cols-1 ${showTranscripts ? 'md:grid-cols-2' : ''} gap-6`}>
                                                     {showTranscripts && (
