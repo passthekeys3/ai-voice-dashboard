@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Eye, Palette, Mail, Phone, Globe, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { HEX_COLOR_PATTERN } from '@/lib/validation';
+import { accentColours, STANDARD_BUTTON } from '@/lib/branding/accent';
 import type { Agency } from '@/types';
 import { errorText } from '@/lib/error-text';
 
@@ -25,7 +26,7 @@ export function BrandingForm({ agency }: { agency: Agency }) {
         name: agency.name,
         companyName: agency.branding?.company_name || '',
         primaryColor: agency.branding?.primary_color || '#0f172a',
-        accentColor: agency.branding?.accent_color || '#3b82f6',
+        accentColor: agency.branding?.accent_color || '',
         logoUrl: agency.branding?.logo_url || '',
         faviconUrl: agency.branding?.favicon_url || '',
         tagline: agency.branding?.tagline || '',
@@ -36,6 +37,8 @@ export function BrandingForm({ agency }: { agency: Agency }) {
         supportEmail: agency.branding?.support_email || '',
         supportPhone: agency.branding?.support_phone || '',
     });
+
+    const previewButton = accentColours(formData.accentColor)?.light;
 
     const handleSaveBranding = async () => {
         setSavingBranding(true);
@@ -95,7 +98,7 @@ export function BrandingForm({ agency }: { agency: Agency }) {
             return 'Primary color must be a valid hex color (e.g. #0f172a)';
         }
         if (formData.accentColor && !HEX_COLOR_PATTERN.test(formData.accentColor)) {
-            return 'Accent color must be a valid hex color (e.g. #3b82f6)';
+            return 'Accent color must be a valid hex color (e.g. #3b82f6), or empty for the standard buttons';
         }
 
         const urlFields = [
@@ -208,8 +211,8 @@ export function BrandingForm({ agency }: { agency: Agency }) {
                                     <div className="h-10 bg-slate-100 dark:bg-slate-700/60 rounded" />
                                 </div>
                                 <div
-                                    className="h-10 rounded flex items-center justify-center text-white text-sm font-medium"
-                                    style={{ backgroundColor: formData.accentColor }}
+                                    className="h-10 rounded flex items-center justify-center text-sm font-medium"
+                                    style={{ backgroundColor: previewButton?.button ?? STANDARD_BUTTON, color: previewButton?.buttonText ?? '#ffffff' }}
                                 >
                                     Sign In
                                 </div>
@@ -334,7 +337,7 @@ export function BrandingForm({ agency }: { agency: Agency }) {
                                 <Input
                                     id="accentColor"
                                     type="color"
-                                    value={formData.accentColor}
+                                    value={formData.accentColor || STANDARD_BUTTON}
                                     onChange={(e) => setFormData({ ...formData, accentColor: e.target.value })}
                                     className="w-12 h-10 p-1"
                                 />
@@ -342,9 +345,13 @@ export function BrandingForm({ agency }: { agency: Agency }) {
                                     value={formData.accentColor}
                                     onChange={(e) => setFormData({ ...formData, accentColor: e.target.value })}
                                     className="flex-1"
+                                    placeholder="Standard"
                                     aria-label="Accent color hex value"
                                 />
                             </div>
+                            <p className="text-xs text-muted-foreground">
+                                Buttons and links in your dashboard, client portal and login page. Leave empty for the standard black.
+                            </p>
                         </div>
                     </div>
                 </div>

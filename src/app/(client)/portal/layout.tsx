@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { Sidebar } from '@/components/dashboard/Sidebar';
 import { BackgroundSync } from '@/components/dashboard/BackgroundSync';
 import { getUserPermissions } from '@/lib/permissions';
+import { AccentColour } from '@/components/AccentColour';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { renderableCustomCss } from '@/lib/branding/custom-css';
 
@@ -34,6 +35,7 @@ export default async function ClientLayout({
 
     return (
         <div className="flex h-screen bg-slate-50 dark:bg-slate-950" data-portal="client">
+            <AccentColour colour={branding?.accent_color} />
             {customCss && (
                 <style data-agency-css dangerouslySetInnerHTML={{ __html: customCss }} />
             )}

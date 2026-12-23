@@ -83,7 +83,7 @@ export interface AgencyBranding {
     // Colors
     primary_color?: string;      // Sidebar/main brand color (default: #0f172a)
     secondary_color?: string;    // Secondary UI color (default: #1e293b)
-    accent_color?: string;       // Accent/highlight color (default: #3b82f6)
+    accent_color?: string;       // Buttons and links; unset means the standard black ones
 
     // Text & Identity
     company_name?: string;       // Display name for the agency
@@ -101,10 +101,9 @@ export interface AgencyBranding {
 }
 
 // Default branding values
-export const DEFAULT_AGENCY_BRANDING: Required<Pick<AgencyBranding, 'primary_color' | 'secondary_color' | 'accent_color'>> = {
+export const DEFAULT_AGENCY_BRANDING: Required<Pick<AgencyBranding, 'primary_color' | 'secondary_color'>> = {
     primary_color: '#0f172a',
     secondary_color: '#1e293b',
-    accent_color: '#3b82f6',
 };
 
 export interface CallingWindowConfig {

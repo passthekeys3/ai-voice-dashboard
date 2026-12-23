@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { Sidebar } from '@/components/dashboard/Sidebar';
 import { BackgroundSync } from '@/components/dashboard/BackgroundSync';
 import { getUserPermissions } from '@/lib/permissions';
+import { AccentColour } from '@/components/AccentColour';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ImpersonationBanner } from '@/components/dashboard/ImpersonationBanner';
 import { isPlatformAdmin } from '@/lib/admin';
@@ -56,6 +57,7 @@ export default async function DashboardLayout({
 
     return (
         <ErrorBoundary>
+            <AccentColour colour={user.agency.branding?.accent_color} />
             {isImpersonating && <ImpersonationBanner agencyName={user.agency.name} />}
             <div className={`flex h-screen bg-slate-50 dark:bg-slate-950 ${isImpersonating ? 'pt-10' : ''}`}>
                 <Sidebar

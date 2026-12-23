@@ -49,7 +49,6 @@ export async function createAgency(supabase: SupabaseClient, name: string, trial
                 branding: {
                     primary_color: '#0f172a',
                     secondary_color: '#1e293b',
-                    accent_color: '#3b82f6',
                     company_name: name,
                 },
                 subscription_status: 'trialing',

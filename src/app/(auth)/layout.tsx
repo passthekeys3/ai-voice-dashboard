@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Image from 'next/image';
+import { AccentColour } from '@/components/AccentColour';
 import { getAgencyFromDomain } from '@/lib/getAgencyFromDomain';
 import { isPlatformDomain } from '@/lib/platform-domains';
 import { DEFAULT_AGENCY_BRANDING } from '@/types/database';
@@ -50,17 +51,7 @@ export default async function AuthLayout({
 
     return (
         <div className="min-h-screen flex flex-col bg-background">
-
-            {/* Inject brand colors as CSS variables */}
-            <style
-                dangerouslySetInnerHTML={{
-                    __html: `
-                        :root {
-                            --brand-primary: ${primaryColor};
-                        }
-                    `,
-                }}
-            />
+            <AccentColour colour={branding?.accent_color} />
 
             {/* Header with logo */}
             <header className="relative z-10 w-full py-8 px-4">
