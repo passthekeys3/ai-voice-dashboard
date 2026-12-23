@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { canCreateAgent } from '@/lib/agents/client-access';
 import { publishRetellAgent, retellModelFields, resolveRetellVoiceModel, REQUIRED_WEBHOOK_EVENTS } from '@/lib/providers/retell';
 import { resolveKeysForNewAgent, noKeyMessage, autoSelectProvider, getProviderKey } from '@/lib/providers/resolve-keys';
 import type { VoiceProvider } from '@/types';
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        if (!isAgencyAdmin(user)) {
+        if (!canCreateAgent(user)) {
             return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
@@ -43,13 +44,14 @@ export async function POST(request: NextRequest) {
             name,
             provider: requestedProvider,
             voice_id,
-            voice_model,
-            llm_model,
             system_prompt,
             first_message,
-            client_id,
-            phone_number_id,
         } = bodyOrError;
+        // A client login always creates its own agent, on our default models and without a
+        // phone number: those belong to the agency
+        const { voice_model, llm_model, client_id, phone_number_id } = isAgencyAdmin(user)
+            ? bodyOrError
+            : { voice_model: undefined, llm_model: undefined, client_id: user.client!.id, phone_number_id: undefined };
 
         if (!name?.trim()) {
             return NextResponse.json({ error: 'Agent name is required' }, { status: 400 });
@@ -68,7 +70,8 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'System prompt is too long' }, { status: 400 });
         }
 
-        const supabase = await createClient();
+        // Client logins can't read the provider keys or add agents themselves
+        const supabase = isAgencyAdmin(user) ? await createClient() : createServiceClient();
 
         // Validate client_id belongs to this agency if provided
         if (client_id) {

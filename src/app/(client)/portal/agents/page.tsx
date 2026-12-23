@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 
 import { requireAuth } from '@/lib/auth';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceClient } from '@/lib/supabase/server';
 import { getUserPermissions } from '@/lib/permissions';
 import { Header } from '@/components/dashboard/Header';
 import { FilterableAgentGrid } from '@/components/dashboard/FilterableAgentGrid';
 import { CreateAgentButton } from '@/components/dashboard/CreateAgentButton';
-import { getAvailableProviders } from '@/lib/constants/config';
+import { VOICE_PROVIDERS } from '@/lib/constants/config';
+import { resolveProviderApiKeys } from '@/lib/providers/resolve-keys';
 import type { Agent } from '@/types';
 
 export const metadata: Metadata = { title: 'Agents' };
@@ -50,14 +51,11 @@ export default async function ClientAgentsPage() {
         }
     });
 
-    // For client users, restrict the clients list to their own client only
-    let clients: { id: string; name: string }[] = [];
-    if (canCreate && user.client) {
-        clients = [{ id: user.client.id, name: user.client.name }];
-    }
-
-    // Determine which providers the agency has configured
-    const availableProviders = getAvailableProviders(user.agency);
+    // What their agents can run on: their own key, or else the agency's
+    const keys = canCreate && user.client
+        ? await resolveProviderApiKeys(createServiceClient(), user.agency.id, user.client.id)
+        : null;
+    const availableProviders = VOICE_PROVIDERS.filter(p => !!keys?.[`${p}_api_key`]);
 
     return (
         <div className="flex flex-col h-full">
@@ -70,10 +68,10 @@ export default async function ClientAgentsPage() {
             <div className="flex-1 p-4 sm:p-6 space-y-4 sm:space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h1 className="text-lg font-semibold">Agents</h1>
-                    {canCreate && (
+                    {availableProviders.length > 0 && (
                         <CreateAgentButton
-                            clients={clients}
-                            phoneNumbers={phoneNumbers.map(pn => ({ ...pn, agent_id: pn.agent_id ?? undefined }))}
+                            clients={[]}
+                            phoneNumbers={[]}
                             availableProviders={availableProviders}
                             basePath="/portal"
                         />

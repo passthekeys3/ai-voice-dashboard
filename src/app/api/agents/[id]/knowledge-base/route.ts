@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createServiceClient } from '@/lib/supabase/server';
-import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
+import { canEditAgent } from '@/lib/agents/client-access';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import * as retell from '@/lib/providers/retell';
 import * as vapiKb from '@/lib/providers/vapi-kb';
@@ -171,10 +172,6 @@ export const POST = withErrorHandling(async (request: NextRequest, { params }: R
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        if (!isAgencyAdmin(user)) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        }
-
         const { id: agentId } = await params;
         if (!isValidUuid(agentId)) {
             return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 });
@@ -191,6 +188,9 @@ export const POST = withErrorHandling(async (request: NextRequest, { params }: R
 
         if (!agent) {
             return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
+        }
+        if (!canEditAgent(user, agent)) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         // Resolve provider API key
@@ -267,10 +267,6 @@ export const DELETE = withErrorHandling(async (request: NextRequest, { params }:
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        if (!isAgencyAdmin(user)) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        }
-
         const { id: agentId } = await params;
         if (!isValidUuid(agentId)) {
             return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 });
@@ -286,6 +282,9 @@ export const DELETE = withErrorHandling(async (request: NextRequest, { params }:
 
         if (!agent) {
             return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
+        }
+        if (!canEditAgent(user, agent)) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         const kbId = agent.config?.knowledge_base_id;

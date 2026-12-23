@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const keys = await resolveProviderApiKeys(createServiceClient(), user.agency.id);
+        const keys = await resolveProviderApiKeys(createServiceClient(), user.agency.id, user.client?.id);
         // ?provider= limits the list to one provider's voices
         const data = await listVoices(keys, request.nextUrl.searchParams.get('provider'));
         return NextResponse.json({ data });

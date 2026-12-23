@@ -37,11 +37,11 @@ const PERMISSION_LABELS: Record<keyof ClientPermissions, { label: string; descri
     },
     can_edit_agents: {
         label: 'Edit Agents',
-        description: 'Allow clients to modify agent settings (prompts, voice, knowledge base)',
+        description: 'Allow client admins to change the prompt, voice and knowledge of their own agents',
     },
     can_create_agents: {
         label: 'Create Agents',
-        description: 'Allow clients to create new agents via the Agent Builder',
+        description: 'Allow client admins to create agents for themselves, using your voice provider account unless they have their own key',
     },
     can_export_calls: {
         label: 'Export Calls',

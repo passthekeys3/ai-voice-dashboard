@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { VoiceProvider } from '@/types';
 import { createServiceClient } from '@/lib/supabase/server';
-import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
+import { canEditAgent } from '@/lib/agents/client-access';
 import { resolveProviderApiKeys, getProviderKey } from '@/lib/providers/resolve-keys';
 import * as retell from '@/lib/providers/retell';
 import * as vapiKb from '@/lib/providers/vapi-kb';
@@ -18,10 +19,6 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
         const user = await getCurrentUser();
         if (!user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        if (!isAgencyAdmin(user)) {
-            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
 
         const { id: agentId, sourceId } = await params;
@@ -45,6 +42,9 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
         if (!agent) {
             return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
         }
+        if (!canEditAgent(user, agent)) {
+            return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
 
         const kbId = agent.config?.knowledge_base_id;
         if (!kbId) {
@@ -67,7 +67,11 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
                 return NextResponse.json({ error: 'Source not found' }, { status: 404 });
             }
             const kb = await vapiKb.getVapiKnowledgeBase(apiKey, kbId);
-            const updatedFileIds = (kb.fileIds || []).filter(fid => fid !== sourceId);
+            // The key reaches every file in the account, so only touch this agent's
+            if (!kb.fileIds?.includes(sourceId)) {
+                return NextResponse.json({ error: 'Source not found' }, { status: 404 });
+            }
+            const updatedFileIds = kb.fileIds.filter(fid => fid !== sourceId);
             if (updatedFileIds.length > 0) {
                 await vapiKb.updateVapiKnowledgeBase(apiKey, kbId, { fileIds: updatedFileIds });
             } else {
@@ -86,6 +90,9 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
         } else if (agent.provider === 'bland') {
             // Bland: delete the provider KB first, then remove ID from config
+            if (!agent.config?.bland_kb_ids?.includes(sourceId)) {
+                return NextResponse.json({ error: 'Source not found' }, { status: 404 });
+            }
             await blandKb.deleteBlandKnowledgeBase(apiKey, sourceId);
             // Re-read latest config to minimize race window
             const { data: freshAgent } = await supabase

@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getUserPermissions } from '@/lib/permissions';
 import { Header } from '@/components/dashboard/Header';
 import { AgentEditor } from '@/components/dashboard/AgentEditor';
+import { KnowledgeBaseEditor } from '@/components/dashboard/KnowledgeBaseEditor';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Bot } from 'lucide-react';
@@ -48,6 +49,12 @@ export default async function ClientAgentDetailPage({
         notFound();
     }
 
+    const provider = agent.provider as VoiceProvider;
+    const engine = agent.config?.response_engine?.type;
+    // Same rule as the agency's page: conversation flows set up knowledge inside their steps
+    const hasKnowledge = provider !== 'elevenlabs'
+        && (provider !== 'retell' || !engine || engine === 'retell-llm' || agent.config?.knowledge_base_id);
+
     const providerStyles = {
         retell: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
         vapi: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300',
@@ -89,13 +96,16 @@ export default async function ClientAgentDetailPage({
                 {canEdit ? (
                     <AgentEditor
                         agentId={agent.id}
-                        provider={agent.provider as VoiceProvider}
+                        provider={provider}
                         isActive={agent.is_active}
                         clientId={agent.client_id}
                         clients={[]}
                         config={agent.config || {}}
-                        webhookUrl={agent.webhook_url}
                         initialTab={tab}
+                        clientView
+                        sections={hasKnowledge
+                            ? [{ value: 'knowledge', label: 'Knowledge', content: <KnowledgeBaseEditor agentId={agent.id} provider={provider} /> }]
+                            : []}
                     />
                 ) : (
                     <div className="bg-slate-100 dark:bg-slate-800 rounded-lg p-6">

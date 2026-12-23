@@ -42,6 +42,8 @@ interface AgentEditorProps {
     config: Record<string, unknown>;
     webhookUrl?: string;
     initialTab?: string;
+    /** For client logins: only the name, voice and prompt. The rest is the agency's, and the API refuses it */
+    clientView?: boolean;
     /** More tabs, for parts of the agent that save themselves */
     sections?: { value: string; label: string; content: ReactNode }[];
 }
@@ -123,6 +125,7 @@ export function AgentEditor({
     config,
     webhookUrl: initialWebhookUrl,
     initialTab = 'general',
+    clientView = false,
     sections = [],
 }: AgentEditorProps) {
     const [saving, setSaving] = useState(false);
@@ -260,7 +263,7 @@ export function AgentEditor({
 
     // Fetch suggestions lazily on mount
     useEffect(() => {
-        fetchSuggestions();
+        if (!clientView) fetchSuggestions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [agentId]);
 
@@ -312,10 +315,10 @@ export function AgentEditor({
         ...(loadFailed ? [] : [
             ...(provider === 'bland' ? [] : [{ value: 'voice', label: 'Voice' }]),
             { value: 'prompt', label: 'Prompt' },
-            ...(provider === 'retell' ? [{ value: 'safety', label: 'Safety' }] : []),
+            ...(provider === 'retell' && !clientView ? [{ value: 'safety', label: 'Safety' }] : []),
         ]),
         ...sections,
-        { value: 'webhooks', label: 'Webhooks' },
+        ...(clientView ? [] : [{ value: 'webhooks', label: 'Webhooks' }]),
     ];
     // The address remembers the tab, so saving or refreshing comes back to it
     const [chosenTab, setChosenTab] = useState(initialTab);
@@ -344,20 +347,22 @@ export function AgentEditor({
 
         try {
             // Update local database (activation, client assignment, webhook)
-            const dbResponse = await fetch(`/api/agents/${agentId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    is_active: active,
-                    client_id: selectedClient || null,
-                    webhook_url: webhookUrl || null,
-                }),
-            });
+            if (!clientView) {
+                const dbResponse = await fetch(`/api/agents/${agentId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        is_active: active,
+                        client_id: selectedClient || null,
+                        webhook_url: webhookUrl || null,
+                    }),
+                });
 
-            if (!dbResponse.ok) {
-                const data = await dbResponse.json();
-                setMessage({ type: 'error', text: errorText(data, 'Failed to update agent') });
-                return;
+                if (!dbResponse.ok) {
+                    const data = await dbResponse.json();
+                    setMessage({ type: 'error', text: errorText(data, 'Failed to update agent') });
+                    return;
+                }
             }
 
             // Without the provider's current settings, saving would replace them with our defaults
@@ -434,7 +439,7 @@ export function AgentEditor({
                     </AlertTitle>
                     <AlertDescription>
                         {deletedAtProvider
-                            ? 'It can no longer make or take calls. It is kept here for its history, and you can delete it on the Agents page.'
+                            ? `It can no longer make or take calls. It is kept here for its history${clientView ? '.' : ', and you can delete it on the Agents page.'}`
                             : 'Its voice and prompt are hidden and its name is locked, so nothing gets overwritten. Refresh the page to try again.'}
                     </AlertDescription>
                 </Alert>
@@ -489,6 +494,7 @@ export function AgentEditor({
                                 />
                             </div>
 
+                            {!clientView && (<>
                             <div className="flex items-center justify-between">
                                 <div>
                                     <Label htmlFor="active" className="text-base">Active</Label>
@@ -522,6 +528,7 @@ export function AgentEditor({
                                     </SelectContent>
                                 </Select>
                             </div>
+                            </>)}
                         </CardContent>
                     </Card>
                 </TabsContent>
@@ -629,7 +636,7 @@ export function AgentEditor({
                             </div>
 
                             {/* Voice Model (Retell + ElevenLabs; speech-to-speech LLMs bring their own voice) */}
-                            {voiceModelsFor(provider, voiceId).length > 0 && !isRetellS2SModel(llmModel) && (
+                            {!clientView && voiceModelsFor(provider, voiceId).length > 0 && !isRetellS2SModel(llmModel) && (
                                 <div className="space-y-2">
                                     <Label>Voice Model</Label>
                                     <Select
@@ -651,6 +658,7 @@ export function AgentEditor({
                                 </div>
                             )}
 
+                            {!clientView && (<>
                             {/* LLM Model (Retell + Vapi + ElevenLabs) */}
                             <div className="space-y-2">
                                 <Label>LLM Model</Label>
@@ -686,9 +694,10 @@ export function AgentEditor({
                                 voiceId={voiceId}
                                 className="bg-muted/50 rounded-md px-3 py-2"
                             />
+                            </>)}
 
                             {/* Vapi: speech recognition */}
-                            {provider === 'vapi' && (
+                            {provider === 'vapi' && !clientView && (
                                 <div className="space-y-2">
                                     <Label>Transcriber</Label>
                                     <Select
@@ -775,9 +784,12 @@ export function AgentEditor({
                             {isFlow && (
                                 <p className="text-sm text-muted-foreground">
                                     {engine === 'conversation-flow'
-                                        ? 'This agent is a Retell conversation flow. Its steps, prompt and model are edited in the '
-                                        : 'This agent runs on its own server, so its prompt and model are not kept here. Manage it in the '}
-                                    <a href="https://dashboard.retellai.com" target="_blank" rel="noopener noreferrer" className="underline">Retell dashboard</a>.
+                                        ? 'This agent is a Retell conversation flow. '
+                                        : 'This agent runs on its own server, so its prompt and model are not kept here. '}
+                                    {clientView ? 'Ask your agency to change it.' : (<>
+                                        Edit it in the{' '}
+                                        <a href="https://dashboard.retellai.com" target="_blank" rel="noopener noreferrer" className="underline">Retell dashboard</a>.
+                                    </>)}
                                 </p>
                             )}
                             <div className="space-y-2">
@@ -823,7 +835,7 @@ export function AgentEditor({
                     </Card>
 
                     {/* AI Prompt Suggestions */}
-                    <Card>
+                    {!clientView && <Card>
                         <CardHeader
                             className="cursor-pointer"
                             onClick={() => setSuggestionsExpanded(!suggestionsExpanded)}
@@ -916,7 +928,7 @@ export function AgentEditor({
                                 )}
                             </CardContent>
                         )}
-                    </Card>
+                    </Card>}
                 </TabsContent>
 
                 {/* Safety Guardrails (Retell only) */}
@@ -1055,7 +1067,7 @@ export function AgentEditor({
 
             {/* Saves every tab above except the sections, which have their own button */}
             <div className={cn('flex items-center gap-4', sections.some((section) => section.value === tab) && 'hidden')}>
-                <Button onClick={handleSave} disabled={saving || loadingSettings} size="lg">
+                <Button onClick={handleSave} disabled={saving || loadingSettings || (clientView && loadFailed)} size="lg">
                     {saving ? 'Saving...' : 'Save All Changes'}
                 </Button>
                 {message && (

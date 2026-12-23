@@ -20,7 +20,8 @@ export function getClientPermissions(
 
 /**
  * Get permissions for the current user.
- * Agency users have full access, client users have restricted access.
+ * Agency users have full access, client users have restricted access. Client members are
+ * view-only, so they never edit or create agents.
  */
 export function getUserPermissions(user: AuthUser): ClientPermissions {
     // Agency admins/members have full access
@@ -38,5 +39,7 @@ export function getUserPermissions(user: AuthUser): ClientPermissions {
     }
 
     // Client users get their client's permissions
-    return getClientPermissions(user.client, user.agency);
+    const permissions = getClientPermissions(user.client, user.agency);
+    if (user.profile.role === 'client_admin') return permissions;
+    return { ...permissions, can_edit_agents: false, can_create_agents: false };
 }
