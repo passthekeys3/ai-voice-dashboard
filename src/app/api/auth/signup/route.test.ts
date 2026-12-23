@@ -189,3 +189,28 @@ describe('POST /api/auth/signup verification email', () => {
         expect(sendEmail.mock.calls[0][0].subject).toMatch(/welcome/i);
     });
 });
+
+describe('POST /api/auth/signup choices made before signing up', () => {
+    const post = async (intent: unknown) => {
+        createUser.mockReset();
+        createUser.mockResolvedValue({ data: { user: null }, error: null });
+        const { POST } = await import('./route');
+        await POST(new NextRequest('http://localhost/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'a@example.com', password: 'Passw0rdOK', fullName: 'Ana Ruiz', intent, _t: 30 }),
+        }));
+        return createUser.mock.calls[0][0].user_metadata;
+    };
+
+    it('keeps the agent description and plan with the account', async () => {
+        const plan_choice = { tier: 'growth', interval: 'yearly', planType: 'managed' };
+        expect(await post({ builder_prompt: 'A dental receptionist', plan_choice })).toMatchObject({ builder_prompt: 'A dental receptionist', plan_choice });
+    });
+
+    it('cannot be used to change other account details', async () => {
+        const metadata = await post({ role: 'client_admin', full_name: 'Someone else', plan_choice: { tier: 'free' } });
+        expect(metadata).toMatchObject({ role: 'agency_admin', full_name: 'Ana Ruiz' });
+        expect(metadata).not.toHaveProperty('plan_choice');
+    });
+});

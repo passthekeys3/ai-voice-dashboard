@@ -5,6 +5,7 @@ import { sendEmail } from '@/lib/email/send';
 import { welcomeEmail } from '@/lib/email/templates';
 import { safeParseJson } from '@/lib/validation';
 import { agencyNameOrDefault, cleanName } from '@/lib/agency-name';
+import { cleanIntent } from '@/lib/onboarding/signup-intent';
 import { BETA_PRICE_ID, TRIAL_PRICE_ID } from '@/lib/billing/tiers';
 
 /**
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
 
         const bodyOrError = await safeParseJson(request);
         if (bodyOrError instanceof NextResponse) return bodyOrError;
-        const { agencyName = '', promoCode } = bodyOrError;
+        const { agencyName = '', promoCode, intent } = bodyOrError;
 
         if (typeof agencyName !== 'string' || agencyName.length > 200) {
             return NextResponse.json({ error: 'Agency name is too long' }, { status: 400 });
@@ -135,6 +136,15 @@ export async function POST(request: NextRequest) {
             await supabase.from('agencies').delete().eq('id', agency.id);
             console.error('[COMPLETE-SIGNUP] Profile creation failed:', profileError.code);
             return NextResponse.json({ error: 'Failed to create profile' }, { status: 500 });
+        }
+
+        // Remember what they described and picked before signing up. The account works without it.
+        const saved = cleanIntent(intent);
+        if (Object.keys(saved).length > 0) {
+            const { error: intentError } = await supabase.auth.admin.updateUserById(user.id, {
+                user_metadata: { ...user.user_metadata, ...saved },
+            });
+            if (intentError) console.error('[COMPLETE-SIGNUP] Could not save sign-up choices:', intentError.status);
         }
 
         // Send welcome email (background)

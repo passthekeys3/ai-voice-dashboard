@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useInView } from '@/hooks/useInView';
+import { planHref } from '@/lib/onboarding/signup-intent';
 import { getAllTierConfigs, PLATFORM_PER_MINUTE_RATE, SELF_SERVICE_MINUTES } from '@/lib/billing/tiers';
 
 type PlanType = 'self_service' | 'managed';
@@ -13,10 +14,10 @@ type PlanType = 'self_service' | 'managed';
 const TIER_CONFIGS = getAllTierConfigs();
 
 // Landing-page-specific metadata per tier
-const LANDING_META: Record<string, { cta: string; href: string; recommended: boolean }> = {
-    starter: { cta: 'Start free trial', href: '/signup', recommended: false },
-    growth: { cta: 'Start free trial', href: '/signup', recommended: true },
-    agency: { cta: 'Start free trial', href: '/signup', recommended: false },
+const LANDING_META: Record<string, { cta: string; recommended: boolean }> = {
+    starter: { cta: 'Start free trial', recommended: false },
+    growth: { cta: 'Start free trial', recommended: true },
+    agency: { cta: 'Start free trial', recommended: false },
 };
 
 export function PricingSection() {
@@ -189,7 +190,9 @@ export function PricingSection() {
                                     className="relative z-10 w-full rounded-full active:scale-[0.98] transition-[transform,background-color,box-shadow,border-color] duration-200"
                                     asChild
                                 >
-                                    <Link href={meta.href}>{meta.cta}</Link>
+                                    <Link href={planHref({ tier, interval: isYearly ? 'yearly' : 'monthly', planType })}>
+                                        {meta.cta}
+                                    </Link>
                                 </Button>
                             </div>
                         );

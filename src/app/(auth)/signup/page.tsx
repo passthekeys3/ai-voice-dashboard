@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { GoogleIcon } from '@/components/icons/GoogleIcon';
 import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton';
 import { TermsNote } from '@/components/auth/TermsNote';
+import { SignupIntentNote } from '@/components/auth/SignupIntentNote';
+import { forgetIntent, planFromSearch, readIntent, rememberIntent, type SignupIntent } from '@/lib/onboarding/signup-intent';
 
 export default function SignupPage() {
     const [email, setEmail] = useState('');
@@ -27,7 +29,16 @@ export default function SignupPage() {
     const [googleLoading, setGoogleLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [formLoadedAt] = useState(() => Date.now());
+    const [intent, setIntent] = useState<SignupIntent>({});
     const router = useRouter();
+
+    // Only the browser knows these, so read them after the first render. Storing the plan
+    // keeps it through Google sign-up, which leaves this page.
+    useEffect(() => {
+        const plan = planFromSearch(window.location.search);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIntent(plan ? rememberIntent({ plan_choice: plan }) : readIntent());
+    }, []);
 
     const handleSignup = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -55,7 +66,7 @@ export default function SignupPage() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    email, password, fullName, agencyName,
+                    email, password, fullName, agencyName, intent,
                     ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
                     ...(honeypot ? { _hp: honeypot } : {}),
                     _t: elapsed,
@@ -68,6 +79,8 @@ export default function SignupPage() {
                 setError(data.error || 'Failed to create account');
                 return;
             }
+
+            forgetIntent(); // saved with the account now
 
             // If email verification was skipped, redirect to login immediately
             if (data.skipVerification) {
@@ -130,6 +143,7 @@ export default function SignupPage() {
             </CardHeader>
 
             <CardContent>
+                <SignupIntentNote intent={intent} />
                 {/* Google OAuth */}
                 <Button
                     variant="outline"

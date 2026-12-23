@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { TermsNote } from '@/components/auth/TermsNote';
+import { SignupIntentNote } from '@/components/auth/SignupIntentNote';
+import { forgetIntent, readIntent, type SignupIntent } from '@/lib/onboarding/signup-intent';
 
 export default function CompleteSignupPage() {
     const [agencyName, setAgencyName] = useState('');
@@ -15,7 +17,14 @@ export default function CompleteSignupPage() {
     const [showPromo, setShowPromo] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [intent, setIntent] = useState<SignupIntent>({});
     const router = useRouter();
+
+    useEffect(() => {
+        // Only the browser has it, so read it after the first render
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setIntent(readIntent());
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -28,6 +37,7 @@ export default function CompleteSignupPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     agencyName,
+                    intent,
                     ...(promoCode.trim() ? { promoCode: promoCode.trim() } : {}),
                 }),
             });
@@ -39,6 +49,7 @@ export default function CompleteSignupPage() {
                 return;
             }
 
+            forgetIntent(); // saved with the account now
             router.push('/');
         } catch {
             setError('An unexpected error occurred');
@@ -55,6 +66,7 @@ export default function CompleteSignupPage() {
             </CardHeader>
 
             <CardContent>
+                <SignupIntentNote intent={intent} />
                 <form onSubmit={handleSubmit} className="space-y-5">
                     {error && (
                         <div className="p-3 text-sm text-red-500 bg-red-50 dark:bg-red-950/50 rounded-md">

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { getAllTierConfigs, PLATFORM_PER_MINUTE_RATE, SELF_SERVICE_MINUTES } from '@/lib/billing/tiers';
+import type { PlanChoice } from '@/lib/onboarding/signup-intent';
 import type { PlanTier, PlanType } from '@/types/database';
 
 type BillingInterval = 'monthly' | 'yearly';
@@ -21,6 +22,8 @@ interface PricingTableProps {
     loadingTier?: PlanTier | null;
     buttonLabel?: string;
     currentInterval?: BillingInterval;
+    /** Plan chosen on the public pricing page: opens on it and highlights it */
+    picked?: PlanChoice;
 }
 
 export function PricingTable({
@@ -31,9 +34,10 @@ export function PricingTable({
     loadingTier,
     buttonLabel = 'Get Started',
     currentInterval = 'monthly',
+    picked,
 }: PricingTableProps) {
-    const [interval, setBillingInterval] = useState<BillingInterval>(currentInterval);
-    const [planType, setPlanType] = useState<PlanType>(currentPlanType || 'self_service');
+    const [interval, setBillingInterval] = useState<BillingInterval>(picked?.interval ?? currentInterval);
+    const [planType, setPlanType] = useState<PlanType>(currentPlanType || picked?.planType || 'self_service');
 
     return (
         <div className="space-y-6">
@@ -103,7 +107,8 @@ export function PricingTable({
                 {TIERS.map(({ tier, selfService, managed }) => {
                     const config = planType === 'self_service' ? selfService : managed;
                     const isCurrent = currentTier === tier && currentPlanType === planType;
-                    const isRecommended = tier === 'growth';
+                    const isPicked = picked?.tier === tier && picked.planType === planType;
+                    const isRecommended = picked?.planType === planType ? isPicked : tier === 'growth';
                     const isLoading = loading && loadingTier === tier;
 
                     const displayPrice = interval === 'yearly' ? config.yearlyMonthly : config.monthlyPrice;
@@ -117,7 +122,7 @@ export function PricingTable({
                         >
                             {isRecommended && !isCurrent && (
                                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                                    <Badge>Popular</Badge>
+                                    <Badge>{isPicked ? 'Your pick' : 'Popular'}</Badge>
                                 </div>
                             )}
                             {isCurrent && (

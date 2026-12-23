@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/email/send';
 import { welcomeEmail } from '@/lib/email/templates';
 import { sendVerificationEmail } from '@/lib/auth/verification-email';
 import { safeParseJson } from '@/lib/validation';
+import { cleanIntent } from '@/lib/onboarding/signup-intent';
 import { BETA_PRICE_ID, TRIAL_PRICE_ID } from '@/lib/billing/tiers';
 
 // Use admin client to bypass RLS for signup
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
     try {
         const bodyOrError = await safeParseJson(request);
         if (bodyOrError instanceof NextResponse) return bodyOrError;
-        const { email, password, fullName, agencyName = '', promoCode, _hp, _t } = bodyOrError;
+        const { email, password, fullName, agencyName = '', promoCode, intent, _hp, _t } = bodyOrError;
 
         // Honeypot field — if filled, silently reject (bots auto-fill hidden fields)
         // Timing check — real users take at least 3 seconds to fill a signup form
@@ -127,6 +128,7 @@ export async function POST(request: NextRequest) {
                 full_name: sanitizedName,
                 agency_name: sanitizedAgencyName,
                 role: 'agency_admin',
+                ...cleanIntent(intent),
             },
         });
 

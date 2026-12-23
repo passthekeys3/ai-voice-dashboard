@@ -6,6 +6,7 @@ import { Send, Sparkles, Loader2, Bot, MessageSquare, ArrowRight, RefreshCw } fr
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { rememberIntent } from '@/lib/onboarding/signup-intent';
 import type { LLMBuilderResponse } from '@/lib/agent-builder/types';
 
 const STARTER_PROMPTS = [
@@ -92,6 +93,8 @@ export function AgentPreviewDemo() {
         const controller = new AbortController();
         abortRef.current = controller;
 
+        // Sign-up picks this up, so the agent they describe here gets built there
+        rememberIntent({ builder_prompt: trimmed });
         setIsGenerating(true);
         setError(null);
         setStreamingText('');
@@ -184,6 +187,7 @@ export function AgentPreviewDemo() {
 
     const handleStarterClick = (starter: typeof STARTER_PROMPTS[number]) => {
         setPrompt(starter.prompt);
+        rememberIntent({ builder_prompt: starter.prompt });
 
         // Use cached preview if available — instant, no API call, no rate limit consumed
         const cached = CACHED_STARTER_PREVIEWS[starter.title];
@@ -202,6 +206,7 @@ export function AgentPreviewDemo() {
     const handleReset = () => {
         abortRef.current?.abort();
         setPrompt('');
+        rememberIntent({ builder_prompt: undefined });
         setStreamingText('');
         setPreview(null);
         setError(null);
@@ -372,7 +377,7 @@ export function AgentPreviewDemo() {
                                 </Button>
                                 <Button size="sm" asChild>
                                     <Link href="/signup">
-                                        Sign up to create it
+                                        Sign up free to build it
                                         <ArrowRight className="ml-1 h-3.5 w-3.5" />
                                     </Link>
                                 </Button>
