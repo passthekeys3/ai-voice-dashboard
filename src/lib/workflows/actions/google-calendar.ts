@@ -4,7 +4,7 @@
 
 import type { WorkflowAction } from '@/types';
 import type { CallData, ActionHandlerResult, GcalConfig } from './types';
-import { safeParseInt } from '../executor';
+import { resolveTemplate, safeParseInt } from '../executor';
 
 export async function handleGcalBookEvent(
     action: WorkflowAction,
@@ -31,14 +31,14 @@ export async function handleGcalBookEvent(
         { accessToken: gcalConfig.accessToken },
         {
             calendarId,
-            summary: rawConfig.event_title || `${callData.agent_name || 'AI'} Call Follow-up`,
-            description: rawConfig.description || `Booked after ${callData.direction} call with ${callData.agent_name || 'AI agent'}. Contact: ${phoneNumber || 'unknown'}`,
+            summary: resolveTemplate(rawConfig.event_title || '', callData) || `${callData.agent_name || 'AI'} Call Follow-up`,
+            description: resolveTemplate(rawConfig.description || '', callData) || `Booked after ${callData.direction} call with ${callData.agent_name || 'AI agent'}. Contact: ${phoneNumber || 'unknown'}`,
             durationMinutes: safeParseInt(rawConfig.duration_minutes, 30),
             daysAhead: safeParseInt(rawConfig.days_ahead, 7),
             startHour: safeParseInt(rawConfig.start_hour, 9),
             endHour: safeParseInt(rawConfig.end_hour, 17),
             timezone: rawConfig.timezone,
-            attendeeEmail: rawConfig.attendee_email,
+            attendeeEmail: resolveTemplate(rawConfig.attendee_email || '', callData).trim() || undefined,
         }
     );
 
@@ -58,7 +58,7 @@ export async function handleGcalCancelEvent(
 
     const { cancelEvent } = await import('@/lib/integrations/gcal');
     const rawConfig = action.config as Record<string, string>;
-    const eventId = rawConfig.event_id || (callData.metadata?.gcal_event_id as string);
+    const eventId = resolveTemplate(rawConfig.event_id || '', callData) || (callData.metadata?.gcal_event_id as string);
     const calendarId = rawConfig.calendar_id || gcalConfig.calendarId;
 
     if (!eventId) {

@@ -23,7 +23,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
         actions: [
             {
                 type: 'ghl_upsert_contact',
-                config: { default_tags: 'ai-call', add_sentiment_tags: 'true' },
+                config: { default_tags: 'ai-call' },
             },
             {
                 type: 'ghl_log_call',
@@ -46,7 +46,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
         actions: [
             {
                 type: 'hubspot_upsert_contact',
-                config: { default_tags: 'ai-call', add_sentiment_tags: 'true' },
+                config: { default_tags: 'ai-call' },
             },
             {
                 type: 'hubspot_log_call',
@@ -72,7 +72,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
         actions: [
             {
                 type: 'ghl_update_pipeline',
-                config: { positive_stage_id: '', negative_stage_id: '', default_stage_id: '' },
+                config: { pipeline_id: '', default_stage_id: '' },
             },
             {
                 type: 'ghl_lead_score',
@@ -94,7 +94,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
         actions: [
             {
                 type: 'hubspot_update_pipeline',
-                config: { pipeline_id: '', positive_stage_id: '', negative_stage_id: '' },
+                config: { pipeline_id: '', default_stage_id: '' },
             },
             {
                 type: 'hubspot_lead_score',
@@ -134,9 +134,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
                 type: 'ghl_book_appointment',
                 config: {
                     calendar_id: '',
-                    days_ahead: '1',
-                    duration_minutes: '30',
-                    timezone: 'America/New_York',
+                    days_ahead: '7',
                 },
             },
         ],

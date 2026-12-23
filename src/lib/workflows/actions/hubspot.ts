@@ -5,7 +5,7 @@
 import { logCallToHubSpot } from '@/lib/integrations/hubspot';
 import type { WorkflowAction } from '@/types';
 import type { CallData, ActionHandlerResult, HubspotConfig } from './types';
-import { safeParseInt } from '../executor';
+import { resolveTemplate, safeParseInt } from '../executor';
 
 function getPhoneNumber(callData: CallData): string | undefined {
     return callData.direction === 'inbound'
@@ -69,7 +69,7 @@ export async function handleHubspotCreateContact(
     const rawConfig = action.config as Record<string, string>;
     const contact = await createContact(hubspotConfig, {
         phone: phoneNumber,
-        firstName: rawConfig.first_name || 'Unknown',
+        firstName: resolveTemplate(rawConfig.first_name || '', callData) || 'Unknown',
         leadStatus: rawConfig.lead_status || 'NEW',
     });
 
@@ -114,7 +114,7 @@ export async function handleHubspotUpdateContact(
 
     // Add custom property if configured
     if (rawConfig.custom_property_name && rawConfig.custom_property_value) {
-        properties[rawConfig.custom_property_name] = rawConfig.custom_property_value;
+        properties[rawConfig.custom_property_name] = resolveTemplate(rawConfig.custom_property_value, callData);
     }
 
     if (Object.keys(properties).length === 0) {
@@ -313,10 +313,10 @@ export async function handleHubspotBookAppointment(
 
     const result = await bookNextAvailableMeeting(hubspotConfig, {
         phoneNumber,
-        title: rawConfig.meeting_title || `${callData.agent_name || 'AI'} Call Follow-up`,
+        title: resolveTemplate(rawConfig.meeting_title || '', callData) || `${callData.agent_name || 'AI'} Call Follow-up`,
         startTime: startTime.toISOString(),
         endTime: endTime.toISOString(),
-        description: rawConfig.description || `Booked automatically after ${callData.direction} call with ${callData.agent_name || 'AI agent'}`,
+        description: resolveTemplate(rawConfig.description || '', callData) || `Booked automatically after ${callData.direction} call with ${callData.agent_name || 'AI agent'}`,
         timezone: rawConfig.timezone,
     });
 
@@ -335,7 +335,7 @@ export async function handleHubspotCancelAppointment(
     }
 
     const rawConfig = action.config as Record<string, string>;
-    const meetingId = rawConfig.meeting_id ||
+    const meetingId = resolveTemplate(rawConfig.meeting_id || '', callData) ||
         (callData.metadata?.meeting_id as string);
 
     if (!meetingId) {
@@ -382,7 +382,7 @@ export async function handleHubspotUpsertContact(
     }
 
     const result = await upsertContact(hubspotConfig, phoneNumber, {
-        firstName: rawConfig.first_name,
+        firstName: resolveTemplate(rawConfig.first_name || '', callData) || undefined,
         source: rawConfig.source || 'BuildVoiceAI Call',
         tags: tags.length > 0 ? tags : ['ai-voice-call'],
     });
@@ -456,7 +456,7 @@ export async function handleHubspotTriggerWorkflow(
     }
 
     const rawConfig = action.config as Record<string, string>;
-    const workflowId = rawConfig.hubspot_workflow_id;
+    const workflowId = rawConfig.workflow_id;
 
     if (!workflowId) {
         return { success: false, error: 'HubSpot Workflow ID not configured' };
@@ -492,29 +492,10 @@ export async function handleHubspotUpdateContactField(
 
     const rawConfig = action.config as Record<string, string>;
     const propertyName = rawConfig.property_name;
-    let propertyValue = rawConfig.value_template || '';
+    const propertyValue = resolveTemplate(rawConfig.value_template || '', callData);
 
     if (!propertyName) {
         return { success: false, error: 'Property name not configured' };
-    }
-
-    // Replace template variables with call data
-    const templateVars: Record<string, string> = {
-        '{{summary}}': callData.summary || '',
-        '{{sentiment}}': callData.sentiment || '',
-        '{{duration}}': String(callData.duration_seconds),
-        '{{duration_minutes}}': String(Math.round(callData.duration_seconds / 60)),
-        '{{agent_name}}': callData.agent_name || '',
-        '{{direction}}': callData.direction || '',
-        '{{from_number}}': callData.from_number || '',
-        '{{to_number}}': callData.to_number || '',
-        '{{status}}': callData.status || '',
-        '{{call_id}}': callData.call_id || '',
-        '{{recording_url}}': callData.recording_url || '',
-    };
-
-    for (const [template, value] of Object.entries(templateVars)) {
-        propertyValue = propertyValue.replaceAll(template, value);
     }
 
     const result = await updateContactProperty(hubspotConfig, contact.id, propertyName, propertyValue);

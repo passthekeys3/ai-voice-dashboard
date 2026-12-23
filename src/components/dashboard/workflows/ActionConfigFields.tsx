@@ -52,180 +52,145 @@ interface FieldDefinition {
 
 const TEMPLATE_VARS = '{{from_number}}, {{to_number}}, {{agent_name}}, {{summary}}, {{sentiment}}, {{duration_minutes}}, {{recording_url}}, {{extracted.<field>}}';
 const TEMPLATE_VARS_HELP = `Variables: ${TEMPLATE_VARS}`;
-const TRANSCRIPT_LIMIT_HELP = 'Max characters of transcript to include (0 = none)';
 
 // ── Field definitions per action type ────────────────────
 // Each action type maps to an array of fields to render.
 // Order matters — fields render top to bottom.
+// Every key here must be one the action's handler reads (action-fields.test.ts checks).
 
-const ACTION_FIELD_DEFINITIONS: Record<string, FieldDefinition[]> = {
+const TAG_FIELDS: FieldDefinition[] = [
+    { key: 'always_add', label: 'Tags for every call (comma-separated)', type: 'input', placeholder: 'ai-call, inbound' },
+    { key: 'positive_tags', label: 'Tags for positive calls', type: 'input', placeholder: 'interested, follow-up' },
+    { key: 'negative_tags', label: 'Tags for negative calls', type: 'input', placeholder: 'needs-review' },
+    { key: 'short_call_tags', label: 'Tags for calls of 30 seconds or less', type: 'input', placeholder: 'short-call' },
+    { key: 'long_call_tags', label: 'Tags for calls of 5 minutes or more', type: 'input', placeholder: 'engaged' },
+];
+
+const SCORE_FIELDS: FieldDefinition[] = [
+    { key: 'base_score', label: 'Starting score', type: 'input', placeholder: '50', help: 'Every call starts here. The amounts below are added; use a minus sign to subtract.' },
+    { key: 'positive_sentiment_score', label: 'Positive call', type: 'input', placeholder: '25' },
+    { key: 'negative_sentiment_score', label: 'Negative call', type: 'input', placeholder: '-15' },
+    { key: 'long_call_score', label: 'Call of 3 minutes or more', type: 'input', placeholder: '20' },
+    { key: 'short_call_score', label: 'Call of 30 seconds or less', type: 'input', placeholder: '-10' },
+];
+
+const NOTE_FIELDS: FieldDefinition[] = [
+    { key: 'include_transcript', label: 'Include the transcript', type: 'switch', defaultValue: 'true' },
+    { key: 'max_transcript_length', label: 'Longest transcript to include (characters)', type: 'input', placeholder: '5000' },
+];
+
+const stageFields = (example: string): FieldDefinition[] => [
+    { key: 'default_stage_id', label: 'Stage ID', type: 'input', placeholder: example, help: 'Used unless a stage below applies.' },
+    { key: 'positive_stage_id', label: 'Stage ID for positive calls', type: 'input', placeholder: 'Optional' },
+    { key: 'negative_stage_id', label: 'Stage ID for negative calls', type: 'input', placeholder: 'Optional' },
+];
+
+export const ACTION_FIELD_DEFINITIONS: Record<string, FieldDefinition[]> = {
     // ── Webhook ──────────────────────────────────────────
     webhook: [
         { key: 'url', label: 'Webhook URL *', type: 'input', placeholder: 'https://hooks.zapier.com/...', help: "We'll POST call data (transcript, summary, recording, etc.) to this URL", icon: 'webhook' },
     ],
 
     // ── GoHighLevel ──────────────────────────────────────
+    ghl_log_call: [],
     ghl_create_contact: [
         { key: 'tags', label: 'Tags (comma-separated)', type: 'input', placeholder: 'ai-call, inbound, lead', help: 'Tags to apply when creating the contact' },
     ],
-    ghl_log_call: [
-        { key: 'max_transcript_length', label: 'Max Transcript Length', type: 'input', placeholder: '2000', help: TRANSCRIPT_LIMIT_HELP },
+    ghl_upsert_contact: [
+        { key: 'default_tags', label: 'Tags (comma-separated)', type: 'input', placeholder: 'ai-call, inbound', help: 'Inbound and sentiment tags are added automatically.' },
+        { key: 'source', label: 'Contact Source', type: 'input', placeholder: 'BuildVoiceAI Call', help: 'Source for new contacts' },
+        { key: 'custom_field_key', label: 'Custom Field Key', type: 'input', placeholder: 'ai_call_summary', help: 'Optional: also save something from the call to this field.' },
+        { key: 'custom_field_value', label: 'Custom Field Value', type: 'input', placeholder: '{{summary}}', help: `Leave empty to save the call summary. ${TEMPLATE_VARS_HELP}` },
     ],
-    ghl_add_tags: [
-        { key: 'tags', label: 'Tags (comma-separated) *', type: 'input', placeholder: 'ai-call, qualified-lead', help: 'Tags to apply to the contact' },
-        { key: 'conditional_tags', label: 'Conditional Tags (JSON)', type: 'textarea', placeholder: '{"positive": ["satisfied", "follow-up"], "negative": ["needs-review"]}', rows: 4, help: 'Apply tags based on sentiment. Format: {"sentiment": ["tag1", "tag2"]}' },
-        { key: 'tag_completed', label: 'Completed Call Tag', type: 'input', placeholder: 'call-completed', help: 'Tag added when a call completes successfully' },
-        { key: 'tag_failed', label: 'Failed Call Tag', type: 'input', placeholder: 'call-failed', help: 'Tag added when a call fails or errors' },
-        { key: 'tag_short', label: 'Short Call Tag', type: 'input', placeholder: 'short-call', help: 'Tag added when call is under 30 seconds' },
-        { key: 'short_call_threshold', label: 'Short Call Threshold (seconds)', type: 'input', placeholder: '30', help: 'Calls shorter than this are tagged as short' },
-    ],
+    ghl_add_tags: TAG_FIELDS,
+    ghl_add_call_note: NOTE_FIELDS,
     ghl_update_pipeline: [
         { key: 'pipeline_id', label: 'Pipeline ID *', type: 'input', placeholder: 'pipeline_abc123' },
-        { key: 'stage_id', label: 'Stage ID *', type: 'input', placeholder: 'stage_xyz789' },
-        { key: 'deal_name', label: 'Deal/Opportunity Name', type: 'input', placeholder: '{{agent_name}} Call - {{from_number}}', help: 'Template for the deal name. Leave empty for default.' },
-        { key: 'deal_value', label: 'Deal Value ($)', type: 'input', placeholder: '0', help: 'Monetary value for the opportunity (in dollars)' },
-        { key: 'conditional_stages', label: 'Conditional Stage Mapping (JSON)', type: 'textarea', placeholder: '{"positive": "stage_qualified", "negative": "stage_nurture"}', rows: 3, help: 'Move to different stages based on call sentiment. Format: {"sentiment": "stage_id"}' },
+        ...stageFields('stage_xyz789'),
     ],
     ghl_lead_score: [
-        { key: 'score_field', label: 'Custom Field for Score', type: 'input', placeholder: 'ai_lead_score', help: 'GHL custom field name to store the score (1-100)' },
-        { key: 'score_weights', label: 'Score Weights (JSON)', type: 'textarea', placeholder: '{"sentiment": 40, "duration": 30, "outcome": 30}', rows: 3, help: 'Customize scoring weights. Must sum to 100.' },
-        { key: 'min_score_tag', label: 'Low Score Tag', type: 'input', placeholder: 'cold-lead', help: 'Tag for leads scoring below threshold' },
-        { key: 'max_score_tag', label: 'High Score Tag', type: 'input', placeholder: 'hot-lead', help: 'Tag for leads scoring above threshold' },
-        { key: 'score_threshold', label: 'Hot Lead Threshold', type: 'input', placeholder: '70', help: 'Score above this = hot lead, below = cold lead' },
-        { key: 'update_pipeline', label: 'Also Update Pipeline Stage', type: 'switch' },
-        { key: 'hot_stage_id', label: 'Hot Lead Stage ID', type: 'input', placeholder: 'stage_hot_lead', help: 'Pipeline stage for hot leads (when above threshold)' },
-        { key: 'cold_stage_id', label: 'Cold Lead Stage ID', type: 'input', placeholder: 'stage_nurture', help: 'Pipeline stage for cold leads (when below threshold)' },
+        { key: 'custom_field_key', label: 'Custom Field for Score', type: 'input', placeholder: 'lead_score', help: 'GHL custom field to store the score in' },
+        ...SCORE_FIELDS,
     ],
     ghl_book_appointment: [
-        { key: 'calendar_id', label: 'Calendar ID *', type: 'input', placeholder: 'cal_abc123', help: 'GHL calendar ID (from Calendar settings)' },
+        { key: 'calendar_id', label: 'Calendar ID *', type: 'input', placeholder: 'cal_abc123', help: 'GHL calendar ID (from Calendar settings). Books its next open time.' },
         { key: 'appointment_title', label: 'Appointment Title', type: 'input', placeholder: 'Follow-up from AI call', help: TEMPLATE_VARS_HELP },
-        { key: 'appointment_description', label: 'Description', type: 'textarea', placeholder: 'Call summary: {{summary}}', rows: 3, help: TEMPLATE_VARS_HELP },
-        { key: 'slot_duration', label: 'Duration (minutes)', type: 'input', placeholder: '30', help: 'Default slot duration' },
-        { key: 'days_ahead', label: 'Days Ahead to Search', type: 'input', placeholder: '7', help: 'How many days ahead to look for available slots' },
-        { key: 'preferred_time', label: 'Preferred Time', type: 'input', placeholder: '10:00', help: 'Preferred time of day (HH:MM, 24h). Closest slot will be picked.' },
-        { key: 'timezone', label: 'Timezone Override', type: 'input', placeholder: 'America/New_York', help: 'Leave empty to use lead timezone (detected from phone number)' },
-        { key: 'notify_contact', label: 'Notify Contact', type: 'switch' },
+        { key: 'notes', label: 'Description', type: 'textarea', placeholder: 'Call summary: {{summary}}', rows: 3, help: TEMPLATE_VARS_HELP },
+        { key: 'duration_minutes', label: 'Duration (minutes)', type: 'input', placeholder: '30', help: "Leave empty to use the calendar's own length" },
+        { key: 'days_ahead', label: 'Days Ahead to Search', type: 'input', placeholder: '7' },
     ],
     ghl_cancel_appointment: [
-        { key: 'cancel_reason', label: 'Cancellation Reason', type: 'input', placeholder: 'Cancelled via AI call', help: 'Reason sent to GHL' },
-        { key: 'cancel_most_recent', label: 'Cancel Most Recent Appointment', type: 'switch' },
-    ],
-    ghl_upsert_contact: [
-        { key: 'tags', label: 'Tags (comma-separated)', type: 'input', placeholder: 'ai-call, inbound', help: 'Tags to apply to the contact' },
-        { key: 'source', label: 'Contact Source', type: 'input', placeholder: 'BuildVoiceAI', help: 'Source field for new contacts' },
-        { key: 'log_call', label: 'Also Log Call Note', type: 'switch' },
-        { key: 'max_transcript_length', label: 'Max Transcript Length', type: 'input', placeholder: '2000', help: TRANSCRIPT_LIMIT_HELP },
-    ],
-    ghl_add_call_note: [
-        { key: 'note_template', label: 'Note Template', type: 'textarea', placeholder: 'AI Call Summary\nAgent: {{agent_name}}\nDuration: {{duration_minutes}} min\nSentiment: {{sentiment}}\n\n{{summary}}', rows: 5, help: TEMPLATE_VARS_HELP },
-        { key: 'max_transcript_length', label: 'Max Transcript Length', type: 'input', placeholder: '2000', help: TRANSCRIPT_LIMIT_HELP },
+        { key: 'appointment_id', label: 'Appointment ID', type: 'input', placeholder: '{{extracted.appointment_id}}', help: 'Leave empty to use the appointment_id sent when the call was started through the API.' },
     ],
     ghl_trigger_workflow: [
         { key: 'workflow_id', label: 'GHL Workflow ID *', type: 'input', placeholder: 'workflow_abc123', help: 'The GHL workflow to trigger (found in Automations)' },
-        { key: 'pass_call_data', label: 'Include Call Data', type: 'switch' },
     ],
     ghl_update_contact_field: [
         { key: 'field_key', label: 'Custom Field Key *', type: 'input', placeholder: 'ai_call_summary', help: 'The GHL custom field key to update' },
-        { key: 'field_value', label: 'Field Value *', type: 'input', placeholder: '{{summary}}', help: TEMPLATE_VARS_HELP },
-        { key: 'create_if_missing', label: 'Create contact if not found', type: 'switch' },
+        { key: 'value_template', label: 'Field Value *', type: 'input', placeholder: '{{summary}}', help: TEMPLATE_VARS_HELP },
     ],
 
     // ── HubSpot ──────────────────────────────────────────
-    hubspot_log_call: [
-        { key: 'max_transcript_length', label: 'Max Transcript Length', type: 'input', placeholder: '5000', help: TRANSCRIPT_LIMIT_HELP },
-    ],
+    hubspot_log_call: [],
     hubspot_create_contact: [
-        { key: 'lifecycle_stage', label: 'Lifecycle Stage', type: 'input', placeholder: 'lead', help: 'HubSpot lifecycle stage (lead, subscriber, opportunity, customer, etc.)' },
+        { key: 'first_name', label: 'First Name', type: 'input', placeholder: '{{extracted.caller_name}}', help: `Saved as "Unknown" if empty. ${TEMPLATE_VARS_HELP}` },
         { key: 'lead_status', label: 'Lead Status', type: 'input', placeholder: 'NEW', help: 'HubSpot lead status property value' },
-        { key: 'source', label: 'Original Source', type: 'input', placeholder: 'AI_VOICE_CALL', help: 'Value for the hs_analytics_source property' },
     ],
     hubspot_update_contact: [
-        { key: 'properties', label: 'Properties to Update (JSON)', type: 'textarea', placeholder: '{"ai_call_summary": "{{summary}}", "ai_call_sentiment": "{{sentiment}}"}', rows: 4, help: 'Map of HubSpot property names → template values' },
-        { key: 'update_existing_only', label: 'Only Update Existing Contacts', type: 'switch' },
+        { key: 'default_lead_status', label: 'Lead Status', type: 'input', placeholder: 'CONNECTED', help: 'Used unless a status below applies.' },
+        { key: 'positive_lead_status', label: 'Lead Status for positive calls', type: 'input', placeholder: 'Optional' },
+        { key: 'negative_lead_status', label: 'Lead Status for negative calls', type: 'input', placeholder: 'Optional' },
+        { key: 'custom_property_name', label: 'Another property to set', type: 'input', placeholder: 'ai_call_summary', help: "The property's internal name" },
+        { key: 'custom_property_value', label: 'Its value', type: 'input', placeholder: '{{summary}}', help: TEMPLATE_VARS_HELP },
     ],
     hubspot_upsert_contact: [
-        { key: 'lifecycle_stage', label: 'Lifecycle Stage', type: 'input', placeholder: 'lead', help: 'HubSpot lifecycle stage for new contacts' },
-        { key: 'source', label: 'Contact Source', type: 'input', placeholder: 'AI_VOICE_CALL', help: 'Source attribution for new contacts' },
-        { key: 'tags', label: 'Tags (semicolon-separated)', type: 'input', placeholder: 'ai-call;inbound', help: 'Tags to apply (stored in ai_call_tags property)' },
-        { key: 'log_call', label: 'Also Log Call Engagement', type: 'switch' },
+        { key: 'first_name', label: 'First Name', type: 'input', placeholder: '{{extracted.caller_name}}', help: TEMPLATE_VARS_HELP },
+        { key: 'default_tags', label: 'Tags (comma-separated)', type: 'input', placeholder: 'ai-call, inbound', help: 'Inbound and sentiment tags are added automatically.' },
+        { key: 'source', label: 'Contact Source', type: 'input', placeholder: 'BuildVoiceAI Call' },
     ],
-    hubspot_add_call_note: [
-        { key: 'note_template', label: 'Note Template', type: 'textarea', placeholder: 'AI Call Summary\nAgent: {{agent_name}}\nDuration: {{duration_minutes}} min\nSentiment: {{sentiment}}\n\n{{summary}}', rows: 5, help: TEMPLATE_VARS_HELP },
-        { key: 'max_transcript_length', label: 'Max Transcript Length', type: 'input', placeholder: '5000', help: TRANSCRIPT_LIMIT_HELP },
-    ],
-    hubspot_add_tags: [
-        { key: 'tags', label: 'Tags (semicolon-separated) *', type: 'input', placeholder: 'ai-call;qualified', help: 'Tags to apply (stored in ai_call_tags custom property)' },
-        { key: 'conditional_tags', label: 'Conditional Tags (JSON)', type: 'textarea', placeholder: '{"positive": ["satisfied", "follow-up"], "negative": ["needs-review"]}', rows: 4, help: 'Apply tags based on sentiment. Format: {"sentiment": ["tag1", "tag2"]}' },
-        { key: 'tag_completed', label: 'Completed Call Tag', type: 'input', placeholder: 'call-completed' },
-        { key: 'tag_failed', label: 'Failed Call Tag', type: 'input', placeholder: 'call-failed' },
-        { key: 'tag_short', label: 'Short Call Tag', type: 'input', placeholder: 'short-call' },
-        { key: 'short_call_threshold', label: 'Short Call Threshold (seconds)', type: 'input', placeholder: '30' },
-    ],
+    hubspot_add_tags: TAG_FIELDS,
+    hubspot_add_call_note: NOTE_FIELDS,
     hubspot_update_pipeline: [
         { key: 'pipeline_id', label: 'Pipeline ID *', type: 'input', placeholder: 'default', help: "HubSpot pipeline ID (use 'default' for default pipeline)" },
-        { key: 'stage_id', label: 'Deal Stage ID *', type: 'input', placeholder: 'qualifiedtobuy', help: 'HubSpot deal stage ID' },
-        { key: 'deal_name', label: 'Deal Name', type: 'input', placeholder: '{{agent_name}} Call - {{from_number}}', help: TEMPLATE_VARS_HELP },
-        { key: 'deal_amount', label: 'Deal Amount ($)', type: 'input', placeholder: '0' },
-        { key: 'conditional_stages', label: 'Conditional Stage Mapping (JSON)', type: 'textarea', placeholder: '{"positive": "qualifiedtobuy", "negative": "appointmentscheduled"}', rows: 3, help: 'Move to different stages based on call sentiment' },
+        ...stageFields('qualifiedtobuy'),
     ],
     hubspot_lead_score: [
-        { key: 'score_property', label: 'Score Property', type: 'input', placeholder: 'ai_lead_score', help: 'HubSpot contact property to store the score (1-100)' },
-        { key: 'score_weights', label: 'Score Weights (JSON)', type: 'textarea', placeholder: '{"sentiment": 40, "duration": 30, "outcome": 30}', rows: 3, help: 'Customize scoring weights. Must sum to 100.' },
-        { key: 'min_score_tag', label: 'Low Score Tag', type: 'input', placeholder: 'cold-lead' },
-        { key: 'max_score_tag', label: 'High Score Tag', type: 'input', placeholder: 'hot-lead' },
-        { key: 'score_threshold', label: 'Hot Lead Threshold', type: 'input', placeholder: '70' },
-        { key: 'update_pipeline', label: 'Also Update Deal Stage', type: 'switch' },
-        { key: 'hot_stage_id', label: 'Hot Lead Stage ID', type: 'input', placeholder: 'qualifiedtobuy' },
-        { key: 'cold_stage_id', label: 'Cold Lead Stage ID', type: 'input', placeholder: 'appointmentscheduled' },
+        { key: 'property_name', label: 'Score Property', type: 'input', placeholder: 'ai_lead_score', help: 'HubSpot contact property to store the score in' },
+        ...SCORE_FIELDS,
     ],
     hubspot_book_appointment: [
         { key: 'meeting_title', label: 'Meeting Title', type: 'input', placeholder: 'Follow-up from AI call', help: TEMPLATE_VARS_HELP },
-        { key: 'meeting_description', label: 'Description', type: 'textarea', placeholder: 'Call summary: {{summary}}', rows: 3, help: TEMPLATE_VARS_HELP },
+        { key: 'description', label: 'Description', type: 'textarea', placeholder: 'Call summary: {{summary}}', rows: 3, help: TEMPLATE_VARS_HELP },
         { key: 'duration_minutes', label: 'Duration (minutes)', type: 'input', placeholder: '30' },
-        { key: 'days_ahead', label: 'Days Ahead to Search', type: 'input', placeholder: '7' },
-        { key: 'preferred_time', label: 'Preferred Time (HH:MM)', type: 'input', placeholder: '10:00', help: 'Preferred time of day (24h format)' },
-        { key: 'timezone', label: 'Timezone Override', type: 'input', placeholder: 'America/New_York', help: 'Leave empty to use lead timezone' },
-        { key: 'owner_id', label: 'HubSpot Owner ID', type: 'input', placeholder: '', help: 'Leave empty to use default owner' },
+        { key: 'days_ahead', label: 'Days after the call', type: 'input', placeholder: '1' },
+        { key: 'preferred_hour', label: 'Hour of day (UTC, 0–23)', type: 'input', placeholder: '10', help: "HubSpot doesn't share free times, so this always books this hour." },
     ],
     hubspot_cancel_appointment: [
-        { key: 'cancel_reason', label: 'Cancellation Reason', type: 'input', placeholder: 'Cancelled via AI call' },
-        { key: 'cancel_most_recent', label: 'Cancel Most Recent Meeting', type: 'switch' },
+        { key: 'meeting_id', label: 'Meeting ID', type: 'input', placeholder: '{{extracted.meeting_id}}', help: 'Leave empty to use the meeting_id sent when the call was started through the API.' },
     ],
     hubspot_trigger_workflow: [
         { key: 'workflow_id', label: 'HubSpot Workflow ID *', type: 'input', placeholder: '12345', help: 'The numeric workflow/flow ID from HubSpot Automations' },
-        { key: 'pass_call_data', label: 'Include Call Data', type: 'switch' },
     ],
     hubspot_update_contact_field: [
         { key: 'property_name', label: 'Property Internal Name *', type: 'input', placeholder: 'ai_call_summary', help: 'The HubSpot contact property internal name' },
-        { key: 'property_value', label: 'Property Value *', type: 'input', placeholder: '{{summary}}', help: TEMPLATE_VARS_HELP },
-        { key: 'create_if_missing', label: 'Create contact if not found', type: 'switch' },
+        { key: 'value_template', label: 'Property Value *', type: 'input', placeholder: '{{summary}}', help: TEMPLATE_VARS_HELP },
     ],
 
     // ── Google Calendar ──────────────────────────────────
     gcal_book_event: [
-        { key: 'event_title', label: 'Event Title *', type: 'input', placeholder: 'Follow-up: {{agent_name}} call', help: TEMPLATE_VARS_HELP },
-        { key: 'event_description', label: 'Description', type: 'textarea', placeholder: 'Call summary: {{summary}}\nCaller: {{from_number}}', rows: 3, help: TEMPLATE_VARS_HELP },
+        { key: 'event_title', label: 'Event Title', type: 'input', placeholder: 'Follow-up: {{agent_name}} call', help: TEMPLATE_VARS_HELP },
+        { key: 'description', label: 'Description', type: 'textarea', placeholder: 'Call summary: {{summary}}\nCaller: {{from_number}}', rows: 3, help: TEMPLATE_VARS_HELP },
         { key: 'duration_minutes', label: 'Duration (minutes)', type: 'input', placeholder: '30' },
         { key: 'days_ahead', label: 'Days Ahead to Search', type: 'input', placeholder: '7', help: 'How far ahead to search for free slots' },
-        { key: 'preferred_time', label: 'Preferred Time (HH:MM)', type: 'input', placeholder: '10:00', help: '24h format. Closest available slot will be chosen.' },
-        { key: 'timezone', label: 'Timezone Override', type: 'input', placeholder: 'America/New_York', help: 'Leave empty to use lead timezone (auto-detected from phone)' },
-        { key: 'attendee_email', label: 'Attendee Email', type: 'input', placeholder: '', help: 'Email to add as attendee. Leave empty for no attendee.' },
-        { key: 'calendar_id', label: 'Calendar ID Override', type: 'input', placeholder: 'primary', help: 'Leave empty to use agency default calendar' },
-        { key: 'buffer_minutes', label: 'Buffer Between Events (minutes)', type: 'input', placeholder: '15', help: 'Minimum gap between events' },
-        { key: 'working_hours_start', label: 'Working Hours Start', type: 'input', placeholder: '09:00', help: 'Only book during business hours (24h)' },
-        { key: 'working_hours_end', label: 'Working Hours End', type: 'input', placeholder: '17:00' },
+        { key: 'start_hour', label: 'Earliest hour (0–23)', type: 'input', placeholder: '9' },
+        { key: 'end_hour', label: 'Latest hour (1–24)', type: 'input', placeholder: '17' },
+        { key: 'timezone', label: 'Time Zone', type: 'input', placeholder: 'America/New_York', help: 'The time zone for the hours above' },
+        { key: 'attendee_email', label: 'Attendee Email', type: 'input', placeholder: '{{extracted.caller_email}}', help: 'Invites this person. Leave empty for no attendee.' },
+        { key: 'calendar_id', label: 'Calendar ID', type: 'input', placeholder: 'primary', help: 'Leave empty to use the default calendar' },
     ],
     gcal_cancel_event: [
-        { key: 'cancel_reason', label: 'Cancellation Message', type: 'input', placeholder: 'Cancelled via AI call', help: 'Sent to attendees if notifications are enabled' },
-        { key: 'cancel_most_recent', label: 'Cancel Most Recent Event', type: 'switch' },
-        { key: 'send_notifications', label: 'Notify Attendees', type: 'switch' },
-    ],
-    gcal_check_availability: [
-        { key: 'days_ahead', label: 'Days Ahead to Check', type: 'input', placeholder: '7' },
-        { key: 'slot_duration', label: 'Slot Duration (minutes)', type: 'input', placeholder: '30' },
-        { key: 'max_slots', label: 'Max Slots to Return', type: 'input', placeholder: '5' },
-        { key: 'working_hours_start', label: 'Working Hours Start', type: 'input', placeholder: '09:00' },
-        { key: 'working_hours_end', label: 'Working Hours End', type: 'input', placeholder: '17:00' },
+        { key: 'event_id', label: 'Event ID', type: 'input', placeholder: '{{extracted.event_id}}', help: 'Leave empty to use the gcal_event_id sent when the call was started through the API.' },
+        { key: 'calendar_id', label: 'Calendar ID', type: 'input', placeholder: 'primary', help: 'Leave empty to use the default calendar' },
     ],
 
     // ── Communication ────────────────────────────────────
@@ -240,7 +205,7 @@ const ACTION_FIELD_DEFINITIONS: Record<string, FieldDefinition[]> = {
         { key: 'body', label: 'Email Body (HTML supported)', type: 'textarea', placeholder: '<p>Hi,</p><p>Here is a summary of your call: {{summary}}</p>', rows: 5, help: TEMPLATE_VARS_HELP },
     ],
     send_slack: [
-        { key: 'webhook_url', label: 'Webhook URL Override', type: 'input', placeholder: 'Leave empty to use agency default', help: 'Optional — uses the webhook URL from Settings if not specified' },
+        { key: 'webhook_url', label: 'Slack webhook URL', type: 'input', placeholder: 'https://hooks.slack.com/services/...', help: 'An incoming webhook from your Slack workspace. Leave empty only if Slack is connected in Settings.' },
         { key: 'message_template', label: 'Message Template', type: 'textarea', placeholder: '*New call completed*\nAgent: {{agent_name}}\nDuration: {{duration_minutes}} min\nSentiment: {{sentiment}}\n\n{{summary}}', rows: 5, help: TEMPLATE_VARS_HELP },
     ],
 
@@ -275,7 +240,7 @@ function ConfigField({
     updateActionConfig: (index: number, key: string, value: string) => void;
 }) {
     const fieldId = `action-${index}-${field.key}`;
-    const currentValue = (action.config[field.key] as string) || field.defaultValue || '';
+    const currentValue = String(action.config[field.key] || field.defaultValue || '');
 
     if (field.type === 'switch') {
         return (
@@ -329,7 +294,7 @@ export function ActionConfigFields({ action, index, updateActionConfig }: Action
     const fields = ACTION_FIELD_DEFINITIONS[action.type];
 
     // Unknown action type — no config fields to show
-    if (!fields) return null;
+    if (!fields?.length) return null;
 
     return (
         <div className="space-y-3">

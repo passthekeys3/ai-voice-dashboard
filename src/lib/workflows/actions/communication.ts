@@ -22,6 +22,11 @@ export async function handleSendSms(
     return sendSms(to, message);
 }
 
+/** Texts go out through one platform Twilio number, set in the environment */
+export function isSmsConfigured(): boolean {
+    return !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
+}
+
 /**
  * Check that an SMS can be sent to `to` (valid E.164 number, Twilio env vars set).
  * Returns an error message, or null if sending is possible.
@@ -32,7 +37,7 @@ export function getSmsPreflightError(to: string): string | null {
         return 'Invalid phone number format for SMS recipient';
     }
 
-    if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN || !process.env.TWILIO_PHONE_NUMBER) {
+    if (!isSmsConfigured()) {
         return 'Twilio not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_PHONE_NUMBER.';
     }
 

@@ -21,14 +21,20 @@ import { actionTypes } from './workflows/ActionTypeRegistry';
 import { ActionConfigFields } from './workflows/ActionConfigFields';
 import { ConditionBuilder } from './workflows/ConditionBuilder';
 import { TriggerConfig } from './workflows/TriggerConfig';
+import { canOfferAction, missingConnection, CONNECTION_LABELS, type ConnectionKey, type WorkflowConnections } from '@/lib/workflows/connections';
 
 interface WorkflowEditorProps {
     workflow?: Workflow;
     agents: { id: string; name: string }[];
     clientId?: string;
+    connections: WorkflowConnections;
 }
 
-export function WorkflowEditor({ workflow, agents, clientId }: WorkflowEditorProps) {
+export function WorkflowEditor({ workflow, agents, clientId, connections }: WorkflowEditorProps) {
+    const integrationsHref = clientId ? `/clients/${clientId}?tab=integrations` : '/integrations';
+    const connectable = (Object.keys(connections) as ConnectionKey[])
+        .filter(key => key !== 'slack' && connections[key] === 'not_connected')
+        .map(key => CONNECTION_LABELS[key]);
 
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -113,6 +119,15 @@ export function WorkflowEditor({ workflow, agents, clientId }: WorkflowEditorPro
             }
             if (action.type === 'hubspot_update_pipeline' && !action.config.pipeline_id) {
                 setError('Pipeline ID is required for HubSpot pipeline updates');
+                return;
+            }
+            if ((action.type === 'ghl_update_pipeline' || action.type === 'hubspot_update_pipeline')
+                && !action.config.default_stage_id && !action.config.positive_stage_id && !action.config.negative_stage_id) {
+                setError('Add at least one stage ID for the pipeline update');
+                return;
+            }
+            if (action.type === 'send_slack' && connections.slack !== 'connected' && !action.config.webhook_url) {
+                setError('Slack webhook URL is required, because Slack is not connected');
                 return;
             }
             if (action.type === 'ghl_book_appointment' && !action.config.calendar_id) {
@@ -262,7 +277,9 @@ export function WorkflowEditor({ workflow, agents, clientId }: WorkflowEditorPro
                     <CardDescription>What should happen when this workflow runs?</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {actions.map((action, index) => (
+                    {actions.map((action, index) => {
+                        const missing = missingConnection([action.type], connections);
+                        return (
                         <Card key={action._key} className="bg-slate-50 dark:bg-slate-900">
                             <CardContent className="pt-4 space-y-4">
                                 <div className="flex items-center justify-between">
@@ -277,7 +294,8 @@ export function WorkflowEditor({ workflow, agents, clientId }: WorkflowEditorPro
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {actionTypes.map((t) => (
+                                            {/* Keep the saved action in the list even when it can't run */}
+                                            {actionTypes.filter(t => t.value === action.type || canOfferAction(t.value, connections)).map((t) => (
                                                 <SelectItem key={t.value} value={t.value}>
                                                     {t.label}
                                                 </SelectItem>
@@ -316,6 +334,19 @@ export function WorkflowEditor({ workflow, agents, clientId }: WorkflowEditorPro
                                     </div>
                                 </div>
 
+                                {missing && (
+                                    <p className="text-sm text-amber-700 dark:text-amber-400">
+                                        {missing.state === 'unavailable' ? (
+                                            <>{missing.label} isn&apos;t available yet, so this action won&apos;t run.</>
+                                        ) : (
+                                            <>
+                                                This action won&apos;t run until you{' '}
+                                                <Link href={integrationsHref} className="underline">connect {missing.label}</Link>.
+                                            </>
+                                        )}
+                                    </p>
+                                )}
+
                                 <ActionConfigFields
                                     action={action}
                                     index={index}
@@ -323,11 +354,18 @@ export function WorkflowEditor({ workflow, agents, clientId }: WorkflowEditorPro
                                 />
                             </CardContent>
                         </Card>
-                    ))}
+                        );
+                    })}
                     <Button variant="outline" onClick={addAction}>
                         <Plus className="h-4 w-4 mr-2" />
                         Add Action
                     </Button>
+                    {connectable.length > 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            <Link href={integrationsHref} className="underline">Connect {new Intl.ListFormat('en', { type: 'disjunction' }).format(connectable)}</Link>{' '}
+                            to get more actions.
+                        </p>
+                    )}
                 </CardContent>
             </Card>
 

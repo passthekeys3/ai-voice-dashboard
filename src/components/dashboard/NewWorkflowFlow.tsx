@@ -11,27 +11,29 @@ import { Badge } from '@/components/ui/badge';
 import type { WorkflowTemplate } from '@/lib/workflows/templates';
 import type { Workflow, WorkflowTrigger, WorkflowAction, WorkflowCondition } from '@/types';
 import type { AIWorkflowResponse } from '@/lib/workflows/ai-builder';
+import { aiActionTypes, type WorkflowConnections } from '@/lib/workflows/connections';
 
 interface NewWorkflowFlowProps {
     agents: { id: string; name: string }[];
     clientId?: string;
-    context?: {
-        hasGHL: boolean;
-        hasHubSpot: boolean;
-        hasGCal: boolean;
-        hasCalendly: boolean;
-        hasSlack: boolean;
-    };
+    connections: WorkflowConnections;
 }
 
-const AI_EXAMPLES = [
-    'Log all completed calls to HubSpot and send a Slack notification with the summary',
-    'After positive calls, create a contact in GHL, score the lead, and book an appointment',
-    'Send an SMS follow-up to callers after every completed inbound call',
-    'Tag contacts with "hot-lead" when call sentiment is positive and duration is over 3 minutes',
+/** Each shows only when every action it needs can run */
+const AI_EXAMPLES: { text: string; needs: string[] }[] = [
+    { text: 'Log all completed calls to HubSpot and send a Slack notification with the summary', needs: ['hubspot_log_call', 'send_slack'] },
+    { text: 'After positive calls, create a contact in GHL, score the lead, and book an appointment', needs: ['ghl_create_contact'] },
+    { text: 'Send an SMS follow-up to callers after every completed inbound call', needs: ['send_sms'] },
+    { text: 'Tag contacts with "hot-lead" in GHL when call sentiment is positive and duration is over 3 minutes', needs: ['ghl_add_tags'] },
+    { text: 'Book a follow-up on Google Calendar after positive calls', needs: ['gcal_book_event'] },
+    { text: 'Email me a summary when a call ends with negative sentiment', needs: ['send_email'] },
+    { text: 'Send every completed inbound call to my Zapier webhook', needs: ['webhook'] },
 ];
 
-export function NewWorkflowFlow({ agents, clientId, context }: NewWorkflowFlowProps) {
+export function NewWorkflowFlow({ agents, clientId, connections }: NewWorkflowFlowProps) {
+    const aiActions = aiActionTypes(connections);
+    const examples = AI_EXAMPLES.filter(e => e.needs.every(type => aiActions.includes(type))).slice(0, 4);
+
     const [mode, setMode] = useState<'choose' | 'ai' | 'editor'>('choose');
     const [selectedTemplate, setSelectedTemplate] = useState<WorkflowTemplate | null>(null);
     const [aiGeneratedWorkflow, setAiGeneratedWorkflow] = useState<Partial<Workflow> | null>(null);
@@ -88,13 +90,7 @@ export function NewWorkflowFlow({ agents, clientId, context }: NewWorkflowFlowPr
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     message: text.trim(),
-                    context: context || {
-                        hasGHL: false,
-                        hasHubSpot: false,
-                        hasGCal: false,
-                        hasCalendly: false,
-                        hasSlack: false,
-                    },
+                    clientId,
                     agents: agents.map(a => ({ id: a.id, name: a.name })),
                 }),
                 signal: controller.signal,
@@ -160,7 +156,7 @@ export function NewWorkflowFlow({ agents, clientId, context }: NewWorkflowFlowPr
         } finally {
             setAiStreaming(false);
         }
-    }, [aiInput, aiStreaming, context, agents]);
+    }, [aiInput, aiStreaming, clientId, agents]);
 
     const handleUseWorkflow = () => {
         if (aiGeneratedWorkflow) {
@@ -200,6 +196,8 @@ export function NewWorkflowFlow({ agents, clientId, context }: NewWorkflowFlowPr
                 <WorkflowTemplates
                     onSelectTemplate={handleSelectTemplate}
                     onSkip={handleSkip}
+                    connections={connections}
+                    integrationsHref={clientId ? `/clients/${clientId}?tab=integrations` : '/integrations'}
                 />
             </div>
         );
@@ -230,7 +228,7 @@ export function NewWorkflowFlow({ agents, clientId, context }: NewWorkflowFlowPr
                         <Textarea
                             value={aiInput}
                             onChange={(e) => setAiInput(e.target.value)}
-                            placeholder="e.g., After every completed call, log it to HubSpot, score the lead, and send a Slack notification with the summary"
+                            placeholder="e.g., After every completed call, email me the summary"
                             className="min-h-[100px] resize-none"
                             disabled={aiStreaming}
                             onKeyDown={(e) => {
@@ -246,7 +244,7 @@ export function NewWorkflowFlow({ agents, clientId, context }: NewWorkflowFlowPr
                             <div className="space-y-2">
                                 <p className="text-xs text-muted-foreground font-medium">Try an example:</p>
                                 <div className="flex flex-wrap gap-2">
-                                    {AI_EXAMPLES.map((example) => (
+                                    {examples.map(({ text: example }) => (
                                         <button
                                             key={example}
                                             onClick={() => {
@@ -396,6 +394,7 @@ export function NewWorkflowFlow({ agents, clientId, context }: NewWorkflowFlowPr
             workflow={templateWorkflow as Workflow | undefined}
             agents={agents}
             clientId={clientId}
+            connections={connections}
         />
     );
 }

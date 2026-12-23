@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { requireAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
+import { loadWorkflowConnections } from '@/lib/workflows/load-connections';
 import { WorkflowEditor } from '@/components/dashboard/WorkflowEditor';
 import { WorkflowExecutionLog } from '@/components/dashboard/WorkflowExecutionLog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,6 +53,7 @@ export default async function EditWorkflowPage({
     }
 
     const { data: agents } = await agentsQuery.order('name');
+    const connections = await loadWorkflowConnections(user.agency.id, user.agency.integrations, clientId);
 
     return (
         <div className="flex flex-col h-full">
@@ -78,6 +80,7 @@ export default async function EditWorkflowPage({
                     workflow={workflow}
                     agents={agents || []}
                     clientId={clientId}
+                    connections={connections}
                 />
 
                 <Card>

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { requireAgencyAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Header } from '@/components/dashboard/Header';
+import { loadWorkflowConnections } from '@/lib/workflows/load-connections';
 import { NewWorkflowFlow } from '@/components/dashboard/NewWorkflowFlow';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
@@ -31,13 +32,7 @@ export default async function NewWorkflowPage({
 
     const { data: agents } = await agentsQuery.order('name');
 
-    const context = {
-        hasGHL: !!user.agency.integrations?.ghl?.enabled,
-        hasHubSpot: !!user.agency.integrations?.hubspot?.enabled,
-        hasGCal: !!user.agency.integrations?.google_calendar?.enabled,
-        hasCalendly: !!user.agency.integrations?.calendly?.enabled,
-        hasSlack: !!user.agency.integrations?.slack?.enabled,
-    };
+    const connections = await loadWorkflowConnections(user.agency.id, user.agency.integrations, clientId);
 
     return (
         <div className="flex flex-col h-full">
@@ -63,7 +58,7 @@ export default async function NewWorkflowPage({
                 <NewWorkflowFlow
                     agents={agents || []}
                     clientId={clientId}
-                    context={context}
+                    connections={connections}
                 />
             </div>
         </div>

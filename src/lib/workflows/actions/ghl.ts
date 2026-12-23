@@ -5,7 +5,7 @@
 import { logCallToGHL } from '@/lib/integrations/ghl';
 import type { WorkflowAction } from '@/types';
 import type { CallData, ActionHandlerResult, GhlConfig } from './types';
-import { safeParseInt } from '../executor';
+import { resolveTemplate, safeParseInt } from '../executor';
 
 function getPhoneNumber(callData: CallData): string | undefined {
     return callData.direction === 'inbound'
@@ -270,11 +270,11 @@ export async function handleGhlBookAppointment(
     const result = await bookNextAvailableAppointment(ghlConfig, {
         phoneNumber,
         calendarId,
-        title: rawConfig.appointment_title || `${callData.agent_name || 'AI'} Call Follow-up`,
+        title: resolveTemplate(rawConfig.appointment_title || '', callData) || `${callData.agent_name || 'AI'} Call Follow-up`,
         daysAhead: safeParseInt(rawConfig.days_ahead, 7),
         timezone: rawConfig.timezone,
-        appointmentDurationMinutes: safeParseInt(rawConfig.duration_minutes, 30),
-        notes: rawConfig.notes || `Booked automatically after ${callData.direction} call with ${callData.agent_name || 'AI agent'}`,
+        appointmentDurationMinutes: safeParseInt(rawConfig.duration_minutes, 0) || undefined,
+        notes: resolveTemplate(rawConfig.notes || '', callData) || `Booked automatically after ${callData.direction} call with ${callData.agent_name || 'AI agent'}`,
     });
 
     return result.success
@@ -294,7 +294,7 @@ export async function handleGhlCancelAppointment(
     // This action is typically used when there's an appointment ID in the call metadata
     // For now, we'll support canceling by appointment ID passed in config or metadata
     const rawConfig = action.config as Record<string, string>;
-    const appointmentId = rawConfig.appointment_id ||
+    const appointmentId = resolveTemplate(rawConfig.appointment_id || '', callData) ||
         (callData.metadata?.appointment_id as string);
 
     if (!appointmentId) {
@@ -346,7 +346,7 @@ export async function handleGhlUpsertContact(
         tags: tags.length > 0 ? tags : ['ai-voice-call'],
         customFields: rawConfig.custom_field_key ? [{
             key: rawConfig.custom_field_key,
-            value: rawConfig.custom_field_value || callData.summary || '',
+            value: resolveTemplate(rawConfig.custom_field_value || '', callData) || callData.summary || '',
         }] : undefined,
     });
 
@@ -419,7 +419,7 @@ export async function handleGhlTriggerWorkflow(
     }
 
     const rawConfig = action.config as Record<string, string>;
-    const workflowId = rawConfig.ghl_workflow_id;
+    const workflowId = rawConfig.workflow_id;
 
     if (!workflowId) {
         return { success: false, error: 'GHL Workflow ID not configured' };
@@ -455,29 +455,10 @@ export async function handleGhlUpdateContactField(
 
     const rawConfig = action.config as Record<string, string>;
     const fieldKey = rawConfig.field_key;
-    let fieldValue = rawConfig.value_template || '';
+    const fieldValue = resolveTemplate(rawConfig.value_template || '', callData);
 
     if (!fieldKey) {
         return { success: false, error: 'Field key not configured' };
-    }
-
-    // Replace template variables with call data
-    const templateVars: Record<string, string> = {
-        '{{summary}}': callData.summary || '',
-        '{{sentiment}}': callData.sentiment || '',
-        '{{duration}}': String(callData.duration_seconds),
-        '{{duration_minutes}}': String(Math.round(callData.duration_seconds / 60)),
-        '{{agent_name}}': callData.agent_name || '',
-        '{{direction}}': callData.direction || '',
-        '{{from_number}}': callData.from_number || '',
-        '{{to_number}}': callData.to_number || '',
-        '{{status}}': callData.status || '',
-        '{{call_id}}': callData.call_id || '',
-        '{{recording_url}}': callData.recording_url || '',
-    };
-
-    for (const [template, value] of Object.entries(templateVars)) {
-        fieldValue = fieldValue.replaceAll(template, value);
     }
 
     const result = await updateContactCustomField(ghlConfig, contact.id, fieldKey, fieldValue);

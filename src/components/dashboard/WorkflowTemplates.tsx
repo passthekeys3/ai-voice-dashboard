@@ -1,16 +1,21 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { workflowTemplates, type WorkflowTemplate } from '@/lib/workflows/templates';
+import { missingConnection, type WorkflowConnections } from '@/lib/workflows/connections';
 import { ArrowRight, Plus } from 'lucide-react';
 
 interface WorkflowTemplatesProps {
     onSelectTemplate: (template: WorkflowTemplate) => void;
     onSkip: () => void;
+    connections: WorkflowConnections;
+    /** Where to connect an integration a template needs */
+    integrationsHref: string;
 }
 
 const categoryLabels: Record<string, string> = {
@@ -28,12 +33,13 @@ const categoryBadgeVariant: Record<string, 'default' | 'secondary' | 'info' | 'w
     inbound: 'secondary',
 };
 
-export function WorkflowTemplates({ onSelectTemplate, onSkip }: WorkflowTemplatesProps) {
+export function WorkflowTemplates({ onSelectTemplate, onSkip, connections, integrationsHref }: WorkflowTemplatesProps) {
     const [activeCategory, setActiveCategory] = useState('all');
 
-    const filteredTemplates = activeCategory === 'all'
-        ? workflowTemplates
-        : workflowTemplates.filter((t) => t.category === activeCategory);
+    const filteredTemplates = workflowTemplates
+        .filter((t) => activeCategory === 'all' || t.category === activeCategory)
+        .map((template) => ({ template, missing: missingConnection(template.actions.map(a => a.type), connections) }))
+        .filter(({ missing }) => missing?.state !== 'unavailable');
 
     return (
         <div className="space-y-6 max-w-4xl">
@@ -55,12 +61,12 @@ export function WorkflowTemplates({ onSelectTemplate, onSkip }: WorkflowTemplate
 
                 <TabsContent value={activeCategory} className="mt-4">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {filteredTemplates.map((template) => (
+                        {filteredTemplates.map(({ template, missing }) => (
                             <Card
                                 key={template.id}
-                                variant="interactive"
+                                variant={missing ? undefined : 'interactive'}
                                 className="group"
-                                onClick={() => onSelectTemplate(template)}
+                                onClick={missing ? undefined : () => onSelectTemplate(template)}
                             >
                                 <CardHeader>
                                     <div className="flex items-start justify-between">
@@ -91,6 +97,11 @@ export function WorkflowTemplates({ onSelectTemplate, onSkip }: WorkflowTemplate
                                                 </>
                                             )}
                                         </div>
+                                        {missing ? (
+                                            <Link href={integrationsHref} className="text-xs font-medium underline">
+                                                Connect {missing.label}
+                                            </Link>
+                                        ) : (
                                         <Button
                                             variant="ghost"
                                             size="sm"
@@ -103,6 +114,7 @@ export function WorkflowTemplates({ onSelectTemplate, onSkip }: WorkflowTemplate
                                             Use
                                             <ArrowRight className="h-3 w-3 ml-1" />
                                         </Button>
+                                        )}
                                     </div>
                                 </CardContent>
                             </Card>

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser, isAgencyAdmin } from '@/lib/auth';
 import { generateWorkflowStream } from '@/lib/workflows/ai-builder';
+import { loadWorkflowConnections } from '@/lib/workflows/load-connections';
+import { isValidUuid } from '@/lib/validation';
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -30,7 +32,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
         }
 
-        const { message, context, agents } = body;
+        const { message, clientId, agents } = body;
 
         if (!message || typeof message !== 'string' || !message.trim()) {
             return NextResponse.json(
@@ -46,13 +48,9 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const safeContext = {
-            hasGHL: !!(context?.hasGHL),
-            hasHubSpot: !!(context?.hasHubSpot),
-            hasGCal: !!(context?.hasGCal),
-            hasCalendly: !!(context?.hasCalendly),
-            hasSlack: !!(context?.hasSlack),
-        };
+        const connections = await loadWorkflowConnections(
+            user.agency.id, user.agency.integrations, isValidUuid(clientId) ? clientId : undefined,
+        );
 
         const safeAgents = Array.isArray(agents)
             ? agents
@@ -66,7 +64,7 @@ export async function POST(request: NextRequest) {
 
         const stream = await generateWorkflowStream(
             message.trim(),
-            safeContext,
+            connections,
             safeAgents
         );
 

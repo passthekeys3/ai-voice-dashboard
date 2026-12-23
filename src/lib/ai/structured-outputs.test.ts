@@ -76,7 +76,7 @@ async function lastEvent(stream: ReadableStream<Uint8Array>) {
 }
 const generateCases = async () => lastEvent(await generateScenariosStream('prompt'));
 const buildWorkflow = async () => lastEvent(await generateWorkflowStream(
-    'log calls', { hasGHL: false, hasHubSpot: false, hasGCal: false, hasCalendly: false, hasSlack: false }, [],
+    'log calls', { ghl: 'not_connected', hubspot: 'not_connected', google_calendar: 'not_connected', calendly: 'unavailable', slack: 'unavailable', sms: 'unavailable' }, [],
 ));
 
 /** Every object in the schema must be closed and list what is required. */
